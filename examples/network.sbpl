@@ -1,8 +1,7 @@
 include "net.sbpl"
 include "assert.sbpl"
 
-func show_peer ptr@IPv4Addr : in
-    let addr
+func show_peer addr ptr@IPv4Addr : in
     declare ip char IPV4_STRLEN
     addr ip IPV4_STRLEN IPv4Addr.format assert
     ip prints ":" prints addr IPv4Addr.port_number printi64 "  " prints

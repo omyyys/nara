@@ -1,9 +1,7 @@
 include "extras/complex.sbpl"
 include "random.sbpl"
 
-func dft ptr@Complex ptr@Complex int64 : in
-    let inp out size
-
+func dft inp ptr@Complex out ptr@Complex size int64 : in
     var sum Complex
     var w Complex
 
@@ -31,9 +29,7 @@ func dft ptr@Complex ptr@Complex int64 : in
     end
 end
 
-func inverse_dft ptr@Complex ptr@Complex int64 : in
-    let out inp size
-
+func inverse_dft out ptr@Complex inp ptr@Complex size int64 : in
     var sum Complex
     var w Complex
 
@@ -62,9 +58,7 @@ func inverse_dft ptr@Complex ptr@Complex int64 : in
     end
 end
 
-func print_complex_list ptr@Complex int64 : in
-    let x size
-
+func print_complex_list x ptr@Complex size int64 : in
     0 let i
     while i size < do
         i printi64 ": " prints

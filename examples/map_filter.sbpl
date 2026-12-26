@@ -5,8 +5,7 @@ func even? int64 : bool in 2 % 0 = end
 func half int64 : float64 in float64 2.0 / end
 func add int64 int64 : int64 in + end
 
-func print_ints ptr@Array@int64 : in
-    let xs
+func print_ints xs ptr@Array@int64 : in
     "[ " prints
 
     0 let i

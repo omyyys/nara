@@ -3,9 +3,7 @@ include "stdio.sbpl"
 define WIDTH 50
 define STEPS 25
 
-func print_row ptr@int64 : in
-    let row
-
+func print_row row ptr@int64 : in
     0 let i
     while i WIDTH < do
         if row i int64?? then '#' putchar else ' ' putchar end
@@ -15,8 +13,7 @@ func print_row ptr@int64 : in
     '\n' putchar
 end
 
-func rule110_next_cell int64 int64 int64 : int64 in
-    let left center right
+func rule110_next_cell left int64 center int64 right int64 : int64 in
     left 2 << center 1 << | right | let neighborhood
     110 neighborhood >> 1 &
 end

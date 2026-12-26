@@ -2,13 +2,11 @@ include "extras/complex.sbpl"
 include "assert.sbpl"
 include "random.sbpl"
 
-func is_power_of_two? int64 : bool in
-    let n
+func is_power_of_two? n int64 : bool in
     n 2 >= n n 1 - & 0 = &&
 end
 
-func log2_i64 int64 : int64 in
-    let n
+func log2_i64 n int64 : int64 in
     0 let p
 
     while n 1 > do
@@ -19,9 +17,7 @@ func log2_i64 int64 : int64 in
     p
 end
 
-func reverse_bits int64 int64 : int64 in
-    let x bits
-
+func reverse_bits x int64 bits int64 : int64 in
     0 let r
 
     0 let i
@@ -35,9 +31,7 @@ func reverse_bits int64 int64 : int64 in
     r
 end
 
-func bit_reversal_permute ptr@Complex int64 : in
-    let a size
-
+func bit_reversal_permute a ptr@Complex size int64 : in
     size log2_i64 let bits
 
     var tmp Complex
@@ -56,8 +50,7 @@ func bit_reversal_permute ptr@Complex int64 : in
     end
 end
 
-func fft_inplace_sign ptr@Complex int64 int64 : bool in
-    let a size sign
+func fft_inplace_sign a ptr@Complex size int64 sign int64 : bool in
     if size is_power_of_two? ! then false return end
 
     a size bit_reversal_permute
@@ -100,9 +93,7 @@ func fft ptr@Complex int64 : bool in
     -1 fft_inplace_sign
 end
 
-func inverse_fft ptr@Complex int64 : bool in
-    let a size
-
+func inverse_fft a ptr@Complex size int64 : bool in
     if a size 1 fft_inplace_sign ! then false return end
     1.0 size float64 / let size_recip
 
@@ -115,9 +106,7 @@ func inverse_fft ptr@Complex int64 : bool in
     true
 end
 
-func print_complex_list ptr@Complex int64 : in
-    let x size
-
+func print_complex_list x ptr@Complex size int64 : in
     0 let i
     while i size < do
         i printi64 ": " prints
