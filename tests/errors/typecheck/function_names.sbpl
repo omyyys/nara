@@ -1,0 +1,10 @@
+struct Point in x int64 end
+typealias Vec Point
+functype Unary int64 : int64 end
+
+func Point.x ptr@Point : int64 in drop 0 end
+func Vec.sum ptr@Vec : int64 in Vec.x ?? end
+func Unary.square int64 : int64 in dup * end
+
+struct Pair@A@B in left A right B end
+func Pair.first@A ptr@Pair@A@A : A in Pair.left ?? end

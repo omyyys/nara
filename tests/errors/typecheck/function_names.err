@@ -1,0 +1,5 @@
+5:1: error: function has the same name as a struct field: Point.x
+function_names.sbpl:6:1: error: function name must use the struct, not its alias: Vec.sum
+function_names.sbpl:7:1: error: function name starts with a function type: Unary.square
+function_names.sbpl:10:1: error: function must start with its struct's type parameters: Pair.first
+4 errors

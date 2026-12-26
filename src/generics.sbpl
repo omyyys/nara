@@ -8,6 +8,9 @@ var current_function int64
 ; The type arguments chosen for the call being lowered, zero while unknown
 declare type_choices int64 MAX_TYPE_PARAMS
 
+; How many of them came from an alias such as Ints in Ints.first
+var fixed_choices int64
+
 func generic? ptr@Function : bool in Function.type_param_count ?? 0 != end
 
 ; Structs are numbered after every function
@@ -108,7 +111,10 @@ func infer_type ptr@Instruction int64 int64 : bool in
         ins fn Function.type_args ?? n other Function.type_args ?? n infer_list return
     end
 
-    type_choices base MAX_TYPE_PARAMS % + let choice
+    base MAX_TYPE_PARAMS % let index
+    if index fixed_choices ?? < then true return end
+
+    type_choices index + let choice
     choice ?? let previous
     if previous 0 = then choice kind !! true return end
 
@@ -131,7 +137,22 @@ func type_count_error string int64 int64 int64 : in
     " requires " eprints n eprint_int " type arguments but got " eprints count eprint_int "" eputs
 end
 
-func clear_choices : in type_choices 0 MAX_TYPE_PARAMS sizeof(int64) * memset end
+func clear_choices : in
+    type_choices 0 MAX_TYPE_PARAMS sizeof(int64) * memset
+    fixed_choices 0 !!
+end
+
+; An alias of a generic struct supplies the first type arguments of its functions
+func fix_choices ptr@Instruction : in
+    field_owner drop let owner
+    if owner 0 = then return end
+    if owner open_type? then return end
+
+    owner struct_function let fn
+    fn Function.type_param_count ?? let n
+    type_choices fn Function.type_args ?? n sizeof(int64) * memcpy
+    fixed_choices n !!
+end
 
 ; Returns the parameter count (once every type is known!)
 func first_unknown ptr@Function : int64 in
@@ -144,14 +165,16 @@ func first_unknown ptr@Function : int64 in
     i
 end
 
-; Explicit type arguments replace inference
+; Returns false when some types are left to infer
 func explicit_types ptr@Instruction ptr@Function : bool in
     let ins fn
-    fn Function.type_param_count ?? let n
     clear_choices
+    ins fix_choices
+    fixed_choices ?? let fixed
+    fn Function.type_param_count ?? fixed - let n
 
     ins Instruction.value ?? let list
-    if list 0 = then false return end
+    if list 0 = then n 0 = return end
 
     signature_types list + let args
     args 1 - ?? let count
@@ -162,7 +185,7 @@ func explicit_types ptr@Instruction ptr@Function : bool in
         true return
     end
 
-    type_choices args n sizeof(int64) * memcpy
+    type_choices fixed + args n sizeof(int64) * memcpy
     true
 end
 

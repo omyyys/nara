@@ -1,0 +1,18 @@
+struct Pair@A@B in left A right B end
+typealias Ints Pair@int64@int64
+typealias Opaque Pair@ptr@any@ptr@any
+
+func Pair.first@A@B ptr@Pair@A@B : A in Pair.left ?? end
+func Pair.set@A@B A B ptr@Pair@A@B : in drop drop drop end
+func Pair.count_as@A@B@T ptr@Pair@A@B : int64 in drop sizeof@Pair@A@B sizeof@T / end
+
+var ints Ints
+var chars Pair@char@char
+var texts Pair@ptr@char@ptr@char
+
+func receiver : in chars Ints.first drop end
+func opaque : in texts Opaque.first drop end
+func value : in 'a' 2 ints Ints.set end
+func inferred : in ints Ints.count_as drop end
+func extra : in ints Ints.count_as@int64@int64@char drop end
+func none : in ints Ints.first@int64 drop end

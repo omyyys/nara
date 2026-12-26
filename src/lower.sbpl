@@ -110,7 +110,8 @@ end
 
 func resolve_function ptr@Instruction : int64 in
     let ins
-    ins find_function let index
+    ins field_owner let owner prefix
+    if owner then ins owner prefix find_member else ins find_function end let index
 
     if index 0 = then
         if ins skipped_name? then abandoned true !! else ins "undefined symbol or function: " unresolved end
@@ -187,6 +188,33 @@ func field_owner ptr@Instruction : int64 int64 in
     0 0
 end
 
+; Functions are stored under the struct's own name, which an alias stands for
+func find_member ptr@Instruction int64 int64 : int64 in
+    let ins owner prefix
+    owner layout_for Layout.name ?? let name
+    name strlen let len
+    ins Instruction.word ?? let word
+
+    if len 1 + prefix = then
+        if word name len memeq? then ins find_function return end
+    end
+
+    prefix 1 - let dot
+    ins Instruction.length ?? dot - let rest
+    len rest + 1 + malloc ptr@char let text
+    if text NULL = then "sbpl: cannot allocate function name" eputs 1 exit end
+
+    text name len memcpy
+    text len + word dot + rest memcpy
+
+    var target Instruction
+    target Instruction.word text !!
+    target Instruction.length len rest + !!
+    target find_function let index
+    text free
+    index
+end
+
 func lower_field ptr@Instruction int64 int64 int64 : int64 in
     let ins stack owner prefix
     stack owner field_struct let owner
@@ -194,7 +222,7 @@ func lower_field ptr@Instruction int64 int64 int64 : int64 in
     layout NULL ptr@Layout build_layout
     layout ins Instruction.word ?? prefix + ins Instruction.length ?? prefix - find_field let field
 
-    if field NULL = ins Instruction.value ?? 0 != || then ins "unknown field: " unresolved stack return end
+    if field NULL = ins Instruction.value ?? 0 != || then ins "unknown field or function: " unresolved stack return end
     ins OP_FIELD stack owner record_types
     ins Instruction.op OP_FIELD !!
     ins Instruction.steps 4 char !!
@@ -238,7 +266,9 @@ func lower_instruction ptr@Instruction int64 ptr@Binding int64 : int64 in
     if op IDENT = then
         ins field_owner let owner prefix
         if owner function_type? then ins stack owner prefix lower_reference return end
-        if owner then ins stack owner prefix lower_field return end
+        if owner then
+            if ins owner prefix find_member then ins stack lower_call else ins stack owner prefix lower_field end return
+        end
 
         if ins Instruction.value ?? then ins stack lower_call return end
 
@@ -859,8 +889,43 @@ func lower_body int64 ptr@Instruction ptr@Branch ptr@Binding int64 : int64 in
     head
 end
 
+func function_name_error ptr@Instruction string : in
+    let ins message
+    ins Instruction.pos "error" diagnostic message eprints ins write_name "" eputs add_error
+end
+
+func check_function_names : in
+    1 let i
+
+    while i function_count ?? <= do
+        functions i + Function.declaration ?? let ins
+        ins Instruction.word ?? let word
+        ins field_owner let owner prefix
+
+        if owner function_type? then
+            ins "function name starts with a function type: " function_name_error
+
+        elif owner then
+            owner layout_for word prefix + ins Instruction.length ?? prefix - find_field let field
+
+            if word prefix 1 - find_alias then
+                ins "function name must use the struct, not its alias: " function_name_error
+            elif field NULL != then
+                ins "function has the same name as a struct field: " function_name_error
+            elif functions i + Function.type_param_count ?? owner struct_function Function.type_param_count ?? < then
+                ins "function must start with its struct's type parameters: " function_name_error
+            end
+        end
+
+        i 1 + let i
+    end
+
+    stop_on_errors
+end
+
 func lower_program int64 ptr@Instruction ptr@Branch ptr@Binding : int64 in
     let count code branches bindings
+    check_function_names
     program_size count !!
     global_names count code branches bindings 0 lower_body !!
     validate_pending
