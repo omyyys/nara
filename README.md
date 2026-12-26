@@ -256,6 +256,34 @@ end
 
 Inside a loop, `break` leaves the innermost loop and `continue` starts its next iteration. Both must leave the stack as it was when the loop began.
 
+### Struct functions
+
+A function can belong to a struct. Put the struct's name and a dot before the function's name.
+
+```sbpl
+struct Point in
+    x int64
+    y int64
+end
+
+func Point.set int64 int64 ptr@Point : in
+    let x y p
+    p Point.x x !!
+    p Point.y y !!
+end
+
+func Point.sum ptr@Point : int64 in
+    let p
+    p Point.x ?? p Point.y ?? +
+end
+
+var p Point
+3 4 p Point.set
+p Point.sum print   ; 7
+```
+
+These are ordinary functions, so the signature lists every argument, including the struct pointer. The struct can be declared before or after them. A function cannot share its name with a field of the same struct. Define it under the struct's own name. An alias works in calls, so with `typealias Vec Point`, `Vec.sum` calls `Point.sum`.
+
 ### Function pointers
 
 A function pointer lets you store a function or pass it to another function. Declare its signature at the top level with `functype`, using the same `inputs : outputs` form as `func` and ending with `end`.
@@ -355,6 +383,30 @@ func half int64 : float64 in float64 2.0 / end
 5 Mapper.half apply 2.5 = print   ; 1
 ```
 
+A function that belongs to a generic struct starts with the struct's type parameters, in the same order, followed by any of its own. The names can differ. An alias supplies the struct's types, so only the remaining ones are inferred or written after `@`.
+
+```sbpl
+struct Pair@A@B in
+    left A
+    right B
+end
+
+func Pair.size@A@B : int64 in sizeof@Pair@A@B end
+
+func Pair.left_as@A@B@T ptr@Pair@A@B : T in
+    Pair.left ?? T
+end
+
+typealias Ints Pair@int64@int64
+
+var p Ints
+p Ints.left 300 !!
+p Ints.left_as@uint8 print              ; 44
+p Pair.left_as@int64@int64@uint8 print  ; 44
+Ints.size print                         ; 16
+Pair.size@char@int8 print               ; 2
+```
+
 Generic structs and function types must be declared before their first use. A type parameter can stand for a struct only behind a pointer, except in struct fields. The body of a generic function is checked when it is used, and errors in it also show the call that led there. A function or type can have up to eight type parameters.
 
 ### Includes and definitions
@@ -372,7 +424,7 @@ The standard library uses these preprocessing directives for constants and short
 
 ## Standard library
 
-The standard library is written in SBPL. `include` looks first in the directory of the including file, then in [std/](std/) next to the compiler executable. Modules include their own dependencies, so `include "stdio.sbpl"` also loads `string.sbpl` and `prelude.sbpl`.
+The standard library is written in SBPL. `include` looks first in the directory of the including file, then in [std/](std/) next to the compiler executable. Modules include their own dependencies, so `include "stdio.sbpl"` also loads `string.sbpl` and `prelude.sbpl`. Most functions that work on a library struct [belong to it](#struct-functions), such as `Buffer.append` and `Array.push`.
 
 | Module | Contents |
 | --- | --- |
@@ -383,7 +435,7 @@ The standard library is written in SBPL. `include` looks first in the directory 
 | [`assert.sbpl`](std/assert.sbpl) | Runtime checks with `assert` and `assert_msg`. |
 | [`malloc.sbpl`](std/malloc.sbpl) | `malloc`, `calloc`, `realloc`, `free`, and heap inspection with `malloc_validate` and `malloc_stats`. |
 | [`buffer.sbpl`](std/buffer.sbpl) | Growable byte buffers with a trailing null byte. |
-| [`array.sbpl`](std/array.sbpl) | Growable typed arrays (`Array@T`) with bounds-checked access, `arraymap`, `arrayfilter`, and `arrayfold`. |
+| [`array.sbpl`](std/array.sbpl) | Growable typed arrays (`Array@T`) with bounds-checked access, `Array.map`, `Array.filter`, and `Array.fold`. |
 | [`math.sbpl`](std/math.sbpl) | Mathematical constants and functions, including trigonometry, powers, and logarithms. |
 | [`random.sbpl`](std/random.sbpl) | Seeded pseudorandom integers and floating-point values. |
 | [`extras/bigint.sbpl`](std/extras/bigint.sbpl) | Signed arbitrary-precision integers, decimal input and output, arithmetic, and comparisons. |
@@ -439,41 +491,41 @@ if ok then value print end
 
 Include modules in [std/extras/](std/extras/) with the `extras/` prefix.
 
-Use `bigint_parse` for a decimal string or `bigint_set` for an `int64`. The arithmetic aliases `b+`, `b-`, `b*`, and `b/` take two inputs followed by a destination, which can be either input. The comparisons `b=`, `b!=`, `b<`, `b<=`, `b>`, and `b>=` take two inputs and return a boolean. Use `bigint_clear` to release the digits of a `var` and `bigintfree` to release a heap value allocated by `bigint`.
+Use `BigInt.parse` for a decimal string or `BigInt.set` for an `int64`. The arithmetic aliases `b+`, `b-`, `b*`, and `b/` take two inputs followed by a destination, which can be either input. The comparisons `b=`, `b!=`, `b<`, `b<=`, `b>`, and `b>=` take two inputs and return a boolean. Use `BigInt.clear` to release the digits of a `var` and `BigInt.free` to release a heap value allocated by `BigInt.new`.
 
 ```sbpl
 include "extras/bigint.sbpl"
 
 var n BigInt
-"99999999999999999999" n bigint_parse
-1 bigint let one
+"99999999999999999999" n BigInt.parse
+1 BigInt.new let one
 n one n b+
-if n one b> then n putbigint end   ; 100000000000000000000
-n bigint_clear
-one bigintfree
+if n one b> then n BigInt.put end   ; 100000000000000000000
+n BigInt.clear
+one BigInt.free
 ```
 
-Use `complex_set` to set the real and imaginary parts of an existing `Complex` value. The `complex` function allocates a new value on the heap and returns `NULL` on failure. Release a heap-allocated value with `free`.
+Use `Complex.set` to set the real and imaginary parts of an existing `Complex` value. `Complex.new` allocates a new value on the heap and returns `NULL` on failure. Release a heap-allocated value with `free`.
 
 ```sbpl
 include "extras/complex.sbpl"
 include "assert.sbpl"
 
 var z Complex
-3.0 4.0 z complex_set
-z cabs 5.0 = "expected magnitude 5" assert_msg
+3.0 4.0 z Complex.set
+z Complex.abs 5.0 = "expected magnitude 5" assert_msg
 ```
 
-`mat` builds a matrix from an array literal and its dimensions, listed row by row. Functions ending in `_new`, such as `matmul_new`, allocate their result, while `matmul` writes to a matrix you pass in. Release matrices with `free`.
+`Matrix.from_array` builds a matrix from an array literal and its dimensions, listed row by row. Functions ending in `_new`, such as `Matrix.mul_new`, allocate their result, while `Matrix.mul` writes to a matrix you pass in. Release matrices with `free`.
 
 ```sbpl
 include "extras/linalg.sbpl"
 
-[ 1.0 2.0 3.0 4.0 ] 2 2 mat let a
-[ 5.0 6.0 ] 2 1 mat let b
+[ 1.0 2.0 3.0 4.0 ] 2 2 Matrix.from_array let a
+[ 5.0 6.0 ] 2 1 Matrix.from_array let b
 
-a b matmul_new let product
-product putmat   ; 17 and 39
+a b Matrix.mul_new let product
+product Matrix.put   ; 17 and 39
 ```
 
 ## Tests
