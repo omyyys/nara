@@ -577,9 +577,40 @@ func signature_error ptr@Position char string : in
     " but got " eprints actual eputs 1 exit
 end
 
-func parse_types ptr@Lexer ptr@Function char : in
-    let lexer fn closer
+func parameter_name? ptr@Token : bool in
+    let tok
+    tok Token.start ?? tok Token.length ?? let text len
+    text len find_struct let kind
+
+    tok parse_word IDENT = tok name_length len = && tok "any" word_is? ! &&
+    text len find_alias 0 = && kind 0 = kind undeclared? || &&
+end
+
+func parse_parameter_name ptr@Lexer ptr@Token ptr@Instruction int64 : in
+    let lexer tok names count
+    names count + let name
+    tok name read_instruction
+    name Instruction.steps 1 char !!
+
+    0 let i
+
+    while i count < do
+        if names i + name same_word? then name "error" "duplicate parameter: " identifier_error end
+        i 1 + let i
+    end
+
+    if lexer tok next_token ! then lexer Lexer.pos "expected type" lexer_error end
+
+    if tok Token.kind ?? TOK_WORD != tok parse_word keyword_token NULL != || then
+        name "error" "expected type after parameter name: " identifier_error
+    end
+end
+
+; Returns how many parameters were named. Without a destination for names, none can be.
+func parse_types ptr@Lexer ptr@Function char ptr@Instruction : int64 in
+    let lexer fn closer names
     var tok Token
+    0 let named
     ':' let expected
     fn Function.inputs signature_types signature_size ?? + !!
 
@@ -603,7 +634,7 @@ func parse_types ptr@Lexer ptr@Function char : in
             tok parse_word let op
             if op expected != then tok Token.pos expected op keyword_token signature_error end
 
-            return
+            named return
 
         else
             if tok Token.kind ?? TOK_INT = then
@@ -617,6 +648,15 @@ func parse_types ptr@Lexer ptr@Function char : in
             end
 
             if tok Token.kind ?? TOK_WORD != then tok Token.pos "expected type" lexer_error end
+
+            if names NULL != expected ':' = && then
+                if tok parameter_name? then
+                    lexer tok names named parse_parameter_name
+                    named 1 + let named
+                elif named then
+                    tok Token.pos "unnamed parameter after a named one" lexer_error
+                end
+            end
 
             tok parse_type let kind
             if kind TYPE_ANY = then
@@ -633,9 +673,11 @@ func parse_types ptr@Lexer ptr@Function char : in
             if expected ':' != then fn Function.results else fn Function.arity end dup ?? 1 + !!
         end
     end
+    0
 end
 
-func parse_signature ptr@Lexer ptr@Instruction int64 : in
+; Named parameters become a let at the start of the body
+func parse_signature ptr@Lexer ptr@Instruction int64 : int64 in
     let lexer ins start
     var tok Token
     var name Token
@@ -668,14 +710,22 @@ func parse_signature ptr@Lexer ptr@Instruction int64 : in
         tok name Token.length ?? function_count ?? parse_type_params
     end
 
-    lexer fn OP_IN parse_types
+    lexer fn OP_IN ins 2 + parse_types let named
+    if named 0 = then 0 return end
+
+    ins 1 + let binding
+    binding ins sizeof@Instruction memcpy
+    binding Instruction.op OP_LET !!
+    binding Instruction.steps 1 char !!
+    binding Instruction.value named !!
+    named 1 +
 end
 
 func parse_functype ptr@Lexer : in
     let lexer
     var tok Token
     lexer tok "invalid function type name: " "duplicate type: " declare_layout let layout
-    lexer layout Layout.function OP_END parse_types
+    lexer layout Layout.function OP_END NULL ptr@Instruction parse_types drop
     generic_index 0 !!
 end
 
@@ -1011,7 +1061,7 @@ func parse ptr@Lexer ptr@Instruction : int64 in
             lexer parse_typealias
 
         elif op OP_FUNC = then
-            lexer ins count parse_signature
+            lexer ins count parse_signature count + let count
             function_count ?? let active
 
         elif op OP_VAR = op OP_DECLARE = || then

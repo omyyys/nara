@@ -1,0 +1,3 @@
+func square x : int64 in
+    x x *
+end

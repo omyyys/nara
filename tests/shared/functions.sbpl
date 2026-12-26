@@ -78,3 +78,33 @@ end
 func Aa : int64 in 1 end
 func BB : int64 in 2 end
 Aa print BB print
+
+struct Range@T in
+    low T
+    high T
+end
+
+func Range.set@T low T high T range ptr@Range@T : in
+    range Range.low low !!
+    range Range.high high !!
+end
+
+func clamp@T T low T high T : T in
+    let value
+
+    if value low < then low return end
+
+    if value high > then high else value end
+end
+
+func increment x int64 : int64 in x 1 + end
+
+functype Unary int64 : int64 end
+
+var range Range@int64
+2 8 range Range.set
+range Range.high ?? range Range.low ?? - print
+9 2 8 clamp print
+1.5 2.5 8.0 clamp 2.5 = print
+4 Unary.increment () print
+x print
