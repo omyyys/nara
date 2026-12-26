@@ -7,29 +7,29 @@ struct Buffer in
     capacity int64
 end
 
-func buflen ptr@Buffer : int64 in
+func Buffer.len ptr@Buffer : int64 in
     Buffer.length ??
 end
 
-func bufstr ptr@Buffer : string in
+func Buffer.str ptr@Buffer : string in
     Buffer.data ?? let data
     if data NULL = then "" else data end
 end
 
-func __buf_set_length__ ptr@Buffer int64 : in
+func Buffer.__set_length__ ptr@Buffer int64 : in
     let b n
     b Buffer.length n !!
     b Buffer.data ?? let data
     if data NULL != then data n '\0' char$$ end
 end
 
-func bufappend ptr@Buffer ptr@any int64 : in
+func Buffer.append ptr@Buffer ptr@any int64 : in
     let b src count
     if count 0 = then return end
 
-    b buflen let length
-    count 0 > count MALLOC_MAX_INT length - < && "bufappend: invalid size" assert_msg
-    src NULL != "bufappend: null source" assert_msg
+    b Buffer.len let length
+    count 0 > count MALLOC_MAX_INT length - < && "Buffer.append: invalid size" assert_msg
+    src NULL != "Buffer.append: null source" assert_msg
 
     length count + let needed
     b Buffer.data ?? let data
@@ -43,7 +43,7 @@ func bufappend ptr@Buffer ptr@any int64 : in
         ; An append from this buffer must follow the data if realloc moves it
         src data - let offset
         data capacity 1 + realloc ptr@char let data
-        data NULL != "bufappend: allocation failed" assert_msg
+        data NULL != "Buffer.append: allocation failed" assert_msg
         if offset 0 >= offset length <= && then data offset + ptr@any let src end
 
         b Buffer.data data !!
@@ -51,24 +51,24 @@ func bufappend ptr@Buffer ptr@any int64 : in
     end
 
     data length + src count memmove
-    b needed __buf_set_length__
+    b needed Buffer.__set_length__
 end
 
-func bufappendstr ptr@Buffer string : in
-    dup strlen bufappend
+func Buffer.append_str ptr@Buffer string : in
+    dup strlen Buffer.append
 end
 
-func bufpush ptr@Buffer char : in
+func Buffer.push ptr@Buffer char : in
     var byte char
     byte swap !!
-    byte 1 bufappend
+    byte 1 Buffer.append
 end
 
-func bufclear ptr@Buffer : in
-    0 __buf_set_length__
+func Buffer.clear ptr@Buffer : in
+    0 Buffer.__set_length__
 end
 
-func buffree ptr@Buffer : in
+func Buffer.free ptr@Buffer : in
     dup Buffer.data ?? free
     0 sizeof@Buffer memset
 end

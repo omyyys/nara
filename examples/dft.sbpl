@@ -9,15 +9,15 @@ func dft ptr@Complex ptr@Complex int64 : in
 
     0 let i
     while i size < do
-        0.0 0.0 sum complex_set
+        0.0 0.0 sum Complex.set
 
         0 let j
         while j size < do
             _2_PI negf64 i float64 * j float64 * size float64 / let angle
-            0.0 angle w complex_set
-            w w cexp
+            0.0 angle w Complex.set
+            w w Complex.exp
 
-            inp j complex?? let inp_j
+            inp j Complex.?? let inp_j
             inp_j w w c*
 
             sum w sum c+
@@ -25,7 +25,7 @@ func dft ptr@Complex ptr@Complex int64 : in
             j 1 + let j
         end
 
-        out i sum complex$$
+        out i sum Complex.$$
 
         i 1 + let i
     end
@@ -39,15 +39,15 @@ func inverse_dft ptr@Complex ptr@Complex int64 : in
 
     0 let j
     while j size < do
-        0.0 0.0 sum complex_set
+        0.0 0.0 sum Complex.set
 
         0 let i
         while i size < do
             _2_PI j float64 * i float64 * size float64 / let angle
-            0.0 angle w complex_set
-            w w cexp
+            0.0 angle w Complex.set
+            w w Complex.exp
 
-            out i complex?? let out_i
+            out i Complex.?? let out_i
             out_i w w c*
 
             sum w sum c+
@@ -56,7 +56,7 @@ func inverse_dft ptr@Complex ptr@Complex int64 : in
         end
 
         sum 1.0 size float64 / sum c*s
-        inp j sum complex$$
+        inp j sum Complex.$$
 
         j 1 + let j
     end
@@ -68,7 +68,7 @@ func print_complex_list ptr@Complex int64 : in
     0 let i
     while i size < do
         i printi64 ": " prints
-        x i complex?? putcomplex
+        x i Complex.?? Complex.put
 
         i 1 + let i
     end
@@ -85,7 +85,7 @@ declare xr Complex N
 ; populate with random entries [0, 1]
 0 let i
 while i N < do
-    random random x i + complex_set
+    random random x i + Complex.set
     i 1 + let i
 end
 

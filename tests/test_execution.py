@@ -86,28 +86,28 @@ def test_system_status(compiler, tmp_path, backend):
 @pytest.mark.parametrize("library,expression,error", [
     ("assert", "false assert", b"assertion failed"),
     ("assert", 'false "bad size" assert_msg', b"assertion failed: bad size"),
-    ("buffer", "var b Buffer b NULL -1 bufappend", b"assertion failed: bufappend: invalid size"),
-    ("array", "var a Array@int64 a 0 array& drop", b"assertion failed: array: index out of bounds"),
-    ("array", "var a Array@int64 a NULL 2305843009213693953 arrayappend",
-     b"assertion failed: arrayappend: invalid count"),
+    ("buffer", "var b Buffer b NULL -1 Buffer.append", b"assertion failed: Buffer.append: invalid size"),
+    ("array", "var a Array@int64 a 0 Array.& drop", b"assertion failed: array: index out of bounds"),
+    ("array", "var a Array@int64 a NULL 2305843009213693953 Array.append",
+     b"assertion failed: Array.append: invalid count"),
     ("math", "0.0 ln drop", b"ln requires a positive number"),
     ("math", "-1.0 ln drop", b"ln requires a positive number"),
     ("string", '"bad" stoi drop', b"stoi: invalid or out-of-range int64"),
     ("string", '"9223372036854775808" stoi drop', b"stoi: invalid or out-of-range int64"),
-    ("extras/bigint", 'var n BigInt "12x" n bigint_parse', b"assertion failed: bigint: expected decimal digits"),
+    ("extras/bigint", 'var n BigInt "12x" n BigInt.parse', b"assertion failed: bigint: expected decimal digits"),
     ("extras/bigint", "var n BigInt n n n b/", b"assertion failed: bigint: division by zero"),
-    ("extras/linalg", "0 3 matrix drop", b"assertion failed: matrix: dimensions must be positive"),
-    ("extras/linalg", "4294967296 4294967296 matrix drop", b"assertion failed: matrix: dimensions too large"),
-    ("extras/linalg", "[ 1.0 2.0 3.0 ] 2 2 mat drop",
-     b"assertion failed: mat: number of entries must equal rows * cols"),
-    ("extras/linalg", "2 3 matrix 0 3 mat?? drop", b"assertion failed: matrix: column out of bounds"),
-    ("extras/linalg", "2 3 matrix 3 2 matrix matadd_new drop", b"assertion failed: matadd: incompatible shapes"),
-    ("extras/linalg", "2 3 matrix dup matmul_new drop", b"assertion failed: matmul: incompatible shapes"),
-    ("extras/linalg", "2 matident dup dup matmul", b"assertion failed: matmul: result cannot be an operand"),
-    ("extras/linalg", "2 2 matrix matinv_new drop", b"assertion failed: matinv: matrix is singular"),
-    ("extras/linalg", "2 3 matrix matdet drop", b"assertion failed: matdet: matrix must be square"),
-    ("extras/linalg", "[ 1.0 2.0 3.0 4.0 ] 2 2 mat mateig_new drop drop",
-     b"assertion failed: mateig: matrix must be symmetric"),
+    ("extras/linalg", "0 3 Matrix.new drop", b"assertion failed: matrix: dimensions must be positive"),
+    ("extras/linalg", "4294967296 4294967296 Matrix.new drop", b"assertion failed: matrix: dimensions too large"),
+    ("extras/linalg", "[ 1.0 2.0 3.0 ] 2 2 Matrix.from_array drop",
+     b"assertion failed: Matrix.from_array: number of entries must equal rows * cols"),
+    ("extras/linalg", "2 3 Matrix.new 0 3 Matrix.?? drop", b"assertion failed: matrix: column out of bounds"),
+    ("extras/linalg", "2 3 Matrix.new 3 2 Matrix.new Matrix.add_new drop", b"assertion failed: Matrix.add: incompatible shapes"),
+    ("extras/linalg", "2 3 Matrix.new dup Matrix.mul_new drop", b"assertion failed: Matrix.mul: incompatible shapes"),
+    ("extras/linalg", "2 Matrix.identity dup dup Matrix.mul", b"assertion failed: Matrix.mul: result cannot be an operand"),
+    ("extras/linalg", "2 2 Matrix.new Matrix.inverse_new drop", b"assertion failed: Matrix.inverse: matrix is singular"),
+    ("extras/linalg", "2 3 Matrix.new Matrix.det drop", b"assertion failed: Matrix.det: matrix must be square"),
+    ("extras/linalg", "[ 1.0 2.0 3.0 4.0 ] 2 2 Matrix.from_array Matrix.eig_new drop drop",
+     b"assertion failed: Matrix.eig: matrix must be symmetric"),
 ])
 def test_stdlib_error(library, expression, error, compiler, tmp_path, backend):
     source = tmp_path / "error.sbpl"
@@ -229,13 +229,13 @@ var local IPv4Addr
 var peer IPv4Addr
 declare buf char 4
 
-"127.0.0.1" argv 1 + ?? stoi addr ipv4_addr assert
+"127.0.0.1" argv 1 + ?? stoi addr IPv4Addr.parse assert
 addr 1 tcp_listen -98 = "address already in use" assert_msg
 
-"127.0.0.1" 0 addr ipv4_addr assert
+"127.0.0.1" 0 addr IPv4Addr.parse assert
 addr 1 tcp_listen let listener
 listener 0 >= "listen" assert_msg
-listener local net_local_addr 0 = local ipv4_port 0 > && assert
+listener local net_local_addr 0 = local IPv4Addr.port_number 0 > && assert
 local tcp_connect let client
 client 0 >= "connect" assert_msg
 listener peer tcp_accept let server

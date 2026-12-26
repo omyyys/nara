@@ -3,44 +3,44 @@ include "extras/bigint.sbpl"
 var a BigInt
 var b BigInt
 var result BigInt
-1 bigint let one
+1 BigInt.new let one
 
-"+00099999999999999999999" a bigint_parse
+"+00099999999999999999999" a BigInt.parse
 a one a b+
-a putbigint
+a BigInt.put
 a one a b-
-a putbigint
+a BigInt.put
 
-b a bigintcpy
+b a BigInt.copy
 a b b= a b b<= && a b b>= && "equal copies" assert_msg
 a a a b-
-a putbigint
+a BigInt.put
 b a b> a b b!= && "independent copy" assert_msg
 
--9223372036854775808 a bigint_set
+-9223372036854775808 a BigInt.set
 a one result b-
-result putbigint
+result BigInt.put
 result a b< a result b<= ! && result a b>= ! && "negative comparison" assert_msg
-one a one bigintadd
-one putbigint
-one bigintfree
+one a one BigInt.add
+one BigInt.put
+one BigInt.free
 
-"-123456789012345678901234567890" a bigint_parse
-"987654321098765432109" b bigint_parse
+"-123456789012345678901234567890" a BigInt.parse
+"987654321098765432109" b BigInt.parse
 a b result b*
-result putbigint
+result BigInt.put
 result a result b/
-result b bigintcmp 0 = "exact division" assert_msg
-a b result bigintmod
-a b a b bigintdivmod
-a putbigint
-b putbigint
-b result bigintcmp 0 = "signed remainder" assert_msg
+result b BigInt.cmp 0 = "exact division" assert_msg
+a b result BigInt.mod
+a b a b BigInt.divmod
+a BigInt.put
+b BigInt.put
+b result BigInt.cmp 0 = "signed remainder" assert_msg
 
-"-000" a bigint_parse
+"-000" a BigInt.parse
 a b a b*
-a putbigint
-a bigint_clear
-b bigint_clear
-result bigint_clear
+a BigInt.put
+a BigInt.clear
+b BigInt.clear
+result BigInt.clear
 malloc_validate "heap after bigint arithmetic" assert_msg

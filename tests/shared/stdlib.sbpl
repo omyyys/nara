@@ -3,8 +3,8 @@ include "assert.sbpl"
 include "extras/complex.sbpl"
 
 var z Complex
-3.0 4.0 z complex_set
-z cabs 5.0 = "magnitude of 3 + 4i" assert_msg
+3.0 4.0 z Complex.set
+z Complex.abs 5.0 = "magnitude of 3 + 4i" assert_msg
 
 0.0 sqrt 0.0 = "sqrt of zero" assert_msg
 1.0 -0.0 sqrt / 0.0 < "sqrt preserves negative zero" assert_msg

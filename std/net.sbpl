@@ -35,7 +35,7 @@ end
 
 func ntohl uint32 : uint32 in htonl end
 
-func ipv4_addr string int64 ptr@IPv4Addr : bool in
+func IPv4Addr.parse string int64 ptr@IPv4Addr : bool in
     let text port addr
     if text NULL = addr NULL = || port 0 < || port 0xffff > || then false return end
 
@@ -68,20 +68,20 @@ func ipv4_addr string int64 ptr@IPv4Addr : bool in
     true
 end
 
-func __net_ipv4? ptr@IPv4Addr : bool in
+func IPv4Addr.__valid?__ ptr@IPv4Addr : bool in
     if dup NULL = then drop false return end
     IPv4Addr.family ?? AF_INET uint16 =
 end
 
-func ipv4_port ptr@IPv4Addr : int64 in
+func IPv4Addr.port_number ptr@IPv4Addr : int64 in
     IPv4Addr.port ?? ntohs int64
 end
 
 define IPV4_STRLEN 16
 
-func ipv4_format ptr@IPv4Addr ptr@char int64 : bool in
+func IPv4Addr.format ptr@IPv4Addr ptr@char int64 : bool in
     let addr buf capacity
-    if addr __net_ipv4? ! buf NULL = || capacity IPV4_STRLEN < || then false return end
+    if addr IPv4Addr.__valid?__ ! buf NULL = || capacity IPV4_STRLEN < || then false return end
 
     addr IPv4Addr.ip ptr@char let bytes
     0 let i
@@ -103,7 +103,7 @@ end
 
 func __net_bind__ ptr@IPv4Addr int64 : int64 in
     let addr kind
-    if addr __net_ipv4? ! then __NETSBPL_EINVAL__ return end
+    if addr IPv4Addr.__valid?__ ! then __NETSBPL_EINVAL__ return end
 
     AF_INET kind SOCK_CLOEXEC | 0 sys_socket let fd
     if fd 0 < then fd return end
@@ -133,7 +133,7 @@ end
 
 func tcp_connect ptr@IPv4Addr : int64 in
     let addr
-    if addr __net_ipv4? ! then __NETSBPL_EINVAL__ return end
+    if addr IPv4Addr.__valid?__ ! then __NETSBPL_EINVAL__ return end
 
     AF_INET SOCK_STREAM SOCK_CLOEXEC | 0 sys_socket let fd
     if fd 0 < then fd return end
@@ -175,7 +175,7 @@ end
 
 func udp_sendto int64 ptr@any int64 ptr@IPv4Addr : int64 in
     let fd buf count addr
-    if addr __net_ipv4? ! then __NETSBPL_EINVAL__ return end
+    if addr IPv4Addr.__valid?__ ! then __NETSBPL_EINVAL__ return end
     fd buf count addr sizeof@IPv4Addr __net_send__
 end
 

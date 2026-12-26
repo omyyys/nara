@@ -7,27 +7,27 @@ struct BigInt in
     negative bool
 end
 
-define b+ bigintadd
-define b- bigintsub
-define b* bigintmul
-define b/ bigintdiv
+define b+ BigInt.add
+define b- BigInt.sub
+define b* BigInt.mul
+define b/ BigInt.div
 
-define b= bigintcmp 0 =
-define b!= bigintcmp 0 !=
-define b< bigintcmp 0 <
-define b<= bigintcmp 0 <=
-define b> bigintcmp 0 >
-define b>= bigintcmp 0 >=
+define b= BigInt.cmp 0 =
+define b!= BigInt.cmp 0 !=
+define b< BigInt.cmp 0 <
+define b<= BigInt.cmp 0 <=
+define b> BigInt.cmp 0 >
+define b>= BigInt.cmp 0 >=
 
-; Use bigint_clear for a var, bigintfree for a value allocated by bigint.
-func bigint_clear ptr@BigInt : in
+; Use BigInt.clear for a var, BigInt.free for a value allocated by BigInt.new.
+func BigInt.clear ptr@BigInt : in
     dup BigInt.digits ?? free
     0 sizeof@BigInt memset
 end
 
-func bigintfree ptr@BigInt : in
+func BigInt.free ptr@BigInt : in
     if dup NULL = then drop return end
-    dup bigint_clear free
+    dup BigInt.clear free
 end
 
 func __big_digits__ int64 : ptr@char in
@@ -46,12 +46,12 @@ func __big_length__ ptr@char int64 : int64 in
 end
 
 ; Replace the old digits only after all input reads so the result may be an operand
-func __big_set__ ptr@char int64 bool ptr@BigInt : in
+func BigInt.__set__ ptr@char int64 bool ptr@BigInt : in
     let digits n negative result
     digits n __big_length__ let n
     if n 0 = then
         digits free
-        result bigint_clear
+        result BigInt.clear
         return
     end
 
@@ -61,7 +61,7 @@ func __big_set__ ptr@char int64 bool ptr@BigInt : in
     result BigInt.negative negative !!
 end
 
-func bigint_parse string ptr@BigInt : in
+func BigInt.parse string ptr@BigInt : in
     let text result
     text ?? '-' = let negative
     if negative text ?? '+' = || then text 1 + let text end
@@ -76,29 +76,29 @@ func bigint_parse string ptr@BigInt : in
         digits n 1 - i - c '0' - char$$
         i 1 + let i
     end
-    digits n negative result __big_set__
+    digits n negative result BigInt.__set__
 end
 
-func bigint_set int64 ptr@BigInt : in
+func BigInt.set int64 ptr@BigInt : in
     let value result
     declare text char __STDIOSBPL_INT64_TEXT_SIZE__
     value text itos10
-    text result bigint_parse
+    text result BigInt.parse
 end
 
-func bigint int64 : ptr@BigInt in
+func BigInt.new int64 : ptr@BigInt in
     let value
     1 sizeof@BigInt calloc ptr@BigInt let result
-    if result NULL != then value result bigint_set end
+    if result NULL != then value result BigInt.set end
     result
 end
 
-func bigintcpy ptr@BigInt ptr@BigInt : in
+func BigInt.copy ptr@BigInt ptr@BigInt : in
     let dest src
     src BigInt.length ?? let n
     n __big_digits__ let digits
     digits src BigInt.digits ?? n memcpy
-    digits n src BigInt.negative ?? dest __big_set__
+    digits n src BigInt.negative ?? dest BigInt.__set__
 end
 
 func __big_cmp__ ptr@char int64 ptr@char int64 : int64 in
@@ -115,7 +115,7 @@ func __big_cmp__ ptr@char int64 ptr@char int64 : int64 in
     0
 end
 
-func bigintcmp ptr@BigInt ptr@BigInt : int64 in
+func BigInt.cmp ptr@BigInt ptr@BigInt : int64 in
     let a b
     a BigInt.negative ?? let negative
     if negative b BigInt.negative ?? != then
@@ -145,7 +145,7 @@ func __big_sub__ ptr@char int64 ptr@char int64 : int64 in
     x n __big_length__
 end
 
-func __big_add__ ptr@BigInt ptr@BigInt ptr@BigInt bool : in
+func BigInt.__add__ ptr@BigInt ptr@BigInt ptr@BigInt bool : in
     let a b result subtract
     a BigInt.digits ?? a BigInt.length ?? let x n
     b BigInt.digits ?? b BigInt.length ?? let y m
@@ -175,22 +175,22 @@ func __big_add__ ptr@BigInt ptr@BigInt ptr@BigInt bool : in
         digits n carry char char$$
         n 1 + let n
     end
-    digits n negative result __big_set__
+    digits n negative result BigInt.__set__
 end
 
-func bigintadd ptr@BigInt ptr@BigInt ptr@BigInt : in
-    false __big_add__
+func BigInt.add ptr@BigInt ptr@BigInt ptr@BigInt : in
+    false BigInt.__add__
 end
 
-func bigintsub ptr@BigInt ptr@BigInt ptr@BigInt : in
-    true __big_add__
+func BigInt.sub ptr@BigInt ptr@BigInt ptr@BigInt : in
+    true BigInt.__add__
 end
 
-func bigintmul ptr@BigInt ptr@BigInt ptr@BigInt : in
+func BigInt.mul ptr@BigInt ptr@BigInt ptr@BigInt : in
     let a b result
     a BigInt.digits ?? a BigInt.length ?? let x n
     b BigInt.digits ?? b BigInt.length ?? let y m
-    if n 0 = m 0 = || then result bigint_clear return end
+    if n 0 = m 0 = || then result BigInt.clear return end
 
     n m + __big_digits__ let digits
     0 let i
@@ -208,10 +208,10 @@ func bigintmul ptr@BigInt ptr@BigInt ptr@BigInt : in
         row m carry char char$$
         i 1 + let i
     end
-    digits n m + a BigInt.negative ?? b BigInt.negative ?? != result __big_set__
+    digits n m + a BigInt.negative ?? b BigInt.negative ?? != result BigInt.__set__
 end
 
-func bigintdivmod ptr@BigInt ptr@BigInt ptr@BigInt ptr@BigInt : in
+func BigInt.divmod ptr@BigInt ptr@BigInt ptr@BigInt ptr@BigInt : in
     let a b quotient remainder
     a BigInt.digits ?? a BigInt.length ?? let x n
     b BigInt.digits ?? b BigInt.length ?? let y m
@@ -237,23 +237,23 @@ func bigintdivmod ptr@BigInt ptr@BigInt ptr@BigInt ptr@BigInt : in
     end
 
     a BigInt.negative ?? let negative
-    q n negative b BigInt.negative ?? != quotient __big_set__
-    r length negative remainder __big_set__
+    q n negative b BigInt.negative ?? != quotient BigInt.__set__
+    r length negative remainder BigInt.__set__
 end
 
-func bigintdiv ptr@BigInt ptr@BigInt ptr@BigInt : in
+func BigInt.div ptr@BigInt ptr@BigInt ptr@BigInt : in
     var remainder BigInt
-    remainder bigintdivmod
-    remainder bigint_clear
+    remainder BigInt.divmod
+    remainder BigInt.clear
 end
 
-func bigintmod ptr@BigInt ptr@BigInt ptr@BigInt : in
+func BigInt.mod ptr@BigInt ptr@BigInt ptr@BigInt : in
     var quotient BigInt
-    quotient swap bigintdivmod
-    quotient bigint_clear
+    quotient swap BigInt.divmod
+    quotient BigInt.clear
 end
 
-func printbigint ptr@BigInt : in
+func BigInt.print ptr@BigInt : in
     let a
     if a BigInt.negative ?? then '-' putchar end
     a BigInt.length ?? let i
@@ -265,6 +265,6 @@ func printbigint ptr@BigInt : in
     end
 end
 
-func putbigint ptr@BigInt : in
-    printbigint '\n' putchar
+func BigInt.put ptr@BigInt : in
+    BigInt.print '\n' putchar
 end

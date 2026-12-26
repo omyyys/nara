@@ -11,8 +11,8 @@ func print_ints ptr@Array@int64 : in
 
     0 let i
 
-    while i xs arraylen < do
-        xs i array& ?? printi64 " " prints
+    while i xs Array.len < do
+        xs i Array.& ?? printi64 " " prints
 
         i 1 + let i
     end
@@ -25,11 +25,11 @@ var squares Array@int64
 var evens Array@int64
 var halves Array@float64
 
-xs [ 1 2 3 4 5 6 7 8 9 10 ] arrayappend
+xs [ 1 2 3 4 5 6 7 8 9 10 ] Array.append
 
-Mapper.square xs squares arraymap
-Predicate.even? squares evens arrayfilter
-Mapper.half xs halves arraymap
+Mapper.square xs squares Array.map
+Predicate.even? squares evens Array.filter
+Mapper.half xs halves Array.map
 
 "numbers: " prints
 xs print_ints
@@ -41,12 +41,12 @@ squares print_ints
 evens print_ints
 
 "sum of squares: " prints
-Folder.add 0 squares arrayfold print
+Folder.add 0 squares Array.fold print
 
 "half of the first: " prints
-halves 0 array& ?? putf64
+halves 0 Array.& ?? putf64
 
-xs arrayfree
-squares arrayfree
-evens arrayfree
-halves arrayfree
+xs Array.free
+squares Array.free
+evens Array.free
+halves Array.free

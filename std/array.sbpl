@@ -8,81 +8,81 @@ functype Mapper@A@B A : B end
 functype Predicate@T T : bool end
 functype Folder@T@R R T : R end
 
-func arraylen@T ptr@Array@T : int64 in
-    Array.storage buflen sizeof@T /
+func Array.len@T ptr@Array@T : int64 in
+    Array.storage Buffer.len sizeof@T /
 end
 
 ; The returned address is valid until the array grows or the element is removed
-func array&@T ptr@Array@T int64 : ptr@T in
+func Array.&@T ptr@Array@T int64 : ptr@T in
     let a index
-    index 0 >= index a arraylen < && "array: index out of bounds" assert_msg
+    index 0 >= index a Array.len < && "array: index out of bounds" assert_msg
     a Array.storage Buffer.data ?? ptr@T index +
 end
 
-func arrayappend@T ptr@Array@T ptr@T int64 : in
+func Array.append@T ptr@Array@T ptr@T int64 : in
     let a src count
-    count 0 >= count MALLOC_MAX_INT sizeof@T / <= && "arrayappend: invalid count" assert_msg
-    a Array.storage src count sizeof@T * bufappend
+    count 0 >= count MALLOC_MAX_INT sizeof@T / <= && "Array.append: invalid count" assert_msg
+    a Array.storage src count sizeof@T * Buffer.append
 end
 
-func arraypush@T ptr@Array@T T : in
+func Array.push@T ptr@Array@T T : in
     var value T
     value swap !!
-    value 1 arrayappend
+    value 1 Array.append
 end
 
-func arraypop@T ptr@Array@T ptr@T : bool in
+func Array.pop@T ptr@Array@T ptr@T : bool in
     let a dest
-    a arraylen let n
+    a Array.len let n
     if n 0 = then false return end
-    dest NULL != "arraypop: null destination" assert_msg
+    dest NULL != "Array.pop: null destination" assert_msg
 
-    dest a n 1 - array& sizeof@T memmove
-    a Array.storage n 1 - sizeof@T * __buf_set_length__
+    dest a n 1 - Array.& sizeof@T memmove
+    a Array.storage n 1 - sizeof@T * Buffer.__set_length__
     true
 end
 
-func arrayclear@T ptr@Array@T : in
-    Array.storage bufclear
+func Array.clear@T ptr@Array@T : in
+    Array.storage Buffer.clear
 end
 
-func arrayfree@T ptr@Array@T : in
-    Array.storage buffree
+func Array.free@T ptr@Array@T : in
+    Array.storage Buffer.free
 end
 
-func arraymap@A@B ptr@Mapper@A@B ptr@Array@A ptr@Array@B : in
+func Array.map@A@B ptr@Mapper@A@B ptr@Array@A ptr@Array@B : in
     let f src dest
-    src ptr@any dest ptr@any != "arraymap: source and destination must differ" assert_msg
-    dest arrayclear
+    src ptr@any dest ptr@any != "Array.map: source and destination must differ" assert_msg
+    dest Array.clear
 
     0 let i
 
-    while i src arraylen < do
-        dest src i array& ?? f () arraypush
+    while i src Array.len < do
+        dest src i Array.& ?? f () Array.push
         i 1 + let i
     end
 end
 
-func arrayfilter@T ptr@Predicate@T ptr@Array@T ptr@Array@T : in
+func Array.filter@T ptr@Predicate@T ptr@Array@T ptr@Array@T : in
     let f src dest
-    src dest != "arrayfilter: source and destination must differ" assert_msg
-    dest arrayclear
+    src dest != "Array.filter: source and destination must differ" assert_msg
+    dest Array.clear
 
     0 let i
 
-    while i src arraylen < do
-        src i array& ?? let x
-        if x f () then dest x arraypush end
+    while i src Array.len < do
+        src i Array.& ?? let x
+        if x f () then dest x Array.push end
         i 1 + let i
     end
 end
 
-func arrayfold@T@R ptr@Folder@T@R R ptr@Array@T : R in
+func Array.fold@T@R ptr@Folder@T@R R ptr@Array@T : R in
     let f result src
     0 let i
 
-    while i src arraylen < do
-        result src i array& ?? f () let result
+    while i src Array.len < do
+        result src i Array.& ?? f () let result
         i 1 + let i
     end
 

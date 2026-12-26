@@ -47,9 +47,9 @@ func bit_reversal_permute ptr@Complex int64 : in
         i bits reverse_bits let j
 
         if j i > then
-            tmp a i complex?? complexcpy
-            a i a j complex?? complex$$
-            a j tmp complex$$
+            tmp a i Complex.?? Complex.copy
+            a i a j Complex.?? Complex.$$
+            a j tmp Complex.$$
         end
 
         i 1 + let i
@@ -75,14 +75,14 @@ func fft_inplace_sign ptr@Complex int64 int64 : bool in
             0 let j
             while j len 2 / < do
                 angle_step j float64 * let angle
-                0.0 angle w complex_set
-                w w cexp
+                0.0 angle w Complex.set
+                w w Complex.exp
 
-                u a i j + complex?? complexcpy
-                a i j + len 2 / + complex?? w v c*
+                u a i j + Complex.?? Complex.copy
+                a i j + len 2 / + Complex.?? w v c*
 
-                u v a i j + complex?? c+
-                u v a i j + len 2 / + complex?? c-
+                u v a i j + Complex.?? c+
+                u v a i j + len 2 / + Complex.?? c-
 
                 j 1 + let j
             end
@@ -108,7 +108,7 @@ func inverse_fft ptr@Complex int64 : bool in
 
     0 let i
     while i size < do
-        a i complex?? dup size_recip swap c*s
+        a i Complex.?? dup size_recip swap c*s
         i 1 + let i
     end
 
@@ -121,7 +121,7 @@ func print_complex_list ptr@Complex int64 : in
     0 let i
     while i size < do
         i printi64 ": " prints
-        x i complex?? putcomplex
+        x i Complex.?? Complex.put
 
         i 1 + let i
     end
@@ -136,7 +136,7 @@ declare x Complex N
 ; populate with random entries [0, 1]
 0 let i
 while i N < do
-    random random x i + complex_set
+    random random x i + Complex.set
     i 1 + let i
 end
 
