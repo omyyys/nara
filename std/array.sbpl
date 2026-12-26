@@ -13,14 +13,12 @@ func Array.len@T ptr@Array@T : int64 in
 end
 
 ; The returned address is valid until the array grows or the element is removed
-func Array.&@T ptr@Array@T int64 : ptr@T in
-    let a index
+func Array.&@T a ptr@Array@T index int64 : ptr@T in
     index 0 >= index a Array.len < && "array: index out of bounds" assert_msg
     a Array.storage Buffer.data ?? ptr@T index +
 end
 
-func Array.append@T ptr@Array@T ptr@T int64 : in
-    let a src count
+func Array.append@T a ptr@Array@T src ptr@T count int64 : in
     count 0 >= count MALLOC_MAX_INT sizeof@T / <= && "Array.append: invalid count" assert_msg
     a Array.storage src count sizeof@T * Buffer.append
 end
@@ -31,8 +29,7 @@ func Array.push@T ptr@Array@T T : in
     value 1 Array.append
 end
 
-func Array.pop@T ptr@Array@T ptr@T : bool in
-    let a dest
+func Array.pop@T a ptr@Array@T dest ptr@T : bool in
     a Array.len let n
     if n 0 = then false return end
     dest NULL != "Array.pop: null destination" assert_msg
@@ -50,8 +47,7 @@ func Array.free@T ptr@Array@T : in
     Array.storage Buffer.free
 end
 
-func Array.map@A@B ptr@Mapper@A@B ptr@Array@A ptr@Array@B : in
-    let f src dest
+func Array.map@A@B f ptr@Mapper@A@B src ptr@Array@A dest ptr@Array@B : in
     src ptr@any dest ptr@any != "Array.map: source and destination must differ" assert_msg
     dest Array.clear
 
@@ -63,8 +59,7 @@ func Array.map@A@B ptr@Mapper@A@B ptr@Array@A ptr@Array@B : in
     end
 end
 
-func Array.filter@T ptr@Predicate@T ptr@Array@T ptr@Array@T : in
-    let f src dest
+func Array.filter@T f ptr@Predicate@T src ptr@Array@T dest ptr@Array@T : in
     src dest != "Array.filter: source and destination must differ" assert_msg
     dest Array.clear
 
@@ -77,8 +72,7 @@ func Array.filter@T ptr@Predicate@T ptr@Array@T ptr@Array@T : in
     end
 end
 
-func Array.fold@T@R ptr@Folder@T@R R ptr@Array@T : R in
-    let f result src
+func Array.fold@T@R f ptr@Folder@T@R result R src ptr@Array@T : R in
     0 let i
 
     while i src Array.len < do

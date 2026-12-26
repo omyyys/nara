@@ -35,8 +35,7 @@ end
 
 func ntohl uint32 : uint32 in htonl end
 
-func IPv4Addr.parse string int64 ptr@IPv4Addr : bool in
-    let text port addr
+func IPv4Addr.parse text string port int64 addr ptr@IPv4Addr : bool in
     if text NULL = addr NULL = || port 0 < || port 0xffff > || then false return end
 
     0 let ip
@@ -79,8 +78,7 @@ end
 
 define IPV4_STRLEN 16
 
-func IPv4Addr.format ptr@IPv4Addr ptr@char int64 : bool in
-    let addr buf capacity
+func IPv4Addr.format addr ptr@IPv4Addr buf ptr@char capacity int64 : bool in
     if addr IPv4Addr.__valid?__ ! buf NULL = || capacity IPV4_STRLEN < || then false return end
 
     addr IPv4Addr.ip ptr@char let bytes
@@ -101,8 +99,7 @@ func net_local_addr int64 ptr@IPv4Addr : int64 in
     length sys_getsockname
 end
 
-func __net_bind__ ptr@IPv4Addr int64 : int64 in
-    let addr kind
+func __net_bind__ addr ptr@IPv4Addr kind int64 : int64 in
     if addr IPv4Addr.__valid?__ ! then __NETSBPL_EINVAL__ return end
 
     AF_INET kind SOCK_CLOEXEC | 0 sys_socket let fd
@@ -120,8 +117,7 @@ func __net_bind__ ptr@IPv4Addr int64 : int64 in
     fd
 end
 
-func tcp_listen ptr@IPv4Addr int64 : int64 in
-    let addr backlog
+func tcp_listen addr ptr@IPv4Addr backlog int64 : int64 in
     if backlog 0 < backlog 0x7fffffff > || then __NETSBPL_EINVAL__ return end
     addr SOCK_STREAM __net_bind__ let fd
     if fd 0 < then fd return end
@@ -131,8 +127,7 @@ func tcp_listen ptr@IPv4Addr int64 : int64 in
     fd
 end
 
-func tcp_connect ptr@IPv4Addr : int64 in
-    let addr
+func tcp_connect addr ptr@IPv4Addr : int64 in
     if addr IPv4Addr.__valid?__ ! then __NETSBPL_EINVAL__ return end
 
     AF_INET SOCK_STREAM SOCK_CLOEXEC | 0 sys_socket let fd
@@ -143,8 +138,7 @@ func tcp_connect ptr@IPv4Addr : int64 in
     fd
 end
 
-func tcp_accept int64 ptr@IPv4Addr : int64 in
-    let fd peer
+func tcp_accept fd int64 peer ptr@IPv4Addr : int64 in
     var length uint32
     __NETSBPL_EINTR__ let result
     while result __NETSBPL_EINTR__ = do
@@ -162,8 +156,7 @@ func udp_bind ptr@IPv4Addr : int64 in
     SOCK_DGRAM __net_bind__
 end
 
-func __net_send__ int64 ptr@any int64 ptr@IPv4Addr int64 : int64 in
-    let fd buf count addr length
+func __net_send__ fd int64 buf ptr@any count int64 addr ptr@IPv4Addr length int64 : int64 in
     if count 0 < then __NETSBPL_EINVAL__ return end
 
     __NETSBPL_EINTR__ let result
@@ -173,8 +166,7 @@ func __net_send__ int64 ptr@any int64 ptr@IPv4Addr int64 : int64 in
     result
 end
 
-func udp_sendto int64 ptr@any int64 ptr@IPv4Addr : int64 in
-    let fd buf count addr
+func udp_sendto fd int64 buf ptr@any count int64 addr ptr@IPv4Addr : int64 in
     if addr IPv4Addr.__valid?__ ! then __NETSBPL_EINVAL__ return end
     fd buf count addr sizeof@IPv4Addr __net_send__
 end
@@ -183,8 +175,7 @@ func tcp_send int64 ptr@any int64 : int64 in
     NULL 0 __net_send__
 end
 
-func tcp_send_all int64 ptr@any int64 : int64 in
-    let fd buf count
+func tcp_send_all fd int64 buf ptr@any count int64 : int64 in
     if count 0 < then __NETSBPL_EINVAL__ return end
 
     0 let sent
@@ -197,8 +188,7 @@ func tcp_send_all int64 ptr@any int64 : int64 in
     sent
 end
 
-func __net_recv__ int64 ptr@any int64 ptr@IPv4Addr : int64 in
-    let fd buf count peer
+func __net_recv__ fd int64 buf ptr@any count int64 peer ptr@IPv4Addr : int64 in
     if count 0 < then __NETSBPL_EINVAL__ return end
 
     var length uint32

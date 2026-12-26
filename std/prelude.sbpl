@@ -51,8 +51,7 @@ func char?? ptr@char int64 : char in
     + ??
 end
 
-func char$$ ptr@char int64 char : in 
-    let c 
+func char$$ ptr@char int64 c char : in
     + c !!
 end
 
@@ -60,8 +59,7 @@ func int64?? ptr@int64 int64 : int64 in
     + ??
 end
 
-func int64$$ ptr@int64 int64 int64 : in 
-    let i
+func int64$$ ptr@int64 int64 i int64 : in
     + i !!
 end
 
@@ -69,8 +67,7 @@ func float64?? ptr@float64 int64 : float64 in
     + ??
 end
 
-func float64$$ ptr@float64 int64 float64 : in
-    let fl 
+func float64$$ ptr@float64 int64 fl float64 : in
     + fl !!
 end
 
@@ -78,36 +75,30 @@ func ptr?? ptr@ptr@any int64 : ptr@any in
     + ??
 end
 
-func ptr$$ ptr@ptr@any int64 ptr@any : in
-    let p 
+func ptr$$ ptr@ptr@any int64 p ptr@any : in
     + p !!
 end
 
-func isspace? char : bool in
-    let c 
+func isspace? c char : bool in
     false
     if ' ' c = '\n' c = || '\t' c = || then
         drop true
     end
 end
 
-func isdigit? char : bool in 
-    let c
+func isdigit? c char : bool in
     c '0' >= c '9' <= &&
 end
 
-func isupper? char : bool in 
-    let c
+func isupper? c char : bool in
     c 'A' >= c 'Z' <= &&
 end
 
-func islower? char : bool in
-    let c
+func islower? c char : bool in
     c 'a' >= c 'z' <= &&
 end
 
-func isalpha? char : bool in 
-    let c
+func isalpha? c char : bool in
     c islower? c isupper? ||
 end
 
@@ -115,9 +106,7 @@ func exit int64 : in
     sys_exit drop
 end
 
-func sleep float64 : in
-    let time_s
-    
+func sleep time_s float64 : in
     if time_s 0.0 <= then return end 
 
     time_s int64 let s_part 
@@ -135,8 +124,7 @@ func wait_exit_code int64 : int64 in __PRELUDESBPL_WAIT_EXIT_SHIFT__ >> __PRELUD
 func wait_term_sig int64 : int64 in __PRELUDESBPL_WAIT_SIGNAL_MASK__ & end
 func wait_signaled? int64 : bool in wait_term_sig 0 != end
 
-func system string : int64 in
-    let cmd
+func system cmd string : int64 in
     if cmd NULL = then -1 return end
 
     sys_fork let pid

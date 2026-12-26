@@ -6,44 +6,36 @@ define __STRINGSBPL_HEX_BASE__ 16
 define __STRINGSBPL_BYTE_ONES__ 0x0101010101010101
 
 ; ASCII only, prelude.sbpl has the basic character predicates
-func isalnum? char : bool in
-    let c
+func isalnum? c char : bool in
     c isalpha? c isdigit? ||
 end
 
-func isxdigit? char : bool in
-    let c
+func isxdigit? c char : bool in
     c isdigit? c 'a' >= c 'f' <= && || c 'A' >= c 'F' <= && ||
 end
 
-func isprint? char : bool in
-    let c
+func isprint? c char : bool in
     c ' ' >= c '~' <= &&
 end
 
-func ispunct? char : bool in
-    let c
+func ispunct? c char : bool in
     c isprint? c ' ' != && c isalnum? ! &&
 end
 
-func iscntrl? char : bool in
-    let c
+func iscntrl? c char : bool in
     c ' ' < c 0x7f char = ||
 end
 
-func tolower char : char in
-    let c
+func tolower c char : char in
     if c isupper? then c 'A' - 'a' + else c end
 end
 
-func toupper char : char in
-    let c
+func toupper c char : char in
     if c islower? then c 'a' - 'A' + else c end
 end
 
 ; iterating in 8-byte chunks
-func memcpy ptr@any ptr@any int64 : in
-    let count
+func memcpy ptr@any ptr@any count int64 : in
     ptr@char let src
     ptr@char let dest
 
@@ -59,8 +51,7 @@ func memcpy ptr@any ptr@any int64 : in
     end
 end
 
-func memmove ptr@any ptr@any int64 : in
-    let count
+func memmove ptr@any ptr@any count int64 : in
     ptr@char let src
     ptr@char let dest
 
@@ -81,8 +72,7 @@ func memmove ptr@any ptr@any int64 : in
     end
 end
 
-func memset ptr@any int64 int64 : in
-    let byte count
+func memset ptr@any byte int64 count int64 : in
     ptr@char let dest
     byte char let c
     c int64 __STRINGSBPL_BYTE_ONES__ * let pattern
@@ -99,8 +89,7 @@ func memset ptr@any int64 int64 : in
     end
 end
 
-func memeq? ptr@any ptr@any int64 : bool in
-    let count
+func memeq? ptr@any ptr@any count int64 : bool in
     ptr@char let b
     ptr@char let a
 
@@ -118,8 +107,7 @@ func memeq? ptr@any ptr@any int64 : bool in
     true
 end
 
-func memchr ptr@any int64 int64 : ptr@any in
-    let byte count
+func memchr ptr@any byte int64 count int64 : ptr@any in
     ptr@char let buf
 
     0 let i
@@ -131,8 +119,7 @@ func memchr ptr@any int64 int64 : ptr@any in
     NULL
 end
 
-func memrchr ptr@any int64 int64 : ptr@any in
-    let byte count
+func memrchr ptr@any byte int64 count int64 : ptr@any in
     ptr@char let buf
 
     while count 0 > do
@@ -143,8 +130,7 @@ func memrchr ptr@any int64 int64 : ptr@any in
     NULL
 end
 
-func strlen string : int64 in
-    let str
+func strlen str string : int64 in
     str let p
 
     while p ?? do p 1 + let p end
@@ -152,17 +138,14 @@ func strlen string : int64 in
     p str -
 end
 
-func strnlen string int64 : int64 in
-    let str limit
+func strnlen str string limit int64 : int64 in
     if limit 0 <= then 0 return end
 
     str 0 limit memchr let terminator
     if terminator NULL = then limit else terminator str - end
 end
 
-func strcpy string string : in
-    let dest src
-
+func strcpy dest string src string : in
     while true do
         src ?? let c
         dest c !!
@@ -172,9 +155,7 @@ func strcpy string string : in
     end
 end
 
-func streq? string string : bool in
-    let a b
-
+func streq? a string b string : bool in
     while true do
         a ?? let c
         if c b ?? != then false return end
@@ -186,9 +167,7 @@ func streq? string string : bool in
     true
 end
 
-func strcmp string string : int64 in
-    let a b
-
+func strcmp a string b string : int64 in
     while true do
         a ?? b ?? let x y
         if x y < then -1 return end
@@ -201,9 +180,7 @@ func strcmp string string : int64 in
     0
 end
 
-func strprefix? string string : bool in
-    let str prefix
-
+func strprefix? str string prefix string : bool in
     while prefix ?? do
         if str ?? prefix ?? != then false return end
         str 1 + prefix 1 + let str prefix
@@ -212,8 +189,7 @@ func strprefix? string string : bool in
     true
 end
 
-func strsuffix? string string : bool in
-    let str suffix
+func strsuffix? str string suffix string : bool in
     suffix strlen let n
     if n 0 = then true return end
 
@@ -222,14 +198,12 @@ func strsuffix? string string : bool in
     str offset + suffix n memeq?
 end
 
-func strcat string string : in
-    let dest src
+func strcat dest string src string : in
     dest dest strlen + src strcpy
 end
 
 ; Capacity includes the terminator. Failure leaves dest unchanged.
-func try_strcpy string string int64 : bool in
-    let dest src capacity
+func try_strcpy dest string src string capacity int64 : bool in
     if capacity 0 <= dest NULL = || src NULL = || then false return end
 
     src capacity strnlen let n
@@ -238,8 +212,7 @@ func try_strcpy string string int64 : bool in
     true
 end
 
-func try_strcat string string int64 : bool in
-    let dest src capacity
+func try_strcat dest string src string capacity int64 : bool in
     if capacity 0 <= dest NULL = || then false return end
 
     dest capacity strnlen let n
@@ -247,9 +220,7 @@ func try_strcat string string int64 : bool in
     dest n + src capacity n - try_strcpy
 end
 
-func strchr string char : ptr@char in
-    let str target
-
+func strchr str string target char : ptr@char in
     while true do
         str ?? let c
         if c '\0' = then break end
@@ -261,8 +232,7 @@ func strchr string char : ptr@char in
     NULL ptr@char
 end
 
-func strrchr string char : ptr@char in
-    let str target
+func strrchr str string target char : ptr@char in
     NULL ptr@char let last
 
     while true do
@@ -289,9 +259,7 @@ func strsplit_once string char : string in
     sep 1 +
 end
 
-func strstr string string : ptr@char in
-    let haystack needle 
-
+func strstr haystack string needle string : ptr@char in
     haystack let start
 
     if needle ?? '\0' = then
@@ -323,9 +291,7 @@ func strsubstr? string string : bool in
     strstr NULL ptr@char !=
 end
 
-func strpbrk string string : ptr@char in
-    let str accept
-
+func strpbrk str string accept string : ptr@char in
     while str ?? '\0' != do
         if accept str ?? strchr then
             str return 
@@ -337,9 +303,7 @@ func strpbrk string string : ptr@char in
     NULL ptr@char
 end
 
-func strspn string string : int64 in
-    let str accept
-
+func strspn str string accept string : int64 in
     str let p
     while p ?? '\0' != do
         if accept p ?? strcontains? ! then
@@ -352,9 +316,7 @@ func strspn string string : int64 in
     p str -
 end
 
-func strcspn string string : int64 in
-    let str reject
-
+func strcspn str string reject string : int64 in
     str let p
     while p ?? '\0' != do
         if reject p ?? strcontains? then
@@ -367,8 +329,7 @@ func strcspn string string : int64 in
     p str -
 end
 
-func strrev string : in 
-    let str
+func strrev str string : in
     0 let start
     str strlen 1 - let _end
 
@@ -381,18 +342,14 @@ func strrev string : in
     end
 end
 
-func strlower string : in
-    let str
-
+func strlower str string : in
     while str ?? do
         str str ?? tolower !!
         str 1 + let str
     end
 end
 
-func strupper string : in
-    let str
-
+func strupper str string : in
     while str ?? do
         str str ?? toupper !!
         str 1 + let str
@@ -403,14 +360,12 @@ func __str_space? char : bool in
     dup isspace? swap '\r' = ||
 end
 
-func __skip_space__ string : string in
-    let s
+func __skip_space__ s string : string in
     while s ?? __str_space? do s 1 + let s end
     s
 end
 
-func strtrim string : in
-    let str
+func strtrim str string : in
     str __skip_space__ let start
     start strlen let n
 
@@ -457,8 +412,7 @@ func stoi string : int64 in
     end
 end
 
-func itos int64 ptr@char int64 : in 
-    let num buf base
+func itos num int64 buf ptr@char base int64 : in
     0 let i
     num 0 < base __STRINGSBPL_DECIMAL_BASE__ = && let is_negative
 

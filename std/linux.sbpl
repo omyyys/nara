@@ -388,18 +388,15 @@ define SYS_LISTNS 470
 define SYS_RSEQ_SLICE_YIELD 471
 define SYS_FCHROOT 472
 
-func sys_read int64 ptr@char int64 : int64 in
-    let fd buf count
+func sys_read fd int64 buf ptr@char count int64 : int64 in
     SYS_READ fd buf count __syscall3__
 end
 
-func sys_write int64 ptr@char int64 : int64 in
-    let fd buf count
+func sys_write fd int64 buf ptr@char count int64 : int64 in
     SYS_WRITE fd buf count __syscall3__
 end
 
-func sys_open ptr@char int64 int64 : int64 in
-    let filename flags mode
+func sys_open filename ptr@char flags int64 mode int64 : int64 in
     SYS_OPEN filename flags mode __syscall3__
 end
 
@@ -407,43 +404,35 @@ func sys_close int64 : int64 in
     SYS_CLOSE swap __syscall1__
 end
 
-func sys_stat ptr@char ptr@any : int64 in
-    let filename buf
+func sys_stat filename ptr@char buf ptr@any : int64 in
     SYS_STAT filename buf __syscall2__
 end
 
-func sys_fstat int64 ptr@any : int64 in
-    let fd buf
+func sys_fstat fd int64 buf ptr@any : int64 in
     SYS_FSTAT fd buf __syscall2__
 end
 
-func sys_lstat ptr@char ptr@any : int64 in
-    let filename buf
+func sys_lstat filename ptr@char buf ptr@any : int64 in
     SYS_LSTAT filename buf __syscall2__
 end
 
-func sys_poll ptr@any int64 int64 : int64 in
-    let fds nfds timeout
+func sys_poll fds ptr@any nfds int64 timeout int64 : int64 in
     SYS_POLL fds nfds timeout __syscall3__
 end
 
-func sys_lseek int64 int64 int64 : int64 in
-    let fd offset whence
+func sys_lseek fd int64 offset int64 whence int64 : int64 in
     SYS_LSEEK fd offset whence __syscall3__
 end
 
-func sys_mmap ptr@any int64 int64 int64 int64 int64 : ptr@any in
-    let addr length prot flags fd offset
+func sys_mmap addr ptr@any length int64 prot int64 flags int64 fd int64 offset int64 : ptr@any in
     SYS_MMAP addr length prot flags fd offset __syscall6__ ptr@any
 end
 
-func sys_mprotect ptr@any int64 int64 : int64 in
-    let addr length prot
+func sys_mprotect addr ptr@any length int64 prot int64 : int64 in
     SYS_MPROTECT addr length prot __syscall3__
 end
 
-func sys_munmap ptr@any int64 : int64 in
-    let addr length
+func sys_munmap addr ptr@any length int64 : int64 in
     SYS_MUNMAP addr length __syscall2__
 end
 
@@ -461,13 +450,11 @@ struct Sigaction in
     mask int64
 end
 
-func sys_rt_sigaction int64 ptr@Sigaction ptr@Sigaction int64 : int64 in
-    let signal action previous size
+func sys_rt_sigaction signal int64 action ptr@Sigaction previous ptr@Sigaction size int64 : int64 in
     SYS_RT_SIGACTION signal action previous size __syscall4__
 end
 
-func sys_rt_sigprocmask int64 ptr@any ptr@any int64 : int64 in
-    let how set previous size
+func sys_rt_sigprocmask how int64 set ptr@any previous ptr@any size int64 : int64 in
     SYS_RT_SIGPROCMASK how set previous size __syscall4__
 end
 
@@ -475,33 +462,27 @@ func sys_rt_sigreturn : int64 in
     SYS_RT_SIGRETURN __syscall0__
 end
 
-func sys_ioctl int64 int64 int64 : int64 in
-    let fd cmd arg
+func sys_ioctl fd int64 cmd int64 arg int64 : int64 in
     SYS_IOCTL fd cmd arg __syscall3__
 end
 
-func sys_pread64 int64 ptr@char int64 int64 : int64 in
-    let fd buf count pos
+func sys_pread64 fd int64 buf ptr@char count int64 pos int64 : int64 in
     SYS_PREAD64 fd buf count pos __syscall4__
 end
 
-func sys_pwrite64 int64 ptr@char int64 int64 : int64 in
-    let fd buf count pos
+func sys_pwrite64 fd int64 buf ptr@char count int64 pos int64 : int64 in
     SYS_PWRITE64 fd buf count pos __syscall4__
 end
 
-func sys_readv int64 ptr@any int64 : int64 in
-    let fd vec vlen
+func sys_readv fd int64 vec ptr@any vlen int64 : int64 in
     SYS_READV fd vec vlen __syscall3__
 end
 
-func sys_writev int64 ptr@any int64 : int64 in
-    let fd vec vlen
+func sys_writev fd int64 vec ptr@any vlen int64 : int64 in
     SYS_WRITEV fd vec vlen __syscall3__
 end
 
-func sys_access ptr@char int64 : int64 in
-    let filename mode
+func sys_access filename ptr@char mode int64 : int64 in
     SYS_ACCESS filename mode __syscall2__
 end
 
@@ -510,8 +491,7 @@ func sys_pipe ptr@any : int64 in
     SYS_PIPE swap __syscall1__
 end
 
-func sys_select int64 ptr@any ptr@any ptr@any ptr@any : int64 in
-    let nfds readfds writefds exceptfds timeout
+func sys_select nfds int64 readfds ptr@any writefds ptr@any exceptfds ptr@any timeout ptr@any : int64 in
     SYS_SELECT nfds readfds writefds exceptfds timeout __syscall5__
 end
 
@@ -519,38 +499,31 @@ func sys_sched_yield : int64 in
     SYS_SCHED_YIELD __syscall0__
 end
 
-func sys_mremap ptr@any int64 int64 int64 ptr@any : ptr@any in
-    let addr old_size new_size flags new_addr
+func sys_mremap addr ptr@any old_size int64 new_size int64 flags int64 new_addr ptr@any : ptr@any in
     SYS_MREMAP addr old_size new_size flags new_addr __syscall5__ ptr@any
 end
 
-func sys_msync ptr@any int64 int64 : int64 in
-    let addr length flags
+func sys_msync addr ptr@any length int64 flags int64 : int64 in
     SYS_MSYNC addr length flags __syscall3__
 end
 
-func sys_mincore ptr@any int64 ptr@char : int64 in
-    let addr length vec
+func sys_mincore addr ptr@any length int64 vec ptr@char : int64 in
     SYS_MINCORE addr length vec __syscall3__
 end
 
-func sys_madvise ptr@any int64 int64 : int64 in
-    let addr length advice
+func sys_madvise addr ptr@any length int64 advice int64 : int64 in
     SYS_MADVISE addr length advice __syscall3__
 end
 
-func sys_shmget int64 int64 int64 : int64 in
-    let key size flag
+func sys_shmget key int64 size int64 flag int64 : int64 in
     SYS_SHMGET key size flag __syscall3__
 end
 
-func sys_shmat int64 ptr@any int64 : ptr@any in
-    let shmid addr flags
+func sys_shmat shmid int64 addr ptr@any flags int64 : ptr@any in
     SYS_SHMAT shmid addr flags __syscall3__ ptr@any
 end
 
-func sys_shmctl int64 int64 ptr@any : int64 in
-    let shmid cmd buf
+func sys_shmctl shmid int64 cmd int64 buf ptr@any : int64 in
     SYS_SHMCTL shmid cmd buf __syscall3__
 end
 
@@ -558,8 +531,7 @@ func sys_dup int64 : int64 in
     SYS_DUP swap __syscall1__
 end
 
-func sys_dup2 int64 int64 : int64 in
-    let oldfd newfd
+func sys_dup2 oldfd int64 newfd int64 : int64 in
     SYS_DUP2 oldfd newfd __syscall2__
 end
 
@@ -572,13 +544,11 @@ struct Timespec in
     tv_nsec int64
 end
 
-func sys_nanosleep ptr@Timespec ptr@Timespec : int64 in
-    let rqtp rmtp
+func sys_nanosleep rqtp ptr@Timespec rmtp ptr@Timespec : int64 in
     SYS_NANOSLEEP rqtp rmtp __syscall2__
 end
 
-func sys_getitimer int64 ptr@any : int64 in
-    let which value
+func sys_getitimer which int64 value ptr@any : int64 in
     SYS_GETITIMER which value __syscall2__
 end
 
@@ -586,8 +556,7 @@ func sys_alarm int64 : int64 in
     SYS_ALARM swap __syscall1__
 end
 
-func sys_setitimer int64 ptr@any ptr@any : int64 in
-    let which value ovalue
+func sys_setitimer which int64 value ptr@any ovalue ptr@any : int64 in
     SYS_SETITIMER which value ovalue __syscall3__
 end
 
@@ -595,88 +564,71 @@ func sys_getpid : int64 in
     SYS_GETPID __syscall0__
 end
 
-func sys_sendfile int64 int64 ptr@int64 int64 : int64 in
-    let out_fd in_fd offset count
+func sys_sendfile out_fd int64 in_fd int64 offset ptr@int64 count int64 : int64 in
     SYS_SENDFILE out_fd in_fd offset count __syscall4__
 end
 
-func sys_socket int64 int64 int64 : int64 in
-    let domain type protocol
+func sys_socket domain int64 type int64 protocol int64 : int64 in
     SYS_SOCKET domain type protocol __syscall3__
 end
 
-func sys_connect int64 ptr@any int64 : int64 in
-    let fd addr addrlen
+func sys_connect fd int64 addr ptr@any addrlen int64 : int64 in
     SYS_CONNECT fd addr addrlen __syscall3__
 end
 
-func sys_accept int64 ptr@any ptr@any : int64 in
-    let fd addr addrlen
+func sys_accept fd int64 addr ptr@any addrlen ptr@any : int64 in
     SYS_ACCEPT fd addr addrlen __syscall3__
 end
 
-func sys_sendto int64 ptr@any int64 int64 ptr@any int64 : int64 in
-    let fd buf length flags addr addrlen
+func sys_sendto fd int64 buf ptr@any length int64 flags int64 addr ptr@any addrlen int64 : int64 in
     SYS_SENDTO fd buf length flags addr addrlen __syscall6__
 end
 
-func sys_recvfrom int64 ptr@any int64 int64 ptr@any ptr@any : int64 in
-    let fd buf length flags addr addrlen
+func sys_recvfrom fd int64 buf ptr@any length int64 flags int64 addr ptr@any addrlen ptr@any : int64 in
     SYS_RECVFROM fd buf length flags addr addrlen __syscall6__
 end
 
-func sys_sendmsg int64 ptr@any int64 : int64 in
-    let fd msg flags
+func sys_sendmsg fd int64 msg ptr@any flags int64 : int64 in
     SYS_SENDMSG fd msg flags __syscall3__
 end
 
-func sys_recvmsg int64 ptr@any int64 : int64 in
-    let fd msg flags
+func sys_recvmsg fd int64 msg ptr@any flags int64 : int64 in
     SYS_RECVMSG fd msg flags __syscall3__
 end
 
-func sys_shutdown int64 int64 : int64 in
-    let fd how
+func sys_shutdown fd int64 how int64 : int64 in
     SYS_SHUTDOWN fd how __syscall2__
 end
 
-func sys_bind int64 ptr@any int64 : int64 in
-    let fd addr addrlen
+func sys_bind fd int64 addr ptr@any addrlen int64 : int64 in
     SYS_BIND fd addr addrlen __syscall3__
 end
 
-func sys_listen int64 int64 : int64 in
-    let fd backlog
+func sys_listen fd int64 backlog int64 : int64 in
     SYS_LISTEN fd backlog __syscall2__
 end
 
-func sys_getsockname int64 ptr@any ptr@any : int64 in
-    let fd addr addrlen
+func sys_getsockname fd int64 addr ptr@any addrlen ptr@any : int64 in
     SYS_GETSOCKNAME fd addr addrlen __syscall3__
 end
 
-func sys_getpeername int64 ptr@any ptr@any : int64 in
-    let fd addr addrlen
+func sys_getpeername fd int64 addr ptr@any addrlen ptr@any : int64 in
     SYS_GETPEERNAME fd addr addrlen __syscall3__
 end
 
-func sys_socketpair int64 int64 int64 ptr@any : int64 in
-    let domain type protocol fds
+func sys_socketpair domain int64 type int64 protocol int64 fds ptr@any : int64 in
     SYS_SOCKETPAIR domain type protocol fds __syscall4__
 end
 
-func sys_setsockopt int64 int64 int64 ptr@any int64 : int64 in
-    let fd level optname optval optlen
+func sys_setsockopt fd int64 level int64 optname int64 optval ptr@any optlen int64 : int64 in
     SYS_SETSOCKOPT fd level optname optval optlen __syscall5__
 end
 
-func sys_getsockopt int64 int64 int64 ptr@any ptr@any : int64 in
-    let fd level optname optval optlen
+func sys_getsockopt fd int64 level int64 optname int64 optval ptr@any optlen ptr@any : int64 in
     SYS_GETSOCKOPT fd level optname optval optlen __syscall5__
 end
 
-func sys_clone int64 ptr@any ptr@any ptr@any int64 : int64 in
-    let flags stack parent_tid child_tid tls
+func sys_clone flags int64 stack ptr@any parent_tid ptr@any child_tid ptr@any tls int64 : int64 in
     SYS_CLONE flags stack parent_tid child_tid tls __syscall5__
 end
 
@@ -688,8 +640,7 @@ func sys_vfork : int64 in
     SYS_VFORK __syscall0__
 end
 
-func sys_execve ptr@char ptr@ptr@char ptr@ptr@char : int64 in
-    let filename _argv environ
+func sys_execve filename ptr@char _argv ptr@ptr@char environ ptr@ptr@char : int64 in
     SYS_EXECVE filename _argv environ __syscall3__
 end
 
@@ -697,13 +648,11 @@ func sys_exit int64 : int64 in
     SYS_EXIT swap __syscall1__
 end
 
-func sys_wait4 int64 ptr@int64 int64 ptr@any : int64 in
-    let pid stat_addr options ru
+func sys_wait4 pid int64 stat_addr ptr@int64 options int64 ru ptr@any : int64 in
     SYS_WAIT4 pid stat_addr options ru __syscall4__
 end
 
-func sys_kill int64 int64 : int64 in
-    let pid sig
+func sys_kill pid int64 sig int64 : int64 in
     SYS_KILL pid sig __syscall2__
 end
 
@@ -711,18 +660,15 @@ func sys_uname ptr@any : int64 in
     SYS_UNAME swap __syscall1__
 end
 
-func sys_semget int64 int64 int64 : int64 in
-    let key nsems semflg
+func sys_semget key int64 nsems int64 semflg int64 : int64 in
     SYS_SEMGET key nsems semflg __syscall3__
 end
 
-func sys_semop int64 ptr@any int64 : int64 in
-    let semid sops nsops
+func sys_semop semid int64 sops ptr@any nsops int64 : int64 in
     SYS_SEMOP semid sops nsops __syscall3__
 end
 
-func sys_semctl int64 int64 int64 int64 : int64 in
-    let semid semnum cmd arg
+func sys_semctl semid int64 semnum int64 cmd int64 arg int64 : int64 in
     SYS_SEMCTL semid semnum cmd arg __syscall4__
 end
 
@@ -730,33 +676,27 @@ func sys_shmdt ptr@any : int64 in
     SYS_SHMDT swap __syscall1__
 end
 
-func sys_msgget int64 int64 : int64 in
-    let key msgflg
+func sys_msgget key int64 msgflg int64 : int64 in
     SYS_MSGGET key msgflg __syscall2__
 end
 
-func sys_msgsnd int64 ptr@any int64 int64 : int64 in
-    let msqid msgp msgsz msgflg
+func sys_msgsnd msqid int64 msgp ptr@any msgsz int64 msgflg int64 : int64 in
     SYS_MSGSND msqid msgp msgsz msgflg __syscall4__
 end
 
-func sys_msgrcv int64 ptr@any int64 int64 int64 : int64 in
-    let msqid msgp msgsz msgtyp msgflg
+func sys_msgrcv msqid int64 msgp ptr@any msgsz int64 msgtyp int64 msgflg int64 : int64 in
     SYS_MSGRCV msqid msgp msgsz msgtyp msgflg __syscall5__
 end
 
-func sys_msgctl int64 int64 ptr@any : int64 in
-    let msqid cmd buf
+func sys_msgctl msqid int64 cmd int64 buf ptr@any : int64 in
     SYS_MSGCTL msqid cmd buf __syscall3__
 end
 
-func sys_fcntl int64 int64 int64 : int64 in
-    let fd cmd arg
+func sys_fcntl fd int64 cmd int64 arg int64 : int64 in
     SYS_FCNTL fd cmd arg __syscall3__
 end
 
-func sys_flock int64 int64 : int64 in
-    let fd cmd
+func sys_flock fd int64 cmd int64 : int64 in
     SYS_FLOCK fd cmd __syscall2__
 end
 
@@ -768,23 +708,19 @@ func sys_fdatasync int64 : int64 in
     SYS_FDATASYNC swap __syscall1__
 end
 
-func sys_truncate ptr@char int64 : int64 in
-    let path length
+func sys_truncate path ptr@char length int64 : int64 in
     SYS_TRUNCATE path length __syscall2__
 end
 
-func sys_ftruncate int64 int64 : int64 in
-    let fd length
+func sys_ftruncate fd int64 length int64 : int64 in
     SYS_FTRUNCATE fd length __syscall2__
 end
 
-func sys_getdents int64 ptr@any int64 : int64 in
-    let fd dirent count
+func sys_getdents fd int64 dirent ptr@any count int64 : int64 in
     SYS_GETDENTS fd dirent count __syscall3__
 end
 
-func sys_getcwd ptr@char int64 : int64 in
-    let buf size
+func sys_getcwd buf ptr@char size int64 : int64 in
     SYS_GETCWD buf size __syscall2__
 end
 
@@ -796,13 +732,11 @@ func sys_fchdir int64 : int64 in
     SYS_FCHDIR swap __syscall1__
 end
 
-func sys_rename ptr@char ptr@char : int64 in
-    let old_path new_path
+func sys_rename old_path ptr@char new_path ptr@char : int64 in
     SYS_RENAME old_path new_path __syscall2__
 end
 
-func sys_mkdir ptr@char int64 : int64 in
-    let path mode
+func sys_mkdir path ptr@char mode int64 : int64 in
     SYS_MKDIR path mode __syscall2__
 end
 
@@ -810,13 +744,11 @@ func sys_rmdir ptr@char : int64 in
     SYS_RMDIR swap __syscall1__
 end
 
-func sys_creat ptr@char int64 : int64 in
-    let pathname mode
+func sys_creat pathname ptr@char mode int64 : int64 in
     SYS_CREAT pathname mode __syscall2__
 end
 
-func sys_link ptr@char ptr@char : int64 in
-    let old_path new_path
+func sys_link old_path ptr@char new_path ptr@char : int64 in
     SYS_LINK old_path new_path __syscall2__
 end
 
@@ -824,38 +756,31 @@ func sys_unlink ptr@char : int64 in
     SYS_UNLINK swap __syscall1__
 end
 
-func sys_symlink ptr@char ptr@char : int64 in
-    let target link_path
+func sys_symlink target ptr@char link_path ptr@char : int64 in
     SYS_SYMLINK target link_path __syscall2__
 end
 
-func sys_readlink ptr@char ptr@char int64 : int64 in
-    let path buf size
+func sys_readlink path ptr@char buf ptr@char size int64 : int64 in
     SYS_READLINK path buf size __syscall3__
 end
 
-func sys_chmod ptr@char int64 : int64 in
-    let filename mode
+func sys_chmod filename ptr@char mode int64 : int64 in
     SYS_CHMOD filename mode __syscall2__
 end
 
-func sys_fchmod int64 int64 : int64 in
-    let fd mode
+func sys_fchmod fd int64 mode int64 : int64 in
     SYS_FCHMOD fd mode __syscall2__
 end
 
-func sys_chown ptr@char int64 int64 : int64 in
-    let filename user group
+func sys_chown filename ptr@char user int64 group int64 : int64 in
     SYS_CHOWN filename user group __syscall3__
 end
 
-func sys_fchown int64 int64 int64 : int64 in
-    let fd user group
+func sys_fchown fd int64 user int64 group int64 : int64 in
     SYS_FCHOWN fd user group __syscall3__
 end
 
-func sys_lchown ptr@char int64 int64 : int64 in
-    let filename user group
+func sys_lchown filename ptr@char user int64 group int64 : int64 in
     SYS_LCHOWN filename user group __syscall3__
 end
 
@@ -863,18 +788,15 @@ func sys_umask int64 : int64 in
     SYS_UMASK swap __syscall1__
 end
 
-func sys_gettimeofday ptr@any ptr@any : int64 in
-    let tv tz
+func sys_gettimeofday tv ptr@any tz ptr@any : int64 in
     SYS_GETTIMEOFDAY tv tz __syscall2__
 end
 
-func sys_getrlimit int64 ptr@any : int64 in
-    let resource rlim
+func sys_getrlimit resource int64 rlim ptr@any : int64 in
     SYS_GETRLIMIT resource rlim __syscall2__
 end
 
-func sys_getrusage int64 ptr@any : int64 in
-    let who ru
+func sys_getrusage who int64 ru ptr@any : int64 in
     SYS_GETRUSAGE who ru __syscall2__
 end
 
@@ -886,8 +808,7 @@ func sys_times ptr@any : int64 in
     SYS_TIMES swap __syscall1__
 end
 
-func sys_ptrace int64 int64 int64 int64 : int64 in
-    let request pid addr data
+func sys_ptrace request int64 pid int64 addr int64 data int64 : int64 in
     SYS_PTRACE request pid addr data __syscall4__
 end
 
@@ -895,8 +816,7 @@ func sys_getuid : int64 in
     SYS_GETUID __syscall0__
 end
 
-func sys_syslog int64 ptr@char int64 : int64 in
-    let type buf len
+func sys_syslog type int64 buf ptr@char len int64 : int64 in
     SYS_SYSLOG type buf len __syscall3__
 end
 
@@ -920,8 +840,7 @@ func sys_getegid : int64 in
     SYS_GETEGID __syscall0__
 end
 
-func sys_setpgid int64 int64 : int64 in
-    let pid pgid
+func sys_setpgid pid int64 pgid int64 : int64 in
     SYS_SETPGID pid pgid __syscall2__
 end
 
@@ -937,43 +856,35 @@ func sys_setsid : int64 in
     SYS_SETSID __syscall0__
 end
 
-func sys_setreuid int64 int64 : int64 in
-    let ruid euid
+func sys_setreuid ruid int64 euid int64 : int64 in
     SYS_SETREUID ruid euid __syscall2__
 end
 
-func sys_setregid int64 int64 : int64 in
-    let rgid egid
+func sys_setregid rgid int64 egid int64 : int64 in
     SYS_SETREGID rgid egid __syscall2__
 end
 
-func sys_getgroups int64 ptr@any : int64 in
-    let gidsetsize grouplist
+func sys_getgroups gidsetsize int64 grouplist ptr@any : int64 in
     SYS_GETGROUPS gidsetsize grouplist __syscall2__
 end
 
-func sys_setgroups int64 ptr@any : int64 in
-    let gidsetsize grouplist
+func sys_setgroups gidsetsize int64 grouplist ptr@any : int64 in
     SYS_SETGROUPS gidsetsize grouplist __syscall2__
 end
 
-func sys_setresuid int64 int64 int64 : int64 in
-    let ruid euid suid
+func sys_setresuid ruid int64 euid int64 suid int64 : int64 in
     SYS_SETRESUID ruid euid suid __syscall3__
 end
 
-func sys_getresuid ptr@any ptr@any ptr@any : int64 in
-    let ruid euid suid
+func sys_getresuid ruid ptr@any euid ptr@any suid ptr@any : int64 in
     SYS_GETRESUID ruid euid suid __syscall3__
 end
 
-func sys_setresgid int64 int64 int64 : int64 in
-    let rgid egid sgid
+func sys_setresgid rgid int64 egid int64 sgid int64 : int64 in
     SYS_SETRESGID rgid egid sgid __syscall3__
 end
 
-func sys_getresgid ptr@any ptr@any ptr@any : int64 in
-    let rgid egid sgid
+func sys_getresgid rgid ptr@any egid ptr@any sgid ptr@any : int64 in
     SYS_GETRESGID rgid egid sgid __syscall3__
 end
 
@@ -993,48 +904,39 @@ func sys_getsid int64 : int64 in
     SYS_GETSID swap __syscall1__
 end
 
-func sys_capget ptr@any ptr@any : int64 in
-    let header dataptr
+func sys_capget header ptr@any dataptr ptr@any : int64 in
     SYS_CAPGET header dataptr __syscall2__
 end
 
-func sys_capset ptr@any ptr@any : int64 in
-    let header data
+func sys_capset header ptr@any data ptr@any : int64 in
     SYS_CAPSET header data __syscall2__
 end
 
-func sys_rt_sigpending ptr@any int64 : int64 in
-    let set sigsetsize
+func sys_rt_sigpending set ptr@any sigsetsize int64 : int64 in
     SYS_RT_SIGPENDING set sigsetsize __syscall2__
 end
 
-func sys_rt_sigtimedwait ptr@any ptr@any ptr@Timespec int64 : int64 in
-    let set info timeout size
+func sys_rt_sigtimedwait set ptr@any info ptr@any timeout ptr@Timespec size int64 : int64 in
     SYS_RT_SIGTIMEDWAIT set info timeout size __syscall4__
 end
 
-func sys_rt_sigqueueinfo int64 int64 ptr@any : int64 in
-    let pid sig uinfo
+func sys_rt_sigqueueinfo pid int64 sig int64 uinfo ptr@any : int64 in
     SYS_RT_SIGQUEUEINFO pid sig uinfo __syscall3__
 end
 
-func sys_rt_sigsuspend ptr@any int64 : int64 in
-    let unewset sigsetsize
+func sys_rt_sigsuspend unewset ptr@any sigsetsize int64 : int64 in
     SYS_RT_SIGSUSPEND unewset sigsetsize __syscall2__
 end
 
-func sys_sigaltstack ptr@any ptr@any : int64 in
-    let uss uoss
+func sys_sigaltstack uss ptr@any uoss ptr@any : int64 in
     SYS_SIGALTSTACK uss uoss __syscall2__
 end
 
-func sys_utime ptr@char ptr@any : int64 in
-    let filename times
+func sys_utime filename ptr@char times ptr@any : int64 in
     SYS_UTIME filename times __syscall2__
 end
 
-func sys_mknod ptr@char int64 int64 : int64 in
-    let filename mode dev
+func sys_mknod filename ptr@char mode int64 dev int64 : int64 in
     SYS_MKNOD filename mode dev __syscall3__
 end
 
@@ -1046,48 +948,39 @@ func sys_personality int64 : int64 in
     SYS_PERSONALITY swap __syscall1__
 end
 
-func sys_ustat int64 ptr@any : int64 in
-    let dev ubuf
+func sys_ustat dev int64 ubuf ptr@any : int64 in
     SYS_USTAT dev ubuf __syscall2__
 end
 
-func sys_statfs ptr@char ptr@any : int64 in
-    let path buf
+func sys_statfs path ptr@char buf ptr@any : int64 in
     SYS_STATFS path buf __syscall2__
 end
 
-func sys_fstatfs int64 ptr@any : int64 in
-    let fd buf
+func sys_fstatfs fd int64 buf ptr@any : int64 in
     SYS_FSTATFS fd buf __syscall2__
 end
 
-func sys_sysfs int64 int64 int64 : int64 in
-    let option arg1 arg2
+func sys_sysfs option int64 arg1 int64 arg2 int64 : int64 in
     SYS_SYSFS option arg1 arg2 __syscall3__
 end
 
-func sys_getpriority int64 int64 : int64 in
-    let which who
+func sys_getpriority which int64 who int64 : int64 in
     SYS_GETPRIORITY which who __syscall2__
 end
 
-func sys_setpriority int64 int64 int64 : int64 in
-    let which who niceval
+func sys_setpriority which int64 who int64 niceval int64 : int64 in
     SYS_SETPRIORITY which who niceval __syscall3__
 end
 
-func sys_sched_setparam int64 ptr@any : int64 in
-    let pid param
+func sys_sched_setparam pid int64 param ptr@any : int64 in
     SYS_SCHED_SETPARAM pid param __syscall2__
 end
 
-func sys_sched_getparam int64 ptr@any : int64 in
-    let pid param
+func sys_sched_getparam pid int64 param ptr@any : int64 in
     SYS_SCHED_GETPARAM pid param __syscall2__
 end
 
-func sys_sched_setscheduler int64 int64 ptr@any : int64 in
-    let pid policy param
+func sys_sched_setscheduler pid int64 policy int64 param ptr@any : int64 in
     SYS_SCHED_SETSCHEDULER pid policy param __syscall3__
 end
 
@@ -1103,18 +996,15 @@ func sys_sched_get_priority_min int64 : int64 in
     SYS_SCHED_GET_PRIORITY_MIN swap __syscall1__
 end
 
-func sys_sched_rr_get_interval int64 ptr@Timespec : int64 in
-    let pid interval
+func sys_sched_rr_get_interval pid int64 interval ptr@Timespec : int64 in
     SYS_SCHED_RR_GET_INTERVAL pid interval __syscall2__
 end
 
-func sys_mlock ptr@any int64 : int64 in
-    let addr length
+func sys_mlock addr ptr@any length int64 : int64 in
     SYS_MLOCK addr length __syscall2__
 end
 
-func sys_munlock ptr@any int64 : int64 in
-    let addr length
+func sys_munlock addr ptr@any length int64 : int64 in
     SYS_MUNLOCK addr length __syscall2__
 end
 
@@ -1130,13 +1020,11 @@ func sys_vhangup : int64 in
     SYS_VHANGUP __syscall0__
 end
 
-func sys_modify_ldt int64 ptr@any int64 : int64 in
-    let operation buf size
+func sys_modify_ldt operation int64 buf ptr@any size int64 : int64 in
     SYS_MODIFY_LDT operation buf size __syscall3__
 end
 
-func sys_pivot_root ptr@char ptr@char : int64 in
-    let new_root put_old
+func sys_pivot_root new_root ptr@char put_old ptr@char : int64 in
     SYS_PIVOT_ROOT new_root put_old __syscall2__
 end
 
@@ -1144,13 +1032,11 @@ func sys__sysctl ptr@any : int64 in
     SYS__SYSCTL swap __syscall1__
 end
 
-func sys_prctl int64 int64 int64 int64 int64 : int64 in
-    let option arg2 arg3 arg4 arg5
+func sys_prctl option int64 arg2 int64 arg3 int64 arg4 int64 arg5 int64 : int64 in
     SYS_PRCTL option arg2 arg3 arg4 arg5 __syscall5__
 end
 
-func sys_arch_prctl int64 int64 : int64 in
-    let code addr
+func sys_arch_prctl code int64 addr int64 : int64 in
     SYS_ARCH_PRCTL code addr __syscall2__
 end
 
@@ -1158,8 +1044,7 @@ func sys_adjtimex ptr@any : int64 in
     SYS_ADJTIMEX swap __syscall1__
 end
 
-func sys_setrlimit int64 ptr@any : int64 in
-    let resource rlim
+func sys_setrlimit resource int64 rlim ptr@any : int64 in
     SYS_SETRLIMIT resource rlim __syscall2__
 end
 
@@ -1175,23 +1060,19 @@ func sys_acct ptr@char : int64 in
     SYS_ACCT swap __syscall1__
 end
 
-func sys_settimeofday ptr@any ptr@any : int64 in
-    let tv tz
+func sys_settimeofday tv ptr@any tz ptr@any : int64 in
     SYS_SETTIMEOFDAY tv tz __syscall2__
 end
 
-func sys_mount ptr@char ptr@char ptr@char int64 ptr@any : int64 in
-    let dev_name dir_name type flags data
+func sys_mount dev_name ptr@char dir_name ptr@char type ptr@char flags int64 data ptr@any : int64 in
     SYS_MOUNT dev_name dir_name type flags data __syscall5__
 end
 
-func sys_umount2 ptr@char int64 : int64 in
-    let name flags
+func sys_umount2 name ptr@char flags int64 : int64 in
     SYS_UMOUNT2 name flags __syscall2__
 end
 
-func sys_swapon ptr@char int64 : int64 in
-    let specialfile swap_flags
+func sys_swapon specialfile ptr@char swap_flags int64 : int64 in
     SYS_SWAPON specialfile swap_flags __syscall2__
 end
 
@@ -1199,18 +1080,15 @@ func sys_swapoff ptr@char : int64 in
     SYS_SWAPOFF swap __syscall1__
 end
 
-func sys_reboot int64 int64 int64 ptr@any : int64 in
-    let magic1 magic2 cmd arg
+func sys_reboot magic1 int64 magic2 int64 cmd int64 arg ptr@any : int64 in
     SYS_REBOOT magic1 magic2 cmd arg __syscall4__
 end
 
-func sys_sethostname ptr@char int64 : int64 in
-    let name len
+func sys_sethostname name ptr@char len int64 : int64 in
     SYS_SETHOSTNAME name len __syscall2__
 end
 
-func sys_setdomainname ptr@char int64 : int64 in
-    let name len
+func sys_setdomainname name ptr@char len int64 : int64 in
     SYS_SETDOMAINNAME name len __syscall2__
 end
 
@@ -1218,23 +1096,19 @@ func sys_iopl int64 : int64 in
     SYS_IOPL swap __syscall1__
 end
 
-func sys_ioperm int64 int64 int64 : int64 in
-    let from num on
+func sys_ioperm from int64 num int64 on int64 : int64 in
     SYS_IOPERM from num on __syscall3__
 end
 
-func sys_create_module ptr@char int64 : int64 in
-    let name size
+func sys_create_module name ptr@char size int64 : int64 in
     SYS_CREATE_MODULE name size __syscall2__
 end
 
-func sys_init_module ptr@any int64 ptr@char : int64 in
-    let umod len uargs
+func sys_init_module umod ptr@any len int64 uargs ptr@char : int64 in
     SYS_INIT_MODULE umod len uargs __syscall3__
 end
 
-func sys_delete_module ptr@char int64 : int64 in
-    let name_user flags
+func sys_delete_module name_user ptr@char flags int64 : int64 in
     SYS_DELETE_MODULE name_user flags __syscall2__
 end
 
@@ -1242,43 +1116,35 @@ func sys_get_kernel_syms ptr@any : int64 in
     SYS_GET_KERNEL_SYMS swap __syscall1__
 end
 
-func sys_query_module ptr@char int64 ptr@any int64 ptr@int64 : int64 in
-    let name which buf size result
+func sys_query_module name ptr@char which int64 buf ptr@any size int64 result ptr@int64 : int64 in
     SYS_QUERY_MODULE name which buf size result __syscall5__
 end
 
-func sys_quotactl int64 ptr@char int64 ptr@any : int64 in
-    let cmd special id addr
+func sys_quotactl cmd int64 special ptr@char id int64 addr ptr@any : int64 in
     SYS_QUOTACTL cmd special id addr __syscall4__
 end
 
-func sys_nfsservctl int64 ptr@any ptr@any : int64 in
-    let cmd arg result
+func sys_nfsservctl cmd int64 arg ptr@any result ptr@any : int64 in
     SYS_NFSSERVCTL cmd arg result __syscall3__
 end
 
-func sys_getpmsg int64 ptr@any ptr@any ptr@any ptr@any : int64 in
-    let fd control data band flags
+func sys_getpmsg fd int64 control ptr@any data ptr@any band ptr@any flags ptr@any : int64 in
     SYS_GETPMSG fd control data band flags __syscall5__
 end
 
-func sys_putpmsg int64 ptr@any ptr@any int64 int64 : int64 in
-    let fd control data band flags
+func sys_putpmsg fd int64 control ptr@any data ptr@any band int64 flags int64 : int64 in
     SYS_PUTPMSG fd control data band flags __syscall5__
 end
 
-func sys_afs_syscall int64 int64 int64 int64 int64 : int64 in
-    let call arg1 arg2 arg3 arg4
+func sys_afs_syscall call int64 arg1 int64 arg2 int64 arg3 int64 arg4 int64 : int64 in
     SYS_AFS_SYSCALL call arg1 arg2 arg3 arg4 __syscall5__
 end
 
-func sys_tuxcall int64 int64 int64 : int64 in
-    let request arg1 arg2
+func sys_tuxcall request int64 arg1 int64 arg2 int64 : int64 in
     SYS_TUXCALL request arg1 arg2 __syscall3__
 end
 
-func sys_security int64 int64 int64 : int64 in
-    let id call args
+func sys_security id int64 call int64 args int64 : int64 in
     SYS_SECURITY id call args __syscall3__
 end
 
@@ -1286,73 +1152,59 @@ func sys_gettid : int64 in
     SYS_GETTID __syscall0__
 end
 
-func sys_readahead int64 int64 int64 : int64 in
-    let fd offset count
+func sys_readahead fd int64 offset int64 count int64 : int64 in
     SYS_READAHEAD fd offset count __syscall3__
 end
 
-func sys_setxattr ptr@char ptr@char ptr@any int64 int64 : int64 in
-    let path name value size flags
+func sys_setxattr path ptr@char name ptr@char value ptr@any size int64 flags int64 : int64 in
     SYS_SETXATTR path name value size flags __syscall5__
 end
 
-func sys_lsetxattr ptr@char ptr@char ptr@any int64 int64 : int64 in
-    let path name value size flags
+func sys_lsetxattr path ptr@char name ptr@char value ptr@any size int64 flags int64 : int64 in
     SYS_LSETXATTR path name value size flags __syscall5__
 end
 
-func sys_fsetxattr int64 ptr@char ptr@any int64 int64 : int64 in
-    let fd name value size flags
+func sys_fsetxattr fd int64 name ptr@char value ptr@any size int64 flags int64 : int64 in
     SYS_FSETXATTR fd name value size flags __syscall5__
 end
 
-func sys_getxattr ptr@char ptr@char ptr@any int64 : int64 in
-    let path name value size
+func sys_getxattr path ptr@char name ptr@char value ptr@any size int64 : int64 in
     SYS_GETXATTR path name value size __syscall4__
 end
 
-func sys_lgetxattr ptr@char ptr@char ptr@any int64 : int64 in
-    let path name value size
+func sys_lgetxattr path ptr@char name ptr@char value ptr@any size int64 : int64 in
     SYS_LGETXATTR path name value size __syscall4__
 end
 
-func sys_fgetxattr int64 ptr@char ptr@any int64 : int64 in
-    let fd name value size
+func sys_fgetxattr fd int64 name ptr@char value ptr@any size int64 : int64 in
     SYS_FGETXATTR fd name value size __syscall4__
 end
 
-func sys_listxattr ptr@char ptr@char int64 : int64 in
-    let path list size
+func sys_listxattr path ptr@char list ptr@char size int64 : int64 in
     SYS_LISTXATTR path list size __syscall3__
 end
 
-func sys_llistxattr ptr@char ptr@char int64 : int64 in
-    let path list size
+func sys_llistxattr path ptr@char list ptr@char size int64 : int64 in
     SYS_LLISTXATTR path list size __syscall3__
 end
 
-func sys_flistxattr int64 ptr@char int64 : int64 in
-    let fd list size
+func sys_flistxattr fd int64 list ptr@char size int64 : int64 in
     SYS_FLISTXATTR fd list size __syscall3__
 end
 
-func sys_removexattr ptr@char ptr@char : int64 in
-    let path name
+func sys_removexattr path ptr@char name ptr@char : int64 in
     SYS_REMOVEXATTR path name __syscall2__
 end
 
-func sys_lremovexattr ptr@char ptr@char : int64 in
-    let path name
+func sys_lremovexattr path ptr@char name ptr@char : int64 in
     SYS_LREMOVEXATTR path name __syscall2__
 end
 
-func sys_fremovexattr int64 ptr@char : int64 in
-    let fd name
+func sys_fremovexattr fd int64 name ptr@char : int64 in
     SYS_FREMOVEXATTR fd name __syscall2__
 end
 
-func sys_tkill int64 int64 : int64 in
-    let pid sig
+func sys_tkill pid int64 sig int64 : int64 in
     SYS_TKILL pid sig __syscall2__
 end
 
@@ -1360,18 +1212,15 @@ func sys_time ptr@any : int64 in
     SYS_TIME swap __syscall1__
 end
 
-func sys_futex ptr@any int64 int64 ptr@any ptr@any int64 : int64 in
-    let addr op val timeout addr2 val3
+func sys_futex addr ptr@any op int64 val int64 timeout ptr@any addr2 ptr@any val3 int64 : int64 in
     SYS_FUTEX addr op val timeout addr2 val3 __syscall6__
 end
 
-func sys_sched_setaffinity int64 int64 ptr@any : int64 in
-    let pid len user_mask_ptr
+func sys_sched_setaffinity pid int64 len int64 user_mask_ptr ptr@any : int64 in
     SYS_SCHED_SETAFFINITY pid len user_mask_ptr __syscall3__
 end
 
-func sys_sched_getaffinity int64 int64 ptr@any : int64 in
-    let pid len user_mask_ptr
+func sys_sched_getaffinity pid int64 len int64 user_mask_ptr ptr@any : int64 in
     SYS_SCHED_GETAFFINITY pid len user_mask_ptr __syscall3__
 end
 
@@ -1379,8 +1228,7 @@ func sys_set_thread_area ptr@any : int64 in
     SYS_SET_THREAD_AREA swap __syscall1__
 end
 
-func sys_io_setup int64 ptr@int64 : int64 in
-    let nr_reqs ctx
+func sys_io_setup nr_reqs int64 ctx ptr@int64 : int64 in
     SYS_IO_SETUP nr_reqs ctx __syscall2__
 end
 
@@ -1388,18 +1236,15 @@ func sys_io_destroy int64 : int64 in
     SYS_IO_DESTROY swap __syscall1__
 end
 
-func sys_io_getevents int64 int64 int64 ptr@any ptr@Timespec : int64 in
-    let ctx_id min_nr nr events timeout
+func sys_io_getevents ctx_id int64 min_nr int64 nr int64 events ptr@any timeout ptr@Timespec : int64 in
     SYS_IO_GETEVENTS ctx_id min_nr nr events timeout __syscall5__
 end
 
-func sys_io_submit int64 int64 ptr@ptr@any : int64 in
-    let ctx_id nr iocbs
+func sys_io_submit ctx_id int64 nr int64 iocbs ptr@ptr@any : int64 in
     SYS_IO_SUBMIT ctx_id nr iocbs __syscall3__
 end
 
-func sys_io_cancel int64 ptr@any ptr@any : int64 in
-    let ctx_id iocb result
+func sys_io_cancel ctx_id int64 iocb ptr@any result ptr@any : int64 in
     SYS_IO_CANCEL ctx_id iocb result __syscall3__
 end
 
@@ -1407,8 +1252,7 @@ func sys_get_thread_area ptr@any : int64 in
     SYS_GET_THREAD_AREA swap __syscall1__
 end
 
-func sys_lookup_dcookie int64 ptr@char int64 : int64 in
-    let cookie buf length
+func sys_lookup_dcookie cookie int64 buf ptr@char length int64 : int64 in
     SYS_LOOKUP_DCOOKIE cookie buf length __syscall3__
 end
 
@@ -1416,23 +1260,19 @@ func sys_epoll_create int64 : int64 in
     SYS_EPOLL_CREATE swap __syscall1__
 end
 
-func sys_epoll_ctl_old int64 int64 int64 ptr@any : int64 in
-    let epfd op fd event
+func sys_epoll_ctl_old epfd int64 op int64 fd int64 event ptr@any : int64 in
     SYS_EPOLL_CTL_OLD epfd op fd event __syscall4__
 end
 
-func sys_epoll_wait_old int64 ptr@any int64 int64 : int64 in
-    let epfd events maxevents timeout
+func sys_epoll_wait_old epfd int64 events ptr@any maxevents int64 timeout int64 : int64 in
     SYS_EPOLL_WAIT_OLD epfd events maxevents timeout __syscall4__
 end
 
-func sys_remap_file_pages ptr@any int64 int64 int64 int64 : int64 in
-    let addr size prot pgoff flags
+func sys_remap_file_pages addr ptr@any size int64 prot int64 pgoff int64 flags int64 : int64 in
     SYS_REMAP_FILE_PAGES addr size prot pgoff flags __syscall5__
 end
 
-func sys_getdents64 int64 ptr@any int64 : int64 in
-    let fd dirent count
+func sys_getdents64 fd int64 dirent ptr@any count int64 : int64 in
     SYS_GETDENTS64 fd dirent count __syscall3__
 end
 
@@ -1444,28 +1284,23 @@ func sys_restart_syscall : int64 in
     SYS_RESTART_SYSCALL __syscall0__
 end
 
-func sys_semtimedop int64 ptr@any int64 ptr@Timespec : int64 in
-    let semid sops nsops timeout
+func sys_semtimedop semid int64 sops ptr@any nsops int64 timeout ptr@Timespec : int64 in
     SYS_SEMTIMEDOP semid sops nsops timeout __syscall4__
 end
 
-func sys_fadvise64 int64 int64 int64 int64 : int64 in
-    let fd offset len advice
+func sys_fadvise64 fd int64 offset int64 len int64 advice int64 : int64 in
     SYS_FADVISE64 fd offset len advice __syscall4__
 end
 
-func sys_timer_create int64 ptr@any ptr@any : int64 in
-    let clockid event timer_id
+func sys_timer_create clockid int64 event ptr@any timer_id ptr@any : int64 in
     SYS_TIMER_CREATE clockid event timer_id __syscall3__
 end
 
-func sys_timer_settime int64 int64 ptr@any ptr@any : int64 in
-    let timer_id flags new_setting old_setting
+func sys_timer_settime timer_id int64 flags int64 new_setting ptr@any old_setting ptr@any : int64 in
     SYS_TIMER_SETTIME timer_id flags new_setting old_setting __syscall4__
 end
 
-func sys_timer_gettime int64 ptr@any : int64 in
-    let timer_id setting
+func sys_timer_gettime timer_id int64 setting ptr@any : int64 in
     SYS_TIMER_GETTIME timer_id setting __syscall2__
 end
 
@@ -1477,23 +1312,19 @@ func sys_timer_delete int64 : int64 in
     SYS_TIMER_DELETE swap __syscall1__
 end
 
-func sys_clock_settime int64 ptr@Timespec : int64 in
-    let clockid tp
+func sys_clock_settime clockid int64 tp ptr@Timespec : int64 in
     SYS_CLOCK_SETTIME clockid tp __syscall2__
 end
 
-func sys_clock_gettime int64 ptr@Timespec : int64 in
-    let clockid tp
+func sys_clock_gettime clockid int64 tp ptr@Timespec : int64 in
     SYS_CLOCK_GETTIME clockid tp __syscall2__
 end
 
-func sys_clock_getres int64 ptr@Timespec : int64 in
-    let clockid tp
+func sys_clock_getres clockid int64 tp ptr@Timespec : int64 in
     SYS_CLOCK_GETRES clockid tp __syscall2__
 end
 
-func sys_clock_nanosleep int64 int64 ptr@Timespec ptr@Timespec : int64 in
-    let clockid flags rqtp rmtp
+func sys_clock_nanosleep clockid int64 flags int64 rqtp ptr@Timespec rmtp ptr@Timespec : int64 in
     SYS_CLOCK_NANOSLEEP clockid flags rqtp rmtp __syscall4__
 end
 
@@ -1501,48 +1332,39 @@ func sys_exit_group int64 : int64 in
     SYS_EXIT_GROUP swap __syscall1__
 end
 
-func sys_epoll_wait int64 ptr@any int64 int64 : int64 in
-    let epfd events maxevents timeout
+func sys_epoll_wait epfd int64 events ptr@any maxevents int64 timeout int64 : int64 in
     SYS_EPOLL_WAIT epfd events maxevents timeout __syscall4__
 end
 
-func sys_epoll_ctl int64 int64 int64 ptr@any : int64 in
-    let epfd op fd event
+func sys_epoll_ctl epfd int64 op int64 fd int64 event ptr@any : int64 in
     SYS_EPOLL_CTL epfd op fd event __syscall4__
 end
 
-func sys_tgkill int64 int64 int64 : int64 in
-    let tgid pid sig
+func sys_tgkill tgid int64 pid int64 sig int64 : int64 in
     SYS_TGKILL tgid pid sig __syscall3__
 end
 
-func sys_utimes ptr@char ptr@any : int64 in
-    let filename utimes
+func sys_utimes filename ptr@char utimes ptr@any : int64 in
     SYS_UTIMES filename utimes __syscall2__
 end
 
-func sys_vserver int64 int64 int64 int64 int64 : int64 in
-    let arg1 arg2 arg3 arg4 arg5
+func sys_vserver arg1 int64 arg2 int64 arg3 int64 arg4 int64 arg5 int64 : int64 in
     SYS_VSERVER arg1 arg2 arg3 arg4 arg5 __syscall5__
 end
 
-func sys_mbind ptr@any int64 int64 ptr@any int64 int64 : int64 in
-    let addr length mode nmask maxnode flags
+func sys_mbind addr ptr@any length int64 mode int64 nmask ptr@any maxnode int64 flags int64 : int64 in
     SYS_MBIND addr length mode nmask maxnode flags __syscall6__
 end
 
-func sys_set_mempolicy int64 ptr@any int64 : int64 in
-    let mode nmask maxnode
+func sys_set_mempolicy mode int64 nmask ptr@any maxnode int64 : int64 in
     SYS_SET_MEMPOLICY mode nmask maxnode __syscall3__
 end
 
-func sys_get_mempolicy ptr@any ptr@any int64 ptr@any int64 : int64 in
-    let policy nmask maxnode addr flags
+func sys_get_mempolicy policy ptr@any nmask ptr@any maxnode int64 addr ptr@any flags int64 : int64 in
     SYS_GET_MEMPOLICY policy nmask maxnode addr flags __syscall5__
 end
 
-func sys_mq_open ptr@char int64 int64 ptr@any : int64 in
-    let name oflag mode attr
+func sys_mq_open name ptr@char oflag int64 mode int64 attr ptr@any : int64 in
     SYS_MQ_OPEN name oflag mode attr __syscall4__
 end
 
@@ -1550,58 +1372,47 @@ func sys_mq_unlink ptr@char : int64 in
     SYS_MQ_UNLINK swap __syscall1__
 end
 
-func sys_mq_timedsend int64 ptr@char int64 int64 ptr@Timespec : int64 in
-    let mqdes msg_ptr msg_len msg_prio abs_timeout
+func sys_mq_timedsend mqdes int64 msg_ptr ptr@char msg_len int64 msg_prio int64 abs_timeout ptr@Timespec : int64 in
     SYS_MQ_TIMEDSEND mqdes msg_ptr msg_len msg_prio abs_timeout __syscall5__
 end
 
-func sys_mq_timedreceive int64 ptr@char int64 ptr@any ptr@Timespec : int64 in
-    let mqdes msg_ptr msg_len msg_prio abs_timeout
+func sys_mq_timedreceive mqdes int64 msg_ptr ptr@char msg_len int64 msg_prio ptr@any abs_timeout ptr@Timespec : int64 in
     SYS_MQ_TIMEDRECEIVE mqdes msg_ptr msg_len msg_prio abs_timeout __syscall5__
 end
 
-func sys_mq_notify int64 ptr@any : int64 in
-    let mqdes notification
+func sys_mq_notify mqdes int64 notification ptr@any : int64 in
     SYS_MQ_NOTIFY mqdes notification __syscall2__
 end
 
-func sys_mq_getsetattr int64 ptr@any ptr@any : int64 in
-    let mqdes mqstat omqstat
+func sys_mq_getsetattr mqdes int64 mqstat ptr@any omqstat ptr@any : int64 in
     SYS_MQ_GETSETATTR mqdes mqstat omqstat __syscall3__
 end
 
-func sys_kexec_load int64 int64 ptr@any int64 : int64 in
-    let entry nr_segments segments flags
+func sys_kexec_load entry int64 nr_segments int64 segments ptr@any flags int64 : int64 in
     SYS_KEXEC_LOAD entry nr_segments segments flags __syscall4__
 end
 
-func sys_waitid int64 int64 ptr@any int64 ptr@any : int64 in
-    let which pid infop options ru
+func sys_waitid which int64 pid int64 infop ptr@any options int64 ru ptr@any : int64 in
     SYS_WAITID which pid infop options ru __syscall5__
 end
 
-func sys_add_key ptr@char ptr@char ptr@any int64 int64 : int64 in
-    let type description payload length keyring
+func sys_add_key type ptr@char description ptr@char payload ptr@any length int64 keyring int64 : int64 in
     SYS_ADD_KEY type description payload length keyring __syscall5__
 end
 
-func sys_request_key ptr@char ptr@char ptr@char int64 : int64 in
-    let type description callout_info keyring
+func sys_request_key type ptr@char description ptr@char callout_info ptr@char keyring int64 : int64 in
     SYS_REQUEST_KEY type description callout_info keyring __syscall4__
 end
 
-func sys_keyctl int64 int64 int64 int64 int64 : int64 in
-    let cmd arg2 arg3 arg4 arg5
+func sys_keyctl cmd int64 arg2 int64 arg3 int64 arg4 int64 arg5 int64 : int64 in
     SYS_KEYCTL cmd arg2 arg3 arg4 arg5 __syscall5__
 end
 
-func sys_ioprio_set int64 int64 int64 : int64 in
-    let which who ioprio
+func sys_ioprio_set which int64 who int64 ioprio int64 : int64 in
     SYS_IOPRIO_SET which who ioprio __syscall3__
 end
 
-func sys_ioprio_get int64 int64 : int64 in
-    let which who
+func sys_ioprio_get which int64 who int64 : int64 in
     SYS_IOPRIO_GET which who __syscall2__
 end
 
@@ -1609,93 +1420,75 @@ func sys_inotify_init : int64 in
     SYS_INOTIFY_INIT __syscall0__
 end
 
-func sys_inotify_add_watch int64 ptr@char int64 : int64 in
-    let fd path mask
+func sys_inotify_add_watch fd int64 path ptr@char mask int64 : int64 in
     SYS_INOTIFY_ADD_WATCH fd path mask __syscall3__
 end
 
-func sys_inotify_rm_watch int64 int64 : int64 in
-    let fd wd
+func sys_inotify_rm_watch fd int64 wd int64 : int64 in
     SYS_INOTIFY_RM_WATCH fd wd __syscall2__
 end
 
-func sys_migrate_pages int64 int64 ptr@any ptr@any : int64 in
-    let pid maxnode from to
+func sys_migrate_pages pid int64 maxnode int64 from ptr@any to ptr@any : int64 in
     SYS_MIGRATE_PAGES pid maxnode from to __syscall4__
 end
 
-func sys_openat int64 ptr@char int64 int64 : int64 in
-    let dfd filename flags mode
+func sys_openat dfd int64 filename ptr@char flags int64 mode int64 : int64 in
     SYS_OPENAT dfd filename flags mode __syscall4__
 end
 
-func sys_mkdirat int64 ptr@char int64 : int64 in
-    let dfd pathname mode
+func sys_mkdirat dfd int64 pathname ptr@char mode int64 : int64 in
     SYS_MKDIRAT dfd pathname mode __syscall3__
 end
 
-func sys_mknodat int64 ptr@char int64 int64 : int64 in
-    let dfd filename mode dev
+func sys_mknodat dfd int64 filename ptr@char mode int64 dev int64 : int64 in
     SYS_MKNODAT dfd filename mode dev __syscall4__
 end
 
-func sys_fchownat int64 ptr@char int64 int64 int64 : int64 in
-    let dfd filename user group flag
+func sys_fchownat dfd int64 filename ptr@char user int64 group int64 flag int64 : int64 in
     SYS_FCHOWNAT dfd filename user group flag __syscall5__
 end
 
-func sys_futimesat int64 ptr@char ptr@any : int64 in
-    let dfd filename utimes
+func sys_futimesat dfd int64 filename ptr@char utimes ptr@any : int64 in
     SYS_FUTIMESAT dfd filename utimes __syscall3__
 end
 
-func sys_newfstatat int64 ptr@char ptr@any int64 : int64 in
-    let dfd filename statbuf flag
+func sys_newfstatat dfd int64 filename ptr@char statbuf ptr@any flag int64 : int64 in
     SYS_NEWFSTATAT dfd filename statbuf flag __syscall4__
 end
 
-func sys_unlinkat int64 ptr@char int64 : int64 in
-    let dfd pathname flag
+func sys_unlinkat dfd int64 pathname ptr@char flag int64 : int64 in
     SYS_UNLINKAT dfd pathname flag __syscall3__
 end
 
-func sys_renameat int64 ptr@char int64 ptr@char : int64 in
-    let olddfd oldname newdfd newname
+func sys_renameat olddfd int64 oldname ptr@char newdfd int64 newname ptr@char : int64 in
     SYS_RENAMEAT olddfd oldname newdfd newname __syscall4__
 end
 
-func sys_linkat int64 ptr@char int64 ptr@char int64 : int64 in
-    let olddfd oldname newdfd newname flags
+func sys_linkat olddfd int64 oldname ptr@char newdfd int64 newname ptr@char flags int64 : int64 in
     SYS_LINKAT olddfd oldname newdfd newname flags __syscall5__
 end
 
-func sys_symlinkat ptr@char int64 ptr@char : int64 in
-    let oldname newdfd newname
+func sys_symlinkat oldname ptr@char newdfd int64 newname ptr@char : int64 in
     SYS_SYMLINKAT oldname newdfd newname __syscall3__
 end
 
-func sys_readlinkat int64 ptr@char ptr@char int64 : int64 in
-    let dfd path buf bufsiz
+func sys_readlinkat dfd int64 path ptr@char buf ptr@char bufsiz int64 : int64 in
     SYS_READLINKAT dfd path buf bufsiz __syscall4__
 end
 
-func sys_fchmodat int64 ptr@char int64 : int64 in
-    let dfd filename mode
+func sys_fchmodat dfd int64 filename ptr@char mode int64 : int64 in
     SYS_FCHMODAT dfd filename mode __syscall3__
 end
 
-func sys_faccessat int64 ptr@char int64 : int64 in
-    let dfd filename mode
+func sys_faccessat dfd int64 filename ptr@char mode int64 : int64 in
     SYS_FACCESSAT dfd filename mode __syscall3__
 end
 
-func sys_pselect6 int64 ptr@any ptr@any ptr@any ptr@Timespec ptr@any : int64 in
-    let nfds readfds writefds exceptfds timeout sigmask
+func sys_pselect6 nfds int64 readfds ptr@any writefds ptr@any exceptfds ptr@any timeout ptr@Timespec sigmask ptr@any : int64 in
     SYS_PSELECT6 nfds readfds writefds exceptfds timeout sigmask __syscall6__
 end
 
-func sys_ppoll ptr@any int64 ptr@Timespec ptr@any int64 : int64 in
-    let fds nfds timeout sigmask sigsetsize
+func sys_ppoll fds ptr@any nfds int64 timeout ptr@Timespec sigmask ptr@any sigsetsize int64 : int64 in
     SYS_PPOLL fds nfds timeout sigmask sigsetsize __syscall5__
 end
 
@@ -1703,58 +1496,47 @@ func sys_unshare int64 : int64 in
     SYS_UNSHARE swap __syscall1__
 end
 
-func sys_set_robust_list ptr@any int64 : int64 in
-    let head len
+func sys_set_robust_list head ptr@any len int64 : int64 in
     SYS_SET_ROBUST_LIST head len __syscall2__
 end
 
-func sys_get_robust_list int64 ptr@ptr@any ptr@int64 : int64 in
-    let pid head_ptr len_ptr
+func sys_get_robust_list pid int64 head_ptr ptr@ptr@any len_ptr ptr@int64 : int64 in
     SYS_GET_ROBUST_LIST pid head_ptr len_ptr __syscall3__
 end
 
-func sys_splice int64 ptr@int64 int64 ptr@int64 int64 int64 : int64 in
-    let fd_in off_in fd_out off_out len flags
+func sys_splice fd_in int64 off_in ptr@int64 fd_out int64 off_out ptr@int64 len int64 flags int64 : int64 in
     SYS_SPLICE fd_in off_in fd_out off_out len flags __syscall6__
 end
 
-func sys_tee int64 int64 int64 int64 : int64 in
-    let fdin fdout len flags
+func sys_tee fdin int64 fdout int64 len int64 flags int64 : int64 in
     SYS_TEE fdin fdout len flags __syscall4__
 end
 
-func sys_sync_file_range int64 int64 int64 int64 : int64 in
-    let fd offset nbytes flags
+func sys_sync_file_range fd int64 offset int64 nbytes int64 flags int64 : int64 in
     SYS_SYNC_FILE_RANGE fd offset nbytes flags __syscall4__
 end
 
-func sys_vmsplice int64 ptr@any int64 int64 : int64 in
-    let fd iov nr_segs flags
+func sys_vmsplice fd int64 iov ptr@any nr_segs int64 flags int64 : int64 in
     SYS_VMSPLICE fd iov nr_segs flags __syscall4__
 end
 
-func sys_move_pages int64 int64 ptr@ptr@any ptr@any ptr@any int64 : int64 in
-    let pid nr_pages pages nodes status flags
+func sys_move_pages pid int64 nr_pages int64 pages ptr@ptr@any nodes ptr@any status ptr@any flags int64 : int64 in
     SYS_MOVE_PAGES pid nr_pages pages nodes status flags __syscall6__
 end
 
-func sys_utimensat int64 ptr@char ptr@Timespec int64 : int64 in
-    let dfd filename utimes flags
+func sys_utimensat dfd int64 filename ptr@char utimes ptr@Timespec flags int64 : int64 in
     SYS_UTIMENSAT dfd filename utimes flags __syscall4__
 end
 
-func sys_epoll_pwait int64 ptr@any int64 int64 ptr@any int64 : int64 in
-    let epfd events maxevents timeout sigmask sigsetsize
+func sys_epoll_pwait epfd int64 events ptr@any maxevents int64 timeout int64 sigmask ptr@any sigsetsize int64 : int64 in
     SYS_EPOLL_PWAIT epfd events maxevents timeout sigmask sigsetsize __syscall6__
 end
 
-func sys_signalfd int64 ptr@any int64 : int64 in
-    let ufd user_mask sizemask
+func sys_signalfd ufd int64 user_mask ptr@any sizemask int64 : int64 in
     SYS_SIGNALFD ufd user_mask sizemask __syscall3__
 end
 
-func sys_timerfd_create int64 int64 : int64 in
-    let clockid flags
+func sys_timerfd_create clockid int64 flags int64 : int64 in
     SYS_TIMERFD_CREATE clockid flags __syscall2__
 end
 
@@ -1762,33 +1544,27 @@ func sys_eventfd int64 : int64 in
     SYS_EVENTFD swap __syscall1__
 end
 
-func sys_fallocate int64 int64 int64 int64 : int64 in
-    let fd mode offset len
+func sys_fallocate fd int64 mode int64 offset int64 len int64 : int64 in
     SYS_FALLOCATE fd mode offset len __syscall4__
 end
 
-func sys_timerfd_settime int64 int64 ptr@any ptr@any : int64 in
-    let ufd flags utmr otmr
+func sys_timerfd_settime ufd int64 flags int64 utmr ptr@any otmr ptr@any : int64 in
     SYS_TIMERFD_SETTIME ufd flags utmr otmr __syscall4__
 end
 
-func sys_timerfd_gettime int64 ptr@any : int64 in
-    let ufd otmr
+func sys_timerfd_gettime ufd int64 otmr ptr@any : int64 in
     SYS_TIMERFD_GETTIME ufd otmr __syscall2__
 end
 
-func sys_accept4 int64 ptr@any ptr@any int64 : int64 in
-    let fd addr addrlen flags
+func sys_accept4 fd int64 addr ptr@any addrlen ptr@any flags int64 : int64 in
     SYS_ACCEPT4 fd addr addrlen flags __syscall4__
 end
 
-func sys_signalfd4 int64 ptr@any int64 int64 : int64 in
-    let ufd user_mask sizemask flags
+func sys_signalfd4 ufd int64 user_mask ptr@any sizemask int64 flags int64 : int64 in
     SYS_SIGNALFD4 ufd user_mask sizemask flags __syscall4__
 end
 
-func sys_eventfd2 int64 int64 : int64 in
-    let count flags
+func sys_eventfd2 count int64 flags int64 : int64 in
     SYS_EVENTFD2 count flags __syscall2__
 end
 
@@ -1796,13 +1572,11 @@ func sys_epoll_create1 int64 : int64 in
     SYS_EPOLL_CREATE1 swap __syscall1__
 end
 
-func sys_dup3 int64 int64 int64 : int64 in
-    let oldfd newfd flags
+func sys_dup3 oldfd int64 newfd int64 flags int64 : int64 in
     SYS_DUP3 oldfd newfd flags __syscall3__
 end
 
-func sys_pipe2 ptr@any int64 : int64 in
-    let fildes flags
+func sys_pipe2 fildes ptr@any flags int64 : int64 in
     SYS_PIPE2 fildes flags __syscall2__
 end
 
@@ -1811,58 +1585,47 @@ func sys_inotify_init1 int64 : int64 in
 end
 
 ; On x86-64 pos_l holds the full offset. Pass zero for pos_h.
-func sys_preadv int64 ptr@any int64 int64 int64 : int64 in
-    let fd vec vlen pos_l pos_h
+func sys_preadv fd int64 vec ptr@any vlen int64 pos_l int64 pos_h int64 : int64 in
     SYS_PREADV fd vec vlen pos_l pos_h __syscall5__
 end
 
-func sys_pwritev int64 ptr@any int64 int64 int64 : int64 in
-    let fd vec vlen pos_l pos_h
+func sys_pwritev fd int64 vec ptr@any vlen int64 pos_l int64 pos_h int64 : int64 in
     SYS_PWRITEV fd vec vlen pos_l pos_h __syscall5__
 end
 
-func sys_rt_tgsigqueueinfo int64 int64 int64 ptr@any : int64 in
-    let tgid pid sig uinfo
+func sys_rt_tgsigqueueinfo tgid int64 pid int64 sig int64 uinfo ptr@any : int64 in
     SYS_RT_TGSIGQUEUEINFO tgid pid sig uinfo __syscall4__
 end
 
-func sys_perf_event_open ptr@any int64 int64 int64 int64 : int64 in
-    let attr_uptr pid cpu group_fd flags
+func sys_perf_event_open attr_uptr ptr@any pid int64 cpu int64 group_fd int64 flags int64 : int64 in
     SYS_PERF_EVENT_OPEN attr_uptr pid cpu group_fd flags __syscall5__
 end
 
-func sys_recvmmsg int64 ptr@any int64 int64 ptr@Timespec : int64 in
-    let fd msg vlen flags timeout
+func sys_recvmmsg fd int64 msg ptr@any vlen int64 flags int64 timeout ptr@Timespec : int64 in
     SYS_RECVMMSG fd msg vlen flags timeout __syscall5__
 end
 
-func sys_fanotify_init int64 int64 : int64 in
-    let flags event_f_flags
+func sys_fanotify_init flags int64 event_f_flags int64 : int64 in
     SYS_FANOTIFY_INIT flags event_f_flags __syscall2__
 end
 
-func sys_fanotify_mark int64 int64 int64 int64 ptr@char : int64 in
-    let fanotify_fd flags mask fd pathname
+func sys_fanotify_mark fanotify_fd int64 flags int64 mask int64 fd int64 pathname ptr@char : int64 in
     SYS_FANOTIFY_MARK fanotify_fd flags mask fd pathname __syscall5__
 end
 
-func sys_prlimit64 int64 int64 ptr@any ptr@any : int64 in
-    let pid resource new_rlim old_rlim
+func sys_prlimit64 pid int64 resource int64 new_rlim ptr@any old_rlim ptr@any : int64 in
     SYS_PRLIMIT64 pid resource new_rlim old_rlim __syscall4__
 end
 
-func sys_name_to_handle_at int64 ptr@char ptr@any ptr@any int64 : int64 in
-    let dfd name handle mnt_id flag
+func sys_name_to_handle_at dfd int64 name ptr@char handle ptr@any mnt_id ptr@any flag int64 : int64 in
     SYS_NAME_TO_HANDLE_AT dfd name handle mnt_id flag __syscall5__
 end
 
-func sys_open_by_handle_at int64 ptr@any int64 : int64 in
-    let mountdirfd handle flags
+func sys_open_by_handle_at mountdirfd int64 handle ptr@any flags int64 : int64 in
     SYS_OPEN_BY_HANDLE_AT mountdirfd handle flags __syscall3__
 end
 
-func sys_clock_adjtime int64 ptr@any : int64 in
-    let which_clock tx
+func sys_clock_adjtime which_clock int64 tx ptr@any : int64 in
     SYS_CLOCK_ADJTIME which_clock tx __syscall2__
 end
 
@@ -1870,84 +1633,68 @@ func sys_syncfs int64 : int64 in
     SYS_SYNCFS swap __syscall1__
 end
 
-func sys_sendmmsg int64 ptr@any int64 int64 : int64 in
-    let fd msg vlen flags
+func sys_sendmmsg fd int64 msg ptr@any vlen int64 flags int64 : int64 in
     SYS_SENDMMSG fd msg vlen flags __syscall4__
 end
 
-func sys_setns int64 int64 : int64 in
-    let fd nstype
+func sys_setns fd int64 nstype int64 : int64 in
     SYS_SETNS fd nstype __syscall2__
 end
 
-func sys_getcpu ptr@any ptr@any ptr@any : int64 in
-    let cpu node cache
+func sys_getcpu cpu ptr@any node ptr@any cache ptr@any : int64 in
     SYS_GETCPU cpu node cache __syscall3__
 end
 
-func sys_process_vm_readv int64 ptr@any int64 ptr@any int64 int64 : int64 in
-    let pid lvec liovcnt rvec riovcnt flags
+func sys_process_vm_readv pid int64 lvec ptr@any liovcnt int64 rvec ptr@any riovcnt int64 flags int64 : int64 in
     SYS_PROCESS_VM_READV pid lvec liovcnt rvec riovcnt flags __syscall6__
 end
 
-func sys_process_vm_writev int64 ptr@any int64 ptr@any int64 int64 : int64 in
-    let pid lvec liovcnt rvec riovcnt flags
+func sys_process_vm_writev pid int64 lvec ptr@any liovcnt int64 rvec ptr@any riovcnt int64 flags int64 : int64 in
     SYS_PROCESS_VM_WRITEV pid lvec liovcnt rvec riovcnt flags __syscall6__
 end
 
-func sys_kcmp int64 int64 int64 int64 int64 : int64 in
-    let pid1 pid2 type idx1 idx2
+func sys_kcmp pid1 int64 pid2 int64 type int64 idx1 int64 idx2 int64 : int64 in
     SYS_KCMP pid1 pid2 type idx1 idx2 __syscall5__
 end
 
-func sys_finit_module int64 ptr@char int64 : int64 in
-    let fd uargs flags
+func sys_finit_module fd int64 uargs ptr@char flags int64 : int64 in
     SYS_FINIT_MODULE fd uargs flags __syscall3__
 end
 
-func sys_sched_setattr int64 ptr@any int64 : int64 in
-    let pid attr flags
+func sys_sched_setattr pid int64 attr ptr@any flags int64 : int64 in
     SYS_SCHED_SETATTR pid attr flags __syscall3__
 end
 
-func sys_sched_getattr int64 ptr@any int64 int64 : int64 in
-    let pid attr size flags
+func sys_sched_getattr pid int64 attr ptr@any size int64 flags int64 : int64 in
     SYS_SCHED_GETATTR pid attr size flags __syscall4__
 end
 
-func sys_renameat2 int64 ptr@char int64 ptr@char int64 : int64 in
-    let olddfd oldname newdfd newname flags
+func sys_renameat2 olddfd int64 oldname ptr@char newdfd int64 newname ptr@char flags int64 : int64 in
     SYS_RENAMEAT2 olddfd oldname newdfd newname flags __syscall5__
 end
 
-func sys_seccomp int64 int64 ptr@any : int64 in
-    let op flags uargs
+func sys_seccomp op int64 flags int64 uargs ptr@any : int64 in
     SYS_SECCOMP op flags uargs __syscall3__
 end
 
-func sys_getrandom ptr@any int64 int64 : int64 in
-    let buf count flags
+func sys_getrandom buf ptr@any count int64 flags int64 : int64 in
     SYS_GETRANDOM buf count flags __syscall3__
 end
 
-func sys_memfd_create ptr@char int64 : int64 in
-    let name flags
+func sys_memfd_create name ptr@char flags int64 : int64 in
     SYS_MEMFD_CREATE name flags __syscall2__
 end
 
-func sys_kexec_file_load int64 int64 int64 ptr@char int64 : int64 in
-    let kernel_fd initrd_fd cmdline_len cmdline_ptr flags
+func sys_kexec_file_load kernel_fd int64 initrd_fd int64 cmdline_len int64 cmdline_ptr ptr@char flags int64 : int64 in
     SYS_KEXEC_FILE_LOAD kernel_fd initrd_fd cmdline_len cmdline_ptr flags __syscall5__
 end
 
 ; Pass a null attr_common and zero size_common for the original three arguments.
-func sys_bpf int64 ptr@any int64 ptr@any int64 : int64 in
-    let cmd attr size attr_common size_common
+func sys_bpf cmd int64 attr ptr@any size int64 attr_common ptr@any size_common int64 : int64 in
     SYS_BPF cmd attr size attr_common size_common __syscall5__
 end
 
-func sys_execveat int64 ptr@char ptr@ptr@char ptr@ptr@char int64 : int64 in
-    let dfd filename _argv environ flags
+func sys_execveat dfd int64 filename ptr@char _argv ptr@ptr@char environ ptr@ptr@char flags int64 : int64 in
     SYS_EXECVEAT dfd filename _argv environ flags __syscall5__
 end
 
@@ -1955,38 +1702,31 @@ func sys_userfaultfd int64 : int64 in
     SYS_USERFAULTFD swap __syscall1__
 end
 
-func sys_membarrier int64 int64 int64 : int64 in
-    let cmd flags cpu_id
+func sys_membarrier cmd int64 flags int64 cpu_id int64 : int64 in
     SYS_MEMBARRIER cmd flags cpu_id __syscall3__
 end
 
-func sys_mlock2 ptr@any int64 int64 : int64 in
-    let addr length flags
+func sys_mlock2 addr ptr@any length int64 flags int64 : int64 in
     SYS_MLOCK2 addr length flags __syscall3__
 end
 
-func sys_copy_file_range int64 ptr@int64 int64 ptr@int64 int64 int64 : int64 in
-    let fd_in off_in fd_out off_out len flags
+func sys_copy_file_range fd_in int64 off_in ptr@int64 fd_out int64 off_out ptr@int64 len int64 flags int64 : int64 in
     SYS_COPY_FILE_RANGE fd_in off_in fd_out off_out len flags __syscall6__
 end
 
-func sys_preadv2 int64 ptr@any int64 int64 int64 int64 : int64 in
-    let fd vec vlen pos_l pos_h flags
+func sys_preadv2 fd int64 vec ptr@any vlen int64 pos_l int64 pos_h int64 flags int64 : int64 in
     SYS_PREADV2 fd vec vlen pos_l pos_h flags __syscall6__
 end
 
-func sys_pwritev2 int64 ptr@any int64 int64 int64 int64 : int64 in
-    let fd vec vlen pos_l pos_h flags
+func sys_pwritev2 fd int64 vec ptr@any vlen int64 pos_l int64 pos_h int64 flags int64 : int64 in
     SYS_PWRITEV2 fd vec vlen pos_l pos_h flags __syscall6__
 end
 
-func sys_pkey_mprotect ptr@any int64 int64 int64 : int64 in
-    let addr length prot pkey
+func sys_pkey_mprotect addr ptr@any length int64 prot int64 pkey int64 : int64 in
     SYS_PKEY_MPROTECT addr length prot pkey __syscall4__
 end
 
-func sys_pkey_alloc int64 int64 : int64 in
-    let flags init_val
+func sys_pkey_alloc flags int64 init_val int64 : int64 in
     SYS_PKEY_ALLOC flags init_val __syscall2__
 end
 
@@ -1994,18 +1734,15 @@ func sys_pkey_free int64 : int64 in
     SYS_PKEY_FREE swap __syscall1__
 end
 
-func sys_statx int64 ptr@char int64 int64 ptr@any : int64 in
-    let dfd path flags mask buffer
+func sys_statx dfd int64 path ptr@char flags int64 mask int64 buffer ptr@any : int64 in
     SYS_STATX dfd path flags mask buffer __syscall5__
 end
 
-func sys_io_pgetevents int64 int64 int64 ptr@any ptr@Timespec ptr@any : int64 in
-    let ctx_id min_nr nr events timeout sig
+func sys_io_pgetevents ctx_id int64 min_nr int64 nr int64 events ptr@any timeout ptr@Timespec sig ptr@any : int64 in
     SYS_IO_PGETEVENTS ctx_id min_nr nr events timeout sig __syscall6__
 end
 
-func sys_rseq ptr@any int64 int64 int64 : int64 in
-    let rseq rseq_len flags sig
+func sys_rseq rseq ptr@any rseq_len int64 flags int64 sig int64 : int64 in
     SYS_RSEQ rseq rseq_len flags sig __syscall4__
 end
 
@@ -2017,118 +1754,95 @@ func sys_uprobe : int64 in
     SYS_UPROBE __syscall0__
 end
 
-func sys_pidfd_send_signal int64 int64 ptr@any int64 : int64 in
-    let pidfd sig info flags
+func sys_pidfd_send_signal pidfd int64 sig int64 info ptr@any flags int64 : int64 in
     SYS_PIDFD_SEND_SIGNAL pidfd sig info flags __syscall4__
 end
 
-func sys_io_uring_setup int64 ptr@any : int64 in
-    let entries params
+func sys_io_uring_setup entries int64 params ptr@any : int64 in
     SYS_IO_URING_SETUP entries params __syscall2__
 end
 
-func sys_io_uring_enter int64 int64 int64 int64 ptr@any int64 : int64 in
-    let fd to_submit min_complete flags argp argsz
+func sys_io_uring_enter fd int64 to_submit int64 min_complete int64 flags int64 argp ptr@any argsz int64 : int64 in
     SYS_IO_URING_ENTER fd to_submit min_complete flags argp argsz __syscall6__
 end
 
-func sys_io_uring_register int64 int64 ptr@any int64 : int64 in
-    let fd op arg nr_args
+func sys_io_uring_register fd int64 op int64 arg ptr@any nr_args int64 : int64 in
     SYS_IO_URING_REGISTER fd op arg nr_args __syscall4__
 end
 
-func sys_open_tree int64 ptr@char int64 : int64 in
-    let dfd path flags
+func sys_open_tree dfd int64 path ptr@char flags int64 : int64 in
     SYS_OPEN_TREE dfd path flags __syscall3__
 end
 
-func sys_move_mount int64 ptr@char int64 ptr@char int64 : int64 in
-    let from_dfd from_path to_dfd to_path ms_flags
+func sys_move_mount from_dfd int64 from_path ptr@char to_dfd int64 to_path ptr@char ms_flags int64 : int64 in
     SYS_MOVE_MOUNT from_dfd from_path to_dfd to_path ms_flags __syscall5__
 end
 
-func sys_fsopen ptr@char int64 : int64 in
-    let fs_name flags
+func sys_fsopen fs_name ptr@char flags int64 : int64 in
     SYS_FSOPEN fs_name flags __syscall2__
 end
 
-func sys_fsconfig int64 int64 ptr@char ptr@any int64 : int64 in
-    let fs_fd cmd key value aux
+func sys_fsconfig fs_fd int64 cmd int64 key ptr@char value ptr@any aux int64 : int64 in
     SYS_FSCONFIG fs_fd cmd key value aux __syscall5__
 end
 
-func sys_fsmount int64 int64 int64 : int64 in
-    let fs_fd flags ms_flags
+func sys_fsmount fs_fd int64 flags int64 ms_flags int64 : int64 in
     SYS_FSMOUNT fs_fd flags ms_flags __syscall3__
 end
 
-func sys_fspick int64 ptr@char int64 : int64 in
-    let dfd path flags
+func sys_fspick dfd int64 path ptr@char flags int64 : int64 in
     SYS_FSPICK dfd path flags __syscall3__
 end
 
-func sys_pidfd_open int64 int64 : int64 in
-    let pid flags
+func sys_pidfd_open pid int64 flags int64 : int64 in
     SYS_PIDFD_OPEN pid flags __syscall2__
 end
 
-func sys_clone3 ptr@any int64 : int64 in
-    let uargs size
+func sys_clone3 uargs ptr@any size int64 : int64 in
     SYS_CLONE3 uargs size __syscall2__
 end
 
-func sys_close_range int64 int64 int64 : int64 in
-    let fd max_fd flags
+func sys_close_range fd int64 max_fd int64 flags int64 : int64 in
     SYS_CLOSE_RANGE fd max_fd flags __syscall3__
 end
 
-func sys_openat2 int64 ptr@char ptr@any int64 : int64 in
-    let dfd filename how size
+func sys_openat2 dfd int64 filename ptr@char how ptr@any size int64 : int64 in
     SYS_OPENAT2 dfd filename how size __syscall4__
 end
 
-func sys_pidfd_getfd int64 int64 int64 : int64 in
-    let pidfd fd flags
+func sys_pidfd_getfd pidfd int64 fd int64 flags int64 : int64 in
     SYS_PIDFD_GETFD pidfd fd flags __syscall3__
 end
 
-func sys_faccessat2 int64 ptr@char int64 int64 : int64 in
-    let dfd filename mode flags
+func sys_faccessat2 dfd int64 filename ptr@char mode int64 flags int64 : int64 in
     SYS_FACCESSAT2 dfd filename mode flags __syscall4__
 end
 
-func sys_process_madvise int64 ptr@any int64 int64 int64 : int64 in
-    let pidfd vec vlen behavior flags
+func sys_process_madvise pidfd int64 vec ptr@any vlen int64 behavior int64 flags int64 : int64 in
     SYS_PROCESS_MADVISE pidfd vec vlen behavior flags __syscall5__
 end
 
-func sys_epoll_pwait2 int64 ptr@any int64 ptr@Timespec ptr@any int64 : int64 in
-    let epfd events maxevents timeout sigmask sigsetsize
+func sys_epoll_pwait2 epfd int64 events ptr@any maxevents int64 timeout ptr@Timespec sigmask ptr@any sigsetsize int64 : int64 in
     SYS_EPOLL_PWAIT2 epfd events maxevents timeout sigmask sigsetsize __syscall6__
 end
 
-func sys_mount_setattr int64 ptr@char int64 ptr@any int64 : int64 in
-    let dfd path flags uattr usize
+func sys_mount_setattr dfd int64 path ptr@char flags int64 uattr ptr@any usize int64 : int64 in
     SYS_MOUNT_SETATTR dfd path flags uattr usize __syscall5__
 end
 
-func sys_quotactl_fd int64 int64 int64 ptr@any : int64 in
-    let fd cmd id addr
+func sys_quotactl_fd fd int64 cmd int64 id int64 addr ptr@any : int64 in
     SYS_QUOTACTL_FD fd cmd id addr __syscall4__
 end
 
-func sys_landlock_create_ruleset ptr@any int64 int64 : int64 in
-    let attr size flags
+func sys_landlock_create_ruleset attr ptr@any size int64 flags int64 : int64 in
     SYS_LANDLOCK_CREATE_RULESET attr size flags __syscall3__
 end
 
-func sys_landlock_add_rule int64 int64 ptr@any int64 : int64 in
-    let ruleset_fd rule_type rule_attr flags
+func sys_landlock_add_rule ruleset_fd int64 rule_type int64 rule_attr ptr@any flags int64 : int64 in
     SYS_LANDLOCK_ADD_RULE ruleset_fd rule_type rule_attr flags __syscall4__
 end
 
-func sys_landlock_restrict_self int64 int64 : int64 in
-    let ruleset_fd flags
+func sys_landlock_restrict_self ruleset_fd int64 flags int64 : int64 in
     SYS_LANDLOCK_RESTRICT_SELF ruleset_fd flags __syscall2__
 end
 
@@ -2136,118 +1850,95 @@ func sys_memfd_secret int64 : int64 in
     SYS_MEMFD_SECRET swap __syscall1__
 end
 
-func sys_process_mrelease int64 int64 : int64 in
-    let pidfd flags
+func sys_process_mrelease pidfd int64 flags int64 : int64 in
     SYS_PROCESS_MRELEASE pidfd flags __syscall2__
 end
 
-func sys_futex_waitv ptr@any int64 int64 ptr@Timespec int64 : int64 in
-    let waiters nr_futexes flags timeout clockid
+func sys_futex_waitv waiters ptr@any nr_futexes int64 flags int64 timeout ptr@Timespec clockid int64 : int64 in
     SYS_FUTEX_WAITV waiters nr_futexes flags timeout clockid __syscall5__
 end
 
-func sys_set_mempolicy_home_node ptr@any int64 int64 int64 : int64 in
-    let addr length home_node flags
+func sys_set_mempolicy_home_node addr ptr@any length int64 home_node int64 flags int64 : int64 in
     SYS_SET_MEMPOLICY_HOME_NODE addr length home_node flags __syscall4__
 end
 
-func sys_cachestat int64 ptr@any ptr@any int64 : int64 in
-    let fd cstat_range cstat flags
+func sys_cachestat fd int64 cstat_range ptr@any cstat ptr@any flags int64 : int64 in
     SYS_CACHESTAT fd cstat_range cstat flags __syscall4__
 end
 
-func sys_fchmodat2 int64 ptr@char int64 int64 : int64 in
-    let dfd filename mode flags
+func sys_fchmodat2 dfd int64 filename ptr@char mode int64 flags int64 : int64 in
     SYS_FCHMODAT2 dfd filename mode flags __syscall4__
 end
 
-func sys_map_shadow_stack ptr@any int64 int64 : ptr@any in
-    let addr size flags
+func sys_map_shadow_stack addr ptr@any size int64 flags int64 : ptr@any in
     SYS_MAP_SHADOW_STACK addr size flags __syscall3__ ptr@any
 end
 
-func sys_futex_wake ptr@any int64 int64 int64 : int64 in
-    let uaddr mask nr flags
+func sys_futex_wake uaddr ptr@any mask int64 nr int64 flags int64 : int64 in
     SYS_FUTEX_WAKE uaddr mask nr flags __syscall4__
 end
 
-func sys_futex_wait ptr@any int64 int64 int64 ptr@Timespec int64 : int64 in
-    let uaddr val mask flags timespec clockid
+func sys_futex_wait uaddr ptr@any val int64 mask int64 flags int64 timespec ptr@Timespec clockid int64 : int64 in
     SYS_FUTEX_WAIT uaddr val mask flags timespec clockid __syscall6__
 end
 
-func sys_futex_requeue ptr@any int64 int64 int64 : int64 in
-    let waiters flags nr_wake nr_requeue
+func sys_futex_requeue waiters ptr@any flags int64 nr_wake int64 nr_requeue int64 : int64 in
     SYS_FUTEX_REQUEUE waiters flags nr_wake nr_requeue __syscall4__
 end
 
-func sys_statmount ptr@any ptr@any int64 int64 : int64 in
-    let req buf bufsize flags
+func sys_statmount req ptr@any buf ptr@any bufsize int64 flags int64 : int64 in
     SYS_STATMOUNT req buf bufsize flags __syscall4__
 end
 
-func sys_listmount ptr@any ptr@any int64 int64 : int64 in
-    let req mnt_ids nr_mnt_ids flags
+func sys_listmount req ptr@any mnt_ids ptr@any nr_mnt_ids int64 flags int64 : int64 in
     SYS_LISTMOUNT req mnt_ids nr_mnt_ids flags __syscall4__
 end
 
-func sys_lsm_get_self_attr int64 ptr@any ptr@any int64 : int64 in
-    let attr ctx size flags
+func sys_lsm_get_self_attr attr int64 ctx ptr@any size ptr@any flags int64 : int64 in
     SYS_LSM_GET_SELF_ATTR attr ctx size flags __syscall4__
 end
 
-func sys_lsm_set_self_attr int64 ptr@any int64 int64 : int64 in
-    let attr ctx size flags
+func sys_lsm_set_self_attr attr int64 ctx ptr@any size int64 flags int64 : int64 in
     SYS_LSM_SET_SELF_ATTR attr ctx size flags __syscall4__
 end
 
-func sys_lsm_list_modules ptr@any ptr@any int64 : int64 in
-    let ids size flags
+func sys_lsm_list_modules ids ptr@any size ptr@any flags int64 : int64 in
     SYS_LSM_LIST_MODULES ids size flags __syscall3__
 end
 
-func sys_mseal ptr@any int64 int64 : int64 in
-    let addr length flags
+func sys_mseal addr ptr@any length int64 flags int64 : int64 in
     SYS_MSEAL addr length flags __syscall3__
 end
 
-func sys_setxattrat int64 ptr@char int64 ptr@char ptr@any int64 : int64 in
-    let dfd path at_flags name args size
+func sys_setxattrat dfd int64 path ptr@char at_flags int64 name ptr@char args ptr@any size int64 : int64 in
     SYS_SETXATTRAT dfd path at_flags name args size __syscall6__
 end
 
-func sys_getxattrat int64 ptr@char int64 ptr@char ptr@any int64 : int64 in
-    let dfd path at_flags name args size
+func sys_getxattrat dfd int64 path ptr@char at_flags int64 name ptr@char args ptr@any size int64 : int64 in
     SYS_GETXATTRAT dfd path at_flags name args size __syscall6__
 end
 
-func sys_listxattrat int64 ptr@char int64 ptr@char int64 : int64 in
-    let dfd path at_flags list size
+func sys_listxattrat dfd int64 path ptr@char at_flags int64 list ptr@char size int64 : int64 in
     SYS_LISTXATTRAT dfd path at_flags list size __syscall5__
 end
 
-func sys_removexattrat int64 ptr@char int64 ptr@char : int64 in
-    let dfd path at_flags name
+func sys_removexattrat dfd int64 path ptr@char at_flags int64 name ptr@char : int64 in
     SYS_REMOVEXATTRAT dfd path at_flags name __syscall4__
 end
 
-func sys_open_tree_attr int64 ptr@char int64 ptr@any int64 : int64 in
-    let dfd path flags uattr usize
+func sys_open_tree_attr dfd int64 path ptr@char flags int64 uattr ptr@any usize int64 : int64 in
     SYS_OPEN_TREE_ATTR dfd path flags uattr usize __syscall5__
 end
 
-func sys_file_getattr int64 ptr@char ptr@any int64 int64 : int64 in
-    let dfd filename attr usize at_flags
+func sys_file_getattr dfd int64 filename ptr@char attr ptr@any usize int64 at_flags int64 : int64 in
     SYS_FILE_GETATTR dfd filename attr usize at_flags __syscall5__
 end
 
-func sys_file_setattr int64 ptr@char ptr@any int64 int64 : int64 in
-    let dfd filename attr usize at_flags
+func sys_file_setattr dfd int64 filename ptr@char attr ptr@any usize int64 at_flags int64 : int64 in
     SYS_FILE_SETATTR dfd filename attr usize at_flags __syscall5__
 end
 
-func sys_listns ptr@any ptr@any int64 int64 : int64 in
-    let req ns_ids nr_ns_ids flags
+func sys_listns req ptr@any ns_ids ptr@any nr_ns_ids int64 flags int64 : int64 in
     SYS_LISTNS req ns_ids nr_ns_ids flags __syscall4__
 end
 
@@ -2255,7 +1946,6 @@ func sys_rseq_slice_yield : int64 in
     SYS_RSEQ_SLICE_YIELD __syscall0__
 end
 
-func sys_fchroot int64 int64 : int64 in
-    let fd flags
+func sys_fchroot fd int64 flags int64 : int64 in
     SYS_FCHROOT fd flags __syscall2__
 end

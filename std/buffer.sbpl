@@ -16,15 +16,13 @@ func Buffer.str ptr@Buffer : string in
     if data NULL = then "" else data end
 end
 
-func Buffer.__set_length__ ptr@Buffer int64 : in
-    let b n
+func Buffer.__set_length__ b ptr@Buffer n int64 : in
     b Buffer.length n !!
     b Buffer.data ?? let data
     if data NULL != then data n '\0' char$$ end
 end
 
-func Buffer.append ptr@Buffer ptr@any int64 : in
-    let b src count
+func Buffer.append b ptr@Buffer src ptr@any count int64 : in
     if count 0 = then return end
 
     b Buffer.len let length

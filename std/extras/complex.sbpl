@@ -12,18 +12,14 @@ define c* Complex.mul
 define c*s Complex.scale
 define c/ Complex.div
 
-func Complex.set float64 float64 ptr@Complex : in
-    let x y c
-
+func Complex.set x float64 y float64 c ptr@Complex : in
     c Complex.real x !!
     c Complex.imag y !!
 end
 
 func Complex.copy ptr@Complex ptr@Complex : in sizeof@Complex memcpy end
 
-func Complex.new float64 float64 : ptr@Complex in
-    let x y
-
+func Complex.new x float64 y float64 : ptr@Complex in
     sizeof@Complex malloc ptr@Complex let c
     if c NULL = then c return end
 
@@ -39,16 +35,14 @@ func Complex.?? ptr@Complex int64 : ptr@Complex in
     +
 end
 
-func Complex.$$ ptr@Complex int64 ptr@Complex : in
-    let c
+func Complex.$$ ptr@Complex int64 c ptr@Complex : in
     Complex.?? c Complex.copy
 end
 
 func real ptr@Complex : float64 in Complex.real ?? end
 func imag ptr@Complex : float64 in Complex.imag ?? end
 
-func Complex.add ptr@Complex ptr@Complex ptr@Complex : in
-    let result
+func Complex.add ptr@Complex ptr@Complex result ptr@Complex : in
     Complex.parts let x2 y2
     Complex.parts let x1 y1
 
@@ -57,8 +51,7 @@ func Complex.add ptr@Complex ptr@Complex ptr@Complex : in
     result Complex.set
 end
 
-func Complex.sub ptr@Complex ptr@Complex ptr@Complex : in
-    let result
+func Complex.sub ptr@Complex ptr@Complex result ptr@Complex : in
     Complex.parts let x2 y2
     Complex.parts let x1 y1
 
@@ -67,8 +60,7 @@ func Complex.sub ptr@Complex ptr@Complex ptr@Complex : in
     result Complex.set
 end
 
-func Complex.mul ptr@Complex ptr@Complex ptr@Complex : in
-    let result
+func Complex.mul ptr@Complex ptr@Complex result ptr@Complex : in
     Complex.parts let x2 y2
     Complex.parts let x1 y1
 
@@ -77,16 +69,14 @@ func Complex.mul ptr@Complex ptr@Complex ptr@Complex : in
     result Complex.set
 end
 
-func Complex.scale ptr@Complex float64 ptr@Complex : in
-    let scalar result
+func Complex.scale ptr@Complex scalar float64 result ptr@Complex : in
     Complex.parts let x y
 
     x scalar * y scalar *
     result Complex.set
 end
 
-func Complex.div ptr@Complex ptr@Complex ptr@Complex : in
-    let result
+func Complex.div ptr@Complex ptr@Complex result ptr@Complex : in
     Complex.parts let y1 y2
     Complex.parts let x1 x2
 
@@ -104,15 +94,13 @@ func Complex.abs ptr@Complex : float64 in
     dup * swap dup * + sqrt
 end
 
-func Complex.conj ptr@Complex ptr@Complex : in
-    let result
+func Complex.conj ptr@Complex result ptr@Complex : in
     Complex.parts let x y
 
     x y negf64 result Complex.set
 end
 
-func Complex.exp ptr@Complex ptr@Complex : in
-    let result
+func Complex.exp ptr@Complex result ptr@Complex : in
     Complex.parts let x y
 
     y cos x exp *

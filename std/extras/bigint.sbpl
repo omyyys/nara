@@ -36,8 +36,7 @@ func __big_digits__ int64 : ptr@char in
     dup NULL != "bigint: allocation failed" assert_msg
 end
 
-func __big_length__ ptr@char int64 : int64 in
-    let digits n
+func __big_length__ digits ptr@char n int64 : int64 in
     while n 0 > do
         if digits n 1 - char?? then break end
         n 1 - let n
@@ -46,8 +45,7 @@ func __big_length__ ptr@char int64 : int64 in
 end
 
 ; Replace the old digits only after all input reads so the result may be an operand
-func BigInt.__set__ ptr@char int64 bool ptr@BigInt : in
-    let digits n negative result
+func BigInt.__set__ digits ptr@char n int64 negative bool result ptr@BigInt : in
     digits n __big_length__ let n
     if n 0 = then
         digits free
@@ -61,8 +59,7 @@ func BigInt.__set__ ptr@char int64 bool ptr@BigInt : in
     result BigInt.negative negative !!
 end
 
-func BigInt.parse string ptr@BigInt : in
-    let text result
+func BigInt.parse text string result ptr@BigInt : in
     text ?? '-' = let negative
     if negative text ?? '+' = || then text 1 + let text end
 
@@ -79,30 +76,26 @@ func BigInt.parse string ptr@BigInt : in
     digits n negative result BigInt.__set__
 end
 
-func BigInt.set int64 ptr@BigInt : in
-    let value result
+func BigInt.set value int64 result ptr@BigInt : in
     declare text char __STDIOSBPL_INT64_TEXT_SIZE__
     value text itos10
     text result BigInt.parse
 end
 
-func BigInt.new int64 : ptr@BigInt in
-    let value
+func BigInt.new value int64 : ptr@BigInt in
     1 sizeof@BigInt calloc ptr@BigInt let result
     if result NULL != then value result BigInt.set end
     result
 end
 
-func BigInt.copy ptr@BigInt ptr@BigInt : in
-    let dest src
+func BigInt.copy dest ptr@BigInt src ptr@BigInt : in
     src BigInt.length ?? let n
     n __big_digits__ let digits
     digits src BigInt.digits ?? n memcpy
     digits n src BigInt.negative ?? dest BigInt.__set__
 end
 
-func __big_cmp__ ptr@char int64 ptr@char int64 : int64 in
-    let x n y m
+func __big_cmp__ x ptr@char n int64 y ptr@char m int64 : int64 in
     if n m < then -1 return end
     if n m > then 1 return end
 
@@ -115,8 +108,7 @@ func __big_cmp__ ptr@char int64 ptr@char int64 : int64 in
     0
 end
 
-func BigInt.cmp ptr@BigInt ptr@BigInt : int64 in
-    let a b
+func BigInt.cmp a ptr@BigInt b ptr@BigInt : int64 in
     a BigInt.negative ?? let negative
     if negative b BigInt.negative ?? != then
         if negative then -1 else 1 end return
@@ -128,8 +120,7 @@ func BigInt.cmp ptr@BigInt ptr@BigInt : int64 in
 end
 
 ; Subtract the smaller magnitude y from x in place.
-func __big_sub__ ptr@char int64 ptr@char int64 : int64 in
-    let x n y m
+func __big_sub__ x ptr@char n int64 y ptr@char m int64 : int64 in
     0 let borrow
     0 let i
 
@@ -145,8 +136,7 @@ func __big_sub__ ptr@char int64 ptr@char int64 : int64 in
     x n __big_length__
 end
 
-func BigInt.__add__ ptr@BigInt ptr@BigInt ptr@BigInt bool : in
-    let a b result subtract
+func BigInt.__add__ a ptr@BigInt b ptr@BigInt result ptr@BigInt subtract bool : in
     a BigInt.digits ?? a BigInt.length ?? let x n
     b BigInt.digits ?? b BigInt.length ?? let y m
     a BigInt.negative ?? let negative
@@ -186,8 +176,7 @@ func BigInt.sub ptr@BigInt ptr@BigInt ptr@BigInt : in
     true BigInt.__add__
 end
 
-func BigInt.mul ptr@BigInt ptr@BigInt ptr@BigInt : in
-    let a b result
+func BigInt.mul a ptr@BigInt b ptr@BigInt result ptr@BigInt : in
     a BigInt.digits ?? a BigInt.length ?? let x n
     b BigInt.digits ?? b BigInt.length ?? let y m
     if n 0 = m 0 = || then result BigInt.clear return end
@@ -211,8 +200,7 @@ func BigInt.mul ptr@BigInt ptr@BigInt ptr@BigInt : in
     digits n m + a BigInt.negative ?? b BigInt.negative ?? != result BigInt.__set__
 end
 
-func BigInt.divmod ptr@BigInt ptr@BigInt ptr@BigInt ptr@BigInt : in
-    let a b quotient remainder
+func BigInt.divmod a ptr@BigInt b ptr@BigInt quotient ptr@BigInt remainder ptr@BigInt : in
     a BigInt.digits ?? a BigInt.length ?? let x n
     b BigInt.digits ?? b BigInt.length ?? let y m
     m 0 > "bigint: division by zero" assert_msg
@@ -253,8 +241,7 @@ func BigInt.mod ptr@BigInt ptr@BigInt ptr@BigInt : in
     quotient BigInt.clear
 end
 
-func BigInt.print ptr@BigInt : in
-    let a
+func BigInt.print a ptr@BigInt : in
     if a BigInt.negative ?? then '-' putchar end
     a BigInt.length ?? let i
     if i 0 = then '0' putchar return end

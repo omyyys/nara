@@ -35,9 +35,7 @@ func random : float64 in
     rand RAND_MAX % float64 RAND_MAX float64 /
 end
 
-func randint int64 int64 : int64 in
-    let min max
-
+func randint min int64 max int64 : int64 in
     if min max = then min else
         rand 
         max min - 1 + % 

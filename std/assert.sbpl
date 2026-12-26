@@ -1,7 +1,6 @@
 include "stdio.sbpl"
 
-func assert_msg bool string : in
-    let ok message
+func assert_msg ok bool message string : in
     if ok then return end
 
     "error: assertion failed" eprints

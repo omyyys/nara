@@ -38,20 +38,16 @@ define __MATHSBPL_CBRT_FRACTION_BITS__ 25
 ; a multiple of two and three, so the roots of the scale are powers of two
 define __MATHSBPL_SUBNORMAL_SHIFT__ 54
 
-func roundtoi64 float64 : int64 in
-    let x
-
+func roundtoi64 x float64 : int64 in
     if x 0.0 >= then x 0.5 + int64 return end
     x 0.5 - int64
 end
 
-func iswhole float64 : int64 in
-    let x
+func iswhole x float64 : int64 in
     x x int64 float64 = 
 end
 
-func signi64 int64 : int64 in 
-    let x
+func signi64 x int64 : int64 in
     0
 
     if x 0 < then
@@ -63,8 +59,7 @@ func signi64 int64 : int64 in
     end end
 end
 
-func signf64 float64 : int64 in 
-    let x
+func signf64 x float64 : int64 in
     0
 
     if x 0.0 < then
@@ -76,15 +71,13 @@ func signf64 float64 : int64 in
     end end
 end
 
-func moduf64 float64 float64 : float64 in
-    let a b 
+func moduf64 a float64 b float64 : float64 in
     a int64 b int64 / float64
     b *
     a swap -
 end
 
-func floor float64 : int64 in
-    let x
+func floor x float64 : int64 in
     if x 0.0 < x iswhole ! && then
         x int64 1 - return
     end
@@ -92,8 +85,7 @@ func floor float64 : int64 in
     x int64
 end
 
-func ceil float64 : int64 in
-    let x
+func ceil x float64 : int64 in
     if x 0.0 < x iswhole || then
         x int64 return
     end
@@ -101,18 +93,14 @@ func ceil float64 : int64 in
     x int64 1 +
 end
 
-func powfui float64 int64 : float64 in 
-    let base exponent
-
+func powfui base float64 exponent int64 : float64 in
     1.0 0 while dup exponent < do
         swap base * swap
         1 +
     end drop
 end
 
-func powiui int64 int64 : int64 in 
-    let base exponent
-
+func powiui base int64 exponent int64 : int64 in
     1 0 while dup exponent < do
         swap base * swap
         1 +
@@ -127,18 +115,14 @@ func deg_to_rad float64 : float64 in
     PI __MATHSBPL_HALF_TURN_DEGREES__ / *
 end
 
-func factorial int64 : int64 in
-    let n
-
+func factorial n int64 : int64 in
     1 2 while dup n <= do
         dup reach * swap
         1 +
     end drop
 end
 
-func ncr int64 int64 : int64 in 
-    let r n 
-
+func ncr r int64 n int64 : int64 in
     if n 0 < r 0 < || then "error: ncr only takes positive numbers as arguments" eputs 1 exit end
 
     n factorial 
@@ -146,9 +130,7 @@ func ncr int64 int64 : int64 in
 end
 
 ; minimax coefficients for cos and sin on [-pi/4, pi/4], from fdlibm
-func __kernel_cos__ float64 : float64 in
-    let x
-
+func __kernel_cos__ x float64 : float64 in
     4.16666666666666019037e-02 let C1
     -1.38888888888741095749e-03 let C2
     2.48015872894767294178e-05 let C3
@@ -163,9 +145,7 @@ func __kernel_cos__ float64 : float64 in
     1.0 0.5 z * - poly z2 * +  
 end
 
-func __kernel_sin__ float64 : float64 in
-    let x
-
+func __kernel_sin__ x float64 : float64 in
     -1.66666666666666324348e-01 let S1
     8.33333333332248946124e-03 let S2
     -1.98412698298579493134e-04 let S3
@@ -180,9 +160,7 @@ func __kernel_sin__ float64 : float64 in
 end
 
 ; (k mod 4, remainder)
-func __rempio2_quadrant__ float64 : int64 float64 in
-    let x 
-    
+func __rempio2_quadrant__ x float64 : int64 float64 in
     x __MATHSBPL_INV_PIO2__ * roundtoi64 float64 let k
 
     x k __MATHSBPL_PIO2_1__ * - k __MATHSBPL_PIO2_2__ * - k __MATHSBPL_PIO2_3__ * - let r
@@ -191,8 +169,7 @@ func __rempio2_quadrant__ float64 : int64 float64 in
 end
 
 ; (sin(x), cos(x))
-func __sincos_approx__ float64 : float64 float64 in
-    let x
+func __sincos_approx__ x float64 : float64 float64 in
     x __rempio2_quadrant__ let r q
 
     r __kernel_sin__ let s
@@ -220,33 +197,27 @@ func tan float64 : float64 in
     x sin x cos /
 end
 
-func sec float64 : float64 in
-    let x
+func sec x float64 : float64 in
     1.0 x cos /
 end
 
-func csc float64 : float64 in
-    let x
+func csc x float64 : float64 in
     1.0 x sin /
 end
 
-func cot float64 : float64 in
-    let x
+func cot x float64 : float64 in
     1.0 x tan /
 end
 
 ; Rational fitting
-func __atan_approx_domain_limited__ float64 : float64 in
-    let x
+func __atan_approx_domain_limited__ x float64 : float64 in
     1.0 __MATHSBPL_ATAN_P1__ x x * * +
     1.0 __MATHSBPL_ATAN_Q1__ x x * * + __MATHSBPL_ATAN_Q2__ x 4 powfui * +
     /
     x *
 end
 
-func atan float64 : float64 in
-    let x 
-
+func atan x float64 : float64 in
     if x 1.0 > then
         PI_2 1.0 x / __atan_approx_domain_limited__ -
 
@@ -258,9 +229,7 @@ func atan float64 : float64 in
     end end
 end
 
-func asin float64 : float64 in
-    let x
-    
+func asin x float64 : float64 in
     if x absf64 1.0 > then
         "error: the domain of asin is [-1, 1]" eputs
         1 exit
@@ -270,9 +239,7 @@ func asin float64 : float64 in
     atan 
 end
 
-func acos float64 : float64 in
-    let x
-
+func acos x float64 : float64 in
     if x absf64 1.0 > then
         "error: the domain of acos is [-1, 1]" eputs
         1 exit
@@ -281,19 +248,15 @@ func acos float64 : float64 in
     PI_2 x asin -
 end
 
-func asec float64 : float64 in
-    let x
+func asec x float64 : float64 in
     1.0 x / acos
 end
 
-func acsc float64 : float64 in
-    let x
+func acsc x float64 : float64 in
     1.0 x / asin
 end
 
-func acot float64 : float64 in
-    let x
-
+func acot x float64 : float64 in
     PI 2.0 /
 
     if x 0.0 > then
@@ -305,9 +268,7 @@ func acot float64 : float64 in
     end
 end
 
-func __exp_taylor__ float64 int64 : float64 in
-    let x terms
-
+func __exp_taylor__ x float64 terms int64 : float64 in
     1.0 x +
     2 while dup terms <= do
         let ind
@@ -331,9 +292,7 @@ func exp float64 : float64 in
     if is_negative then 1.0 swap / end 
 end
 
-func __artanh_taylor__ float64 int64 : float64 in 
-    let x terms
-
+func __artanh_taylor__ x float64 terms int64 : float64 in
     0.0 
     0 while dup terms < do
         let ind
@@ -348,9 +307,7 @@ func __artanh_taylor__ float64 int64 : float64 in
     end drop
 end
 
-func ln float64 : float64 in
-    let x
-
+func ln x float64 : float64 in
     if x 0.0 <= then
         "error: ln requires a positive number" eputs
         1 exit
@@ -390,9 +347,7 @@ func log10 float64 : float64 in
     10.0 log
 end
 
-func powff float64 float64 : float64 in
-    let base exponent
-
+func powff base float64 exponent float64 : float64 in
     if base 0.0 <= then
         if exponent iswhole then
             base exponent int64 powfui return
@@ -407,9 +362,7 @@ func powff float64 float64 : float64 in
     exponent base ln * exp
 end
 
-func sqrt float64 : float64 in
-    let s
-
+func sqrt s float64 : float64 in
     if s 0.0 = s MATH_MAX_FLOAT64 > || s s != || then s return end
 
     if s 0.0 < then
@@ -464,9 +417,7 @@ func sqrt float64 : float64 in
     bits ??
 end
 
-func cbrt float64 : float64 in
-    let s
-
+func cbrt s float64 : float64 in
     if s 0.0 = s MATH_MAX_FLOAT64 > || s s != || then s return end
     if s 0.0 < then s negf64 cbrt negf64 return end
 
@@ -500,18 +451,15 @@ func cbrt float64 : float64 in
     root bits ?? *
 end
 
-func cosh float64 : float64 in 
-    let x
+func cosh x float64 : float64 in
     x exp x negf64 exp + 2.0 /
 end
 
-func sinh float64 : float64 in 
-    let x
+func sinh x float64 : float64 in
     x exp x negf64 exp - 2.0 /
 end
 
-func tanh float64 : float64 in 
-    let x
+func tanh x float64 : float64 in
     x sinh x cosh /
 end
 
