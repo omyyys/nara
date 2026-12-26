@@ -233,6 +233,23 @@ end
 greet
 ```
 
+Inputs can be named by writing a name before the type, as in a struct field. The values are then taken off the stack and bound to those names when the function starts, just as if its body began with `let`.
+
+```sbpl
+func rectangle_area width int64 height int64 : int64 in
+    width height *
+end
+
+func scale int64 factor int64 : int64 in
+    factor *
+end
+
+3 4 rectangle_area print   ; 12
+5 6 scale print            ; 30
+```
+
+Named inputs must come last. Any unnamed ones before them stay on the stack, like the first input of `scale`. Each name must be unique within the signature and cannot be a keyword or a type. Outputs and `functype` signatures cannot be named.
+
 A function is invoked by writing its name. The type checker tracks stack types through operations, validates function inputs and outputs, and requires compatible stack effects across control-flow branches and loops.
 
 At `then` or `do`, SBPL pops the top value to decide whether to enter the block. Zero is false and nonzero is true.
@@ -266,14 +283,12 @@ struct Point in
     y int64
 end
 
-func Point.set int64 int64 ptr@Point : in
-    let x y p
+func Point.set x int64 y int64 p ptr@Point : in
     p Point.x x !!
     p Point.y y !!
 end
 
-func Point.sum ptr@Point : int64 in
-    let p
+func Point.sum p ptr@Point : int64 in
     p Point.x ?? p Point.y ?? +
 end
 
@@ -295,8 +310,7 @@ func square int64 : int64 in
     dup *
 end
 
-func twice int64 ptr@Unary : int64 in
-    let x f
+func twice x int64 f ptr@Unary : int64 in
     x f () f ()
 end
 
@@ -342,8 +356,7 @@ Functions, structs, and function types can take type parameters, written after t
 ```sbpl
 include "stdio.sbpl"
 
-func max@T T T : T in
-    let a b
+func max@T a T b T : T in
     if a b > then a else b end
 end
 
@@ -352,8 +365,7 @@ struct Pair@A@B in
     right B
 end
 
-func swap_pair@A@B ptr@Pair@A@B ptr@Pair@B@A : in
-    let from to
+func swap_pair@A@B from ptr@Pair@A@B to ptr@Pair@B@A : in
     to Pair.left from Pair.right ?? !!
     to Pair.right from Pair.left ?? !!
 end
