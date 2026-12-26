@@ -234,6 +234,32 @@ func comparison_suffix ptr@Lexer : int64 in
     if next '=' = then 2 else 1 end
 end
 
+func definition_end ptr@Lexer : in
+    let lexer
+    '\0' let quote
+    false let escaped
+
+    while lexer current '\n' != lexer current 0 != && do
+        lexer current let c
+
+        if escaped then
+            false let escaped
+
+        elif quote then
+            if c '\\' = then true let escaped
+            elif c quote = then '\0' let quote end
+
+        elif c ';' = then
+            return
+
+        elif c '"' = c '\'' = || then
+            c let quote
+        end
+
+        lexer advance
+    end
+end
+
 func process_define ptr@Lexer : in
     let lexer
     lexer skip_inline
@@ -254,7 +280,7 @@ func process_define ptr@Lexer : in
 
     lexer skip_inline
     lexer Lexer.cursor ?? let text
-    lexer line_end
+    lexer definition_end
     lexer Lexer.cursor ?? text - let size
     entry Definition.text text size copy_text !!
     entry Definition.size size !!
@@ -263,6 +289,7 @@ func process_define ptr@Lexer : in
     entry Definition.previous head ?? !!
     head entry !!
 
+    lexer line_end
     if lexer current '\n' = then lexer advance end
 end
 

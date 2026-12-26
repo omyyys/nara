@@ -25,3 +25,13 @@ define VALUE< 42
 VALUE< print
 3 VALUE= print
 2 VALUE<< print
+
+define COMMENTED 3 ; three
+COMMENTED 2 + print
+define SEMICOLONS "a;\";" ';' ; the literals keep theirs
+SEMICOLONS int64 print
+3 + ?? int64 print
+define QUOTES '"' '\'' ; "
+QUOTES int64 print int64 print
+define BLANK ; nothing
+BLANK COMMENTED print
