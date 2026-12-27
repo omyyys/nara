@@ -12,6 +12,11 @@ func Array.len@T ptr@Array@T : int64 in
     Array.storage Buffer.len sizeof@T /
 end
 
+; The pointer is NULL when the array is empty, and valid until the array grows
+func Array.items@T a ptr@Array@T : ptr@T int64 in
+    a Array.storage Buffer.data ?? ptr@T a Array.len
+end
+
 ; The returned address is valid until the array grows or the element is removed
 func Array.&@T a ptr@Array@T index int64 : ptr@T in
     index 0 >= index a Array.len < && "array: index out of bounds" assert_msg

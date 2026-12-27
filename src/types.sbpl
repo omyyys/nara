@@ -73,6 +73,14 @@ func drop_types stack int64 n int64 : int64 in
     stack
 end
 
+func for_operands? stack int64 : bool in
+    stack pop_type top_type let first
+    stack top_type let last
+
+    if last TYPE_INT64 = then first TYPE_INT64 = first pointer_type? ||
+    else first last = first pointer_type? && end
+end
+
 func type_error ins ptr@Instruction message string : in
     ins Instruction.pos "type error" diagnostic message eputs add_error
 end
@@ -116,6 +124,7 @@ struct Binding in
     local int64
     conditional bool
     origin int64
+    loop_item bool
 end
 
 func latest_slot bindings ptr@Binding head int64 : int64 in

@@ -4,10 +4,8 @@ define WIDTH 50
 define STEPS 25
 
 func print_row row ptr@int64 : in
-    0 let i
-    while i WIDTH < do
-        if row i int64?? then '#' putchar else ' ' putchar end
-        i 1 + let i
+    for row WIDTH cell do
+        if cell then '#' putchar else ' ' putchar end
     end
 
     '\n' putchar
@@ -26,12 +24,10 @@ next 0 sizeof(int64) WIDTH * memset
 
 current WIDTH 2 / 1 int64$$
 
-0 let step
-while step STEPS < do
+for 0 STEPS step do
     current print_row
 
-    0 let i
-    while i WIDTH < do
+    for 0 WIDTH i do
         i 1 - let left_i
         if i 0 = then
             WIDTH 1 - let left_i
@@ -48,16 +44,10 @@ while step STEPS < do
 
         rule110_next_cell let next_cell
         next i next_cell int64$$
-
-        i 1 + let i
     end
 
-    0 let i
-    while i WIDTH < do
+    for 0 WIDTH i do
         current i next i int64?? int64$$
         next i 0 int64$$
-        i 1 + let i
     end
-
-    step 1 + let step
 end

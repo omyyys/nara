@@ -106,6 +106,7 @@ define OP_DO 'B'
 define OP_LOOP 'J'
 define OP_BREAK '1'
 define OP_CONTINUE '2'
+define OP_FOR '8'
 define STORE_ARRAY 'S'
 
 struct Instruction in
@@ -251,6 +252,7 @@ func parse_word tok ptr@Token : char in
     if tok "else" word_is? then OP_ELSE return end
     if tok "end" word_is? then OP_END return end
     if tok "while" word_is? then OP_WHILE return end
+    if tok "for" word_is? then OP_FOR return end
     if tok "do" word_is? then OP_DO return end
     if tok "break" word_is? then OP_BREAK return end
     if tok "continue" word_is? then OP_CONTINUE return end
@@ -747,8 +749,12 @@ func close_if code ptr@Instruction top int64 finish int64 : int64 in
     code top + Instruction.value ??
 end
 
+func starts_loop? op char : bool in
+    op OP_WHILE = op OP_FOR = ||
+end
+
 func starts_condition? op char : bool in
-    op OP_IF = op OP_ELIF = || op OP_WHILE = ||
+    op OP_IF = op OP_ELIF = || op starts_loop? ||
 end
 
 func loop_jump? char : bool in
@@ -765,6 +771,7 @@ func keyword_token op char : string in
     elif op OP_ELIF = then "TokElif"
     elif op OP_ELSE = then "TokElse"
     elif op OP_WHILE = then "TokWhile"
+    elif op OP_FOR = then "TokFor"
     elif op OP_DO = then "TokDo"
     elif op OP_BREAK = then "TokBreak"
     elif op OP_CONTINUE = then "TokContinue"
@@ -825,7 +832,7 @@ func link_branch code ptr@Instruction i int64 top int64 newline bool : int64 in
 
         if open_op starts_condition? then
             if newline then
-                if open_op OP_WHILE = then opening "expected do on the same line" parse_error end
+                if open_op starts_loop? then opening "expected do on the same line" parse_error end
 
                 opening "expected then on the same line" parse_error
             end
@@ -835,7 +842,7 @@ func link_branch code ptr@Instruction i int64 top int64 newline bool : int64 in
             end
 
             if op starts_condition? op OP_ELSE = || op OP_END = || then
-                if open_op OP_WHILE = then ins "expected do" parse_error end
+                if open_op starts_loop? then ins "expected do" parse_error end
 
                 ins "expected then" parse_error
             end
@@ -846,7 +853,7 @@ func link_branch code ptr@Instruction i int64 top int64 newline bool : int64 in
         if open_op OP_IF != open_op OP_ELIF != && then ins "unexpected then" parse_error end
 
     elif op OP_DO = then
-        if open_op OP_WHILE != then ins "unexpected do" parse_error end
+        if open_op starts_loop? ! then ins "unexpected do" parse_error end
 
     elif op OP_ELIF = then
         if open_op OP_THEN != then ins "unexpected elif" parse_error end
@@ -874,7 +881,7 @@ func link_branch code ptr@Instruction i int64 top int64 newline bool : int64 in
         code top + ins expand_array
         code top + Instruction.value ?? return
 
-    elif op OP_IF != op OP_WHILE != && op '[' != && then
+    elif op OP_IF != op starts_loop? ! && op '[' != && then
         top return
     end
 
@@ -956,6 +963,75 @@ func parse_storage lexer ptr@Lexer ins ptr@Instruction : int64 in
     n
 end
 
+; The name and do in for a b x do become these instructions, which take a and b from the stack.
+; The first two are only kept for a pointer and a count.
+;   over + let cursor limit
+;   while cursor limit < do cursor ?? let x cursor 1 + let cursor
+define FOR_CURSOR 3
+define FOR_LIMIT 4
+define FOR_ITEM 5
+define FOR_WHILE 6
+define FOR_DO 10
+define FOR_READ 12
+define FOR_SIZE 20
+
+func set_operation ins ptr@Instruction op char value int64 : in
+    ins Instruction.op op !!
+    ins Instruction.value value !!
+end
+
+; The space keeps a hidden name apart from every name in the program
+func set_hidden_name ins ptr@Instruction text string : in
+    ins IDENT 0 set_operation
+    ins Instruction.word text !!
+    ins Instruction.length text strlen !!
+end
+
+func expand_for opening ptr@Instruction ins ptr@Instruction outer int64 index int64 : in
+    var name Instruction
+    name ins sizeof@Instruction memcpy
+
+    if ins opening = name Instruction.op ?? IDENT != || then ins 1 + "expected identifier" parse_error end
+    if name Instruction.value ?? then name "this name cannot contain '@'" parse_error end
+
+    ; The name and do are already counted
+    if token_count ?? FOR_SIZE 2 - + LIMIT > then opening "too many tokens" parse_error end
+    token_count dup ?? FOR_SIZE 2 - + !!
+
+    0 let i
+    while i FOR_SIZE < do
+        ins i + opening sizeof@Instruction memcpy
+        i 1 + let i
+    end
+
+    opening Instruction.op OP_NOP !!
+
+    ins 1 + '+' 0 set_operation
+    ins 2 + OP_LET 2 set_operation
+    ins FOR_CURSOR + "for cursor" set_hidden_name
+    ins FOR_LIMIT + "for limit" set_hidden_name
+
+    ins FOR_ITEM + name sizeof@Instruction memcpy
+    ins FOR_ITEM + Instruction.op OP_NOP !!
+
+    ins FOR_WHILE + OP_WHILE outer set_operation
+    ins 7 + "for cursor" set_hidden_name
+    ins 8 + "for limit" set_hidden_name
+    ins 9 + '<' 0 set_operation
+    ins FOR_DO + OP_DO index FOR_WHILE + set_operation
+
+    ins 11 + "for cursor" set_hidden_name
+    ins FOR_READ + OP_READ 0 set_operation
+    ins 13 + OP_LET 1 set_operation
+    ins 14 + name sizeof@Instruction memcpy
+
+    ins 15 + "for cursor" set_hidden_name
+    ins 16 + PUSH_INT 1 set_operation
+    ins 17 + '+' 0 set_operation
+    ins 18 + OP_LET 1 set_operation
+    ins 19 + "for cursor" set_hidden_name
+end
+
 func parse lexer ptr@Lexer code ptr@Instruction : int64 in
     var tok Token
     0 let count
@@ -1000,7 +1076,7 @@ func parse lexer ptr@Lexer code ptr@Instruction : int64 in
 
         op OP_STRUCT = op OP_FUNCTYPE = || op OP_TYPEALIAS = || let type_declaration
         if type_declaration op OP_FUNC = || active top 0 >= || && then ins unexpected_keyword end
-        if arrays op statement? op OP_WHILE = || && then ins unexpected_keyword end
+        if arrays op statement? op starts_loop? || && then ins unexpected_keyword end
 
         if op OP_STRUCT = then
             lexer parse_struct
@@ -1036,6 +1112,15 @@ func parse lexer ptr@Lexer code ptr@Instruction : int64 in
             elif op ']' = then
                 arrays 1 - let arrays
                 count ARRAY_EXTRA + let count
+
+            elif op OP_DO = then
+                code ins Instruction.value ?? + let opening
+                if opening Instruction.op ?? OP_FOR = then
+                    count 1 - let start
+                    opening code start + opening Instruction.value ?? start expand_for
+                    start FOR_DO + let top
+                    start FOR_SIZE 1 - + let count
+                end
             end
         end
 
@@ -1051,7 +1136,7 @@ func parse lexer ptr@Lexer code ptr@Instruction : int64 in
         code top + let opening
         opening Instruction.op ?? let op
 
-        if op OP_WHILE = then opening "expected do" parse_error end
+        if op starts_loop? then opening "expected do" parse_error end
 
         if op '[' = then opening "expected ]" parse_error end
 

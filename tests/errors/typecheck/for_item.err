@@ -1,0 +1,9 @@
+3:1: type error: cannot load whole struct Point
+for_item.sbpl:4:1: type error: cannot dereference ptr@any (cast to a concrete ptr@T first)
+for_item.sbpl:5:22: type error: conflicting types for binding x: float64
+for_item.sbpl:5:9: note: other binding has type int64
+for_item.sbpl:9:26: type error: pointer to local storage escapes function: array literal
+for_item.sbpl:8:5: note: local storage declared here
+for_item.sbpl:13:1: type error: pointer to local storage escapes function: array literal
+for_item.sbpl:15:5: note: local storage declared here
+5 errors

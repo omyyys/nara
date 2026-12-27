@@ -162,7 +162,7 @@ func underflow ins ptr@Instruction op char needed int64 depth int64 : in
         "let binding requires " eprints needed eprint_int
         " values but stack only has " eprints depth eprint_int " elements" eputs
 
-    elif op stack_inputs then
+    elif op stack_inputs op OP_FOR = || then
         ins write_name
         " requires at least " eprints needed eprint_int
 
@@ -354,10 +354,23 @@ func check_join opening ptr@Instruction op char stack int64 before int64 : in
         elif op OP_DO = then "while condition changes stack after consuming flag"
         elif op OP_BREAK = then "break must preserve the loop stack"
         elif op OP_CONTINUE = then "continue must preserve the loop stack"
-        else "while loop body changes stack" end eputs
+        else opening write_name " loop body changes stack" end eputs
         "  before: " eprints before print_types
         "  after:  " eprints stack print_types
     end
+    add_error
+end
+
+func check_for ins ptr@Instruction stack int64 : in
+    if stack for_operands? then return end
+
+    declare actual int64 2
+    actual stack pop_type top_type !!
+    actual 1 + stack top_type !!
+
+    ins Instruction.pos "type error" diagnostic
+    "for requires two int64 values, a pointer and an int64 count, or two pointers of the same type but got " eprints
+    actual 2 print_signature "" eputs
     add_error
 end
 
@@ -438,7 +451,8 @@ func validate_instruction check ptr@TypeCheck : in
 
     else
         if stack type_depth detail < then ins op detail stack type_depth underflow return end
-        if op OP_LET != op stack_inputs 0 = && then ins stack detail require_inputs end
+        if op OP_FOR = then ins stack check_for
+        elif op OP_LET != op stack_inputs 0 = && then ins stack detail require_inputs end
     end
 end
 

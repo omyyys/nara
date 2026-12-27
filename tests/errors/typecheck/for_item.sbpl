@@ -1,0 +1,18 @@
+struct Point in x int64 end
+var p Point
+for p 1 x do end
+for p ptr@any 1 x do end
+for 0 3 x do 2.0 let x end
+
+func escape : ptr@int64 in
+    [ 1 2 ] let xs n
+    for xs xs n + x do x return end
+    0 ptr@int64
+end
+
+func last : ptr@int64 in
+    0 ptr@int64 let p
+    [ 1 2 ] let xs n
+    for xs xs n + x do x let p end
+    p
+end

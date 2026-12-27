@@ -23,58 +23,41 @@ func make_alive ptr@int64 int64 int64 : in idx 1 int64$$ end
 func count_neighbours game ptr@int64 x int64 y int64 : int64 in
     0 let n
 
-    -1 let dy
-    while dy 1 <= do
+    for -1 2 dy do
         y dy + HEIGHT + HEIGHT % let yy
 
-        -1 let dx
-        while dx 1 <= do
-            if dx 0 = dy 0 = && then
-                dx 1 + let dx ; continue
-            else
-                x dx + WIDTH + WIDTH % let xx
-                game xx yy idx int64?? 0 != n + let n
-                dx 1 + let dx
-            end
-        end
+        for -1 2 dx do
+            if dx 0 = dy 0 = && then continue end
 
-        dy 1 + let dy
+            x dx + WIDTH + WIDTH % let xx
+            game xx yy idx int64?? 0 != n + let n
+        end
     end
 
     n
 end
 
 func step cur ptr@int64 next ptr@int64 : in
-    0 let y
-    while y HEIGHT < do
-        0 let x
-        while x WIDTH < do
+    for 0 HEIGHT y do
+        for 0 WIDTH x do
             cur x y idx int64?? 0 != let is_alive
             cur x y count_neighbours let n
             next x y idx
             n 2 = n 3 = || is_alive && is_alive ! n 3 = && ||
             int64$$
-
-            x 1 + let x
         end
-
-        y 1 + let y
     end
 end
 
 func draw game ptr@int64 : in
     RESET_CURSOR
 
-    0 let y
-    while y HEIGHT < do
-        0 let x
-        while x WIDTH < do
+    for 0 HEIGHT y do
+        for 0 WIDTH x do
             if game x y idx int64?? then '*' putchar else ' ' putchar end
-            x 1 + let x
         end
 
         '\n' putchar
-        y 1 + let y
     end
 end
 
@@ -105,18 +88,14 @@ func apply_glider_gun game ptr@int64 : in
 end
 
 func apply_random game ptr@int64 alive_odds int64 : in
-    0 let i
-    while i WIDTH HEIGHT * < do
-        game i rand alive_odds % 0 = int64$$
-        i 1 + let i
+    for game game WIDTH HEIGHT * + cell do
+        cell rand alive_odds % 0 = !!
     end
 end
 
 func all_dead? game ptr@int64 : bool in
-    0 let i
-    while i WIDTH HEIGHT * < do
-        if game i int64?? 0 != then false return end
-        i 1 + let i
+    for game WIDTH HEIGHT * cell do
+        if cell 0 != then false return end
     end
 
     true

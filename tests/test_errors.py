@@ -53,6 +53,7 @@ def test_missing_input(compiler, tmp_path):
     "float_arithmetic", "function_arguments", "return_types", "let_underflow",
     "struct_owner", "bad_branch", "bad_loop", "syscall_number",
     "break_stack", "continue_stack", "functype_mismatch", "functype_arguments",
+    "for_range", "for_body",
     *BINDING_CASES,
 ])
 def test_unsafe_skips_validation(name, compiler, tmp_path):

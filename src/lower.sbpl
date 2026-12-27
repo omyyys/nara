@@ -402,6 +402,46 @@ func bind_name bindings ptr@Binding head int64 name ptr@Instruction index int64 
     index
 end
 
+; Keeps the name apart from an earlier one until its scope ends
+func bind_fresh bindings ptr@Binding head int64 name ptr@Instruction index int64 kind int64 fn ptr@Function : int64 in
+    bindings 0 name index kind fn bind_name drop
+    bindings index + let entry
+    entry Binding.previous head !!
+    entry Binding.previous_slot bindings head latest_slot !!
+    index
+end
+
+; Declaring the item before the loop makes each let in the loop an ordinary rebinding
+func lower_for bindings ptr@Binding head int64 ins ptr@Instruction index int64 stack int64 fn ptr@Function : int64 int64 in
+    stack top_type TYPE_INT64 = stack pop_type top_type pointer_type? && let elements
+
+    if elements then
+        ins Instruction.op OP_OVER !!
+        ins stack bindings head lower_instruction let stack
+        ins 1 + stack bindings head lower_instruction let stack
+        if abandoned ?? then head stack return end
+    else
+        ins Instruction.op OP_NOP !!
+        ins 1 + Instruction.op OP_NOP !!
+        ins FOR_READ + Instruction.op OP_NOP !!
+    end
+
+    stack top_type let limit
+    stack pop_type let stack
+    stack top_type stack origin let cursor source
+    stack pop_type let stack
+
+    bindings head ins FOR_CURSOR + index FOR_CURSOR + cursor fn bind_fresh let head
+    bindings head + Binding.origin source !!
+    bindings head ins FOR_LIMIT + index FOR_LIMIT + limit fn bind_fresh let head
+
+    bindings head ins FOR_ITEM + index FOR_ITEM + if elements then cursor pointee else cursor end fn bind_fresh let head
+    bindings head + let item
+    item Binding.loop_item true !!
+    if elements ! then item Binding.origin source !! end
+    head stack
+end
+
 define MAX_OBJECT_SIZE 1073741824
 
 func count_error ins ptr@Instruction message string : in
@@ -594,15 +634,24 @@ func join_bindings branch ptr@Branch bindings ptr@Binding left int64 right int64
 end
 
 func finish_bindings branch ptr@Branch bindings ptr@Binding head int64 : int64 in
+    0 let item
+    if bindings head + Binding.loop_item ?? then
+        head let item
+        bindings head FOR_ITEM FOR_CURSOR - - + Binding.previous ?? let head
+    end
+
     while join_count ?? branch Branch.first_join ?? > do
         join_count dup ?? 1 - !!
         join_indices join_count ?? + ?? let i
         bindings i + let entry
-        bindings head entry Binding.name ?? lookup let previous
-        entry bindings previous + merge_binding
-        entry Binding.previous head !!
-        entry Binding.previous_slot bindings head latest_slot !!
-        i let head
+
+        if entry Binding.slot ?? item != then
+            bindings head entry Binding.name ?? lookup let previous
+            entry bindings previous + merge_binding
+            entry Binding.previous head !!
+            entry Binding.previous_slot bindings head latest_slot !!
+            i let head
+        end
     end
     head
 end
@@ -722,6 +771,20 @@ func lower_body count int64 code ptr@Instruction branches ptr@Branch bindings pt
             ins OP_RETURN stack fn_index record_types
             TERMINATED let stack
 
+        elif op OP_FOR = then
+            ins op stack 2 record_types
+
+            if abandoned ?? ! then
+                if next_check ?? NULL != stack for_operands? ! && then
+                    ; Without usable operands the body cannot be checked
+                    stack 2 drop_types let stack
+                    code i FOR_DO + + Instruction.value ?? let i
+                else
+                    bindings head ins i stack fn lower_for let head stack
+                    i FOR_ITEM + let i
+                end
+            end
+
         elif op loop_jump? then
             branches branch ins enclosing_loop let loop
             if abandoned ?? ! then
@@ -815,7 +878,7 @@ func lower_body count int64 code ptr@Instruction branches ptr@Branch bindings pt
             if fn_index 0 = branch branches = && then ins Instruction.op OP_GLOBAL !! end
             i ins Instruction.value ?? + let i
 
-        elif op OP_ELSE != then
+        elif op OP_ELSE != op OP_NOP != && then
             ins stack bindings head lower_instruction let stack
         end
 

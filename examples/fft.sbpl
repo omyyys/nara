@@ -20,12 +20,9 @@ end
 func reverse_bits x int64 bits int64 : int64 in
     0 let r
 
-    0 let i
-    while i bits < do
+    for 0 bits i do
         r 1 << x 1 & | let r
         x 1 >> let x
-
-        i 1 + let i
     end
 
     r
@@ -36,8 +33,7 @@ func bit_reversal_permute a ptr@Complex size int64 : in
 
     var tmp Complex
 
-    0 let i
-    while i size < do
+    for 0 size i do
         i bits reverse_bits let j
 
         if j i > then
@@ -45,8 +41,6 @@ func bit_reversal_permute a ptr@Complex size int64 : in
             a i a j Complex.?? Complex.$$
             a j tmp Complex.$$
         end
-
-        i 1 + let i
     end
 end
 
@@ -65,8 +59,7 @@ func fft_inplace_sign a ptr@Complex size int64 sign int64 : bool in
 
         0 let i
         while i size < do
-            0 let j
-            while j len 2 / < do
+            for 0 len 2 / j do
                 angle_step j float64 * let angle
                 0.0 angle w Complex.set
                 w w Complex.exp
@@ -76,8 +69,6 @@ func fft_inplace_sign a ptr@Complex size int64 sign int64 : bool in
 
                 u v a i j + Complex.?? c+
                 u v a i j + len 2 / + Complex.?? c-
-
-                j 1 + let j
             end
 
             i len + let i
@@ -97,22 +88,17 @@ func inverse_fft a ptr@Complex size int64 : bool in
     if a size 1 fft_inplace_sign ! then false return end
     1.0 size float64 / let size_recip
 
-    0 let i
-    while i size < do
-        a i Complex.?? dup size_recip swap c*s
-        i 1 + let i
+    for a a size + z do
+        z size_recip z c*s
     end
 
     true
 end
 
 func print_complex_list x ptr@Complex size int64 : in
-    0 let i
-    while i size < do
+    for 0 size i do
         i printi64 ": " prints
         x i Complex.?? Complex.put
-
-        i 1 + let i
     end
 end
 
@@ -123,10 +109,8 @@ declare x Complex N
 10 srand ; deterministic but still random input
 
 ; populate with random entries [0, 1]
-0 let i
-while i N < do
-    random random x i + Complex.set
-    i 1 + let i
+for x x N + z do
+    random random z Complex.set
 end
 
 "x : " puts

@@ -273,6 +273,43 @@ end
 
 Inside a loop, `break` leaves the innermost loop and `continue` starts its next iteration. Both must leave the stack as it was when the loop began.
 
+`for` takes two values and binds the name before `do` to each item in turn. The types of the values decide what it loops over.
+
+| Values in `for a b x do` | `x` in each iteration |
+| --- | --- |
+| Two `int64` bounds | Each `int64` from the first up to, but not including, the second. |
+| A `ptr@T` and an `int64` count | The value of each element, a `T`. |
+| Two `ptr@T` addresses | The address of each element, a `ptr@T`, from the first up to, but not including, the second. |
+
+```sbpl
+for 0 3 i do i print end                ; 0, 1 and 2
+
+[ 10 20 30 ] let xs n
+for xs n x do x print end               ; 10, 20 and 30
+
+for xs xs n + p do p p ?? 1 + !! end
+0 for xs n x do x + end print           ; 63
+```
+
+An array literal already pushes a pointer and a count, so `for [ 10 20 30 ] x do` works too. Structs cannot be loaded onto the stack, so loop over their addresses instead.
+
+```sbpl
+struct Point in
+    x int64
+    y int64
+end
+
+declare points Point 3
+for points points 3 + p do
+    p Point.x 5 !!
+end
+points 2 + Point.x ?? print   ; 5
+```
+
+Each value can be any expression, written on the same line as `for` and `do`. They are evaluated once, before the first iteration. If the range is empty or the count is not positive, the body does not run. The body must leave the types on the stack unchanged, but it can update values that were there before the loop, like the running total above.
+
+The name is only visible inside the loop, where it hides any earlier binding with the same name. Rebinding it with `let` does not affect the next iteration, and `continue` always moves on to the next item. Use `while` to count down or by other steps.
+
 ### Struct functions
 
 A function can belong to a struct. Put the struct's name and a dot before the function's name.
@@ -447,7 +484,7 @@ The standard library is written in SBPL. `include` looks first in the directory 
 | [`assert.sbpl`](std/assert.sbpl) | Runtime checks with `assert` and `assert_msg`. |
 | [`malloc.sbpl`](std/malloc.sbpl) | `malloc`, `calloc`, `realloc`, `free`, and heap inspection with `malloc_validate` and `malloc_stats`. |
 | [`buffer.sbpl`](std/buffer.sbpl) | Growable byte buffers with a trailing null byte. |
-| [`array.sbpl`](std/array.sbpl) | Growable typed arrays (`Array@T`) with bounds-checked access, `Array.map`, `Array.filter`, and `Array.fold`. |
+| [`array.sbpl`](std/array.sbpl) | Growable typed arrays (`Array@T`) with bounds-checked access, `Array.items` for looping with `for`, `Array.map`, `Array.filter`, and `Array.fold`. |
 | [`math.sbpl`](std/math.sbpl) | Mathematical constants and functions, including trigonometry, powers, and logarithms. |
 | [`random.sbpl`](std/random.sbpl) | Seeded pseudorandom integers and floating-point values. |
 | [`extras/bigint.sbpl`](std/extras/bigint.sbpl) | Signed arbitrary-precision integers, decimal input and output, arithmetic, and comparisons. |

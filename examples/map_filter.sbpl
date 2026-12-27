@@ -8,12 +8,8 @@ func add int64 int64 : int64 in + end
 func print_ints xs ptr@Array@int64 : in
     "[ " prints
 
-    0 let i
-
-    while i xs Array.len < do
-        xs i Array.& ?? printi64 " " prints
-
-        i 1 + let i
+    for xs Array.items x do
+        x printi64 " " prints
     end
 
     "]" puts
