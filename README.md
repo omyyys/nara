@@ -1,6 +1,6 @@
 # sbpl
 
-sbpl is a self-hosted compiler and interpreter for SBPL, a small, statically typed, stack-based programming language. Both are written in SBPL. The compiler generates NASM assembly for Linux x86-64 and uses NASM and GNU `ld` to produce a native executable without a C runtime. It can also target WebAssembly.
+sbpl is a self-hosted compiler and interpreter for SBPL, a statically typed, [concatenative](https://concatenative.org/wiki/view/Concatenative%20language), stack-based programming language. Both are written in SBPL. The compiler generates NASM assembly for Linux x86-64 and uses NASM and GNU `ld` to produce a native executable without a C runtime. It can also target WebAssembly.
 
 > **Try SBPL in your browser:** [SBPL playground](https://omyyys.github.io/sbpl-playground/), [source](https://github.com/omyyys/sbpl-playground)
 
