@@ -27,7 +27,7 @@ end
 
 1e5 sin 0.03574879797201651 near? "sine of a large number" assert_msg
 -1e18 sin 0.9929693207404051 near? "sine of a large negative number" assert_msg
-6381956970095103.0 2.0 797 powfui * cos -4.687165924254627e-19 near? "cosine closest to zero" assert_msg
+6381956970095103.0 2.0 797 pow * cos -4.687165924254627e-19 near? "cosine closest to zero" assert_msg
 inf sin dup != "sine of infinity" assert_msg
 
 5.5 1.5 moduf64 1.0 = "remainder of fractions" assert_msg
@@ -37,11 +37,39 @@ inf sin dup != "sine of infinity" assert_msg
 5.3 0.0 moduf64 dup != "remainder by zero" assert_msg
 
 -2.5 floor -3 = -2.5 ceil -2 = && "rounding a negative number" assert_msg
-2.0 -2 powfui 0.25 = "negative exponent" assert_msg
--3 39 powiui -4052555153018976267 = "power near the int64 limit" assert_msg
--2.0 -1.0 powff -0.5 = "negative base and exponent" assert_msg
-0.0 0.5 powff 0.0 = 0.0 -0.5 powff inf = && "powers of zero" assert_msg
+2.0 -2 pow 0.25 = 2 -1 pow 0 = && -1 -3 pow -1 = && "negative exponent" assert_msg
+-3 39 pow -4052555153018976267 = 3 uint8 5 pow 243 uint8 = && "integer powers" assert_msg
+-2.0 -1.0 powf -0.5 = "negative base and exponent" assert_msg
+0.0 0.5 powf 0.0 = 0.0 -0.5 powf inf = && "powers of zero" assert_msg
+2.0 10.0 powf 1024.0 = 3.0 33.0 powf 5559060566555523.0 = && "exact powers" assert_msg
+2.0 -1074.0 powf 5e-324 = "smallest power of two" assert_msg
+1.0000001 1e7 powf 2.7182816941320818 near? "power of a number close to one" assert_msg
+-2.0 1e300 powf inf = -1.0 9007199254740991.0 powf -1.0 = && "sign of large powers" assert_msg
+inf -2.0 powf 0.0 = 0.5 inf powf 0.0 = && inf 0.0 powf 1.0 = && "powers with infinity" assert_msg
+
+0.49999999999999994 roundtoi64 0 = -2.5 roundtoi64 -3 = && "rounding halves" assert_msg
+4503599627370497.0 roundtoi64 4503599627370497 = "rounding a large whole number" assert_msg
+1e300 iswhole 2.5 iswhole ! && inf iswhole ! && "whole numbers" assert_msg
 1e18 exp inf = -1e18 exp 0.0 = && "exp of large numbers" assert_msg
+-692.546375380658 exp 1.7018869575925352e-301 near? "exp of a negative number" assert_msg
+709.7 exp 1.6549840276802644e+308 near? "exp near the float64 limit" assert_msg
+-740.0 exp 4.2e-322 = "exp with a subnormal result" assert_msg
+
+0.3 atan 0.2914567944778671 near? "atan of 0.3" assert_msg
+0.5 atan 0.4636476090008061 near? "atan of 0.5" assert_msg
+-1.0 atan -0.7853981633974483 near? "atan of -1.0" assert_msg
+2.0 atan 1.1071487177940904 near? "atan of 2.0" assert_msg
+10000000000.0 atan 1.5707963266948965 near? "atan of 10000000000.0" assert_msg
+inf negf64 atan PI_2 negf64 = "atan of negative infinity" assert_msg
+
+0.999999999999 asin 1.5707949125969767 near? "asin near one" assert_msg
+0.999999999999 acos 1.4141979198683931e-06 near? "acos near one" assert_msg
+-0.999999999999 acos 3.1415912393918735 near? "acos near minus one" assert_msg
+1.0 asin PI_2 = 1.0 acos 0.0 = && -1.0 acos PI = && "asin and acos at the ends of the domain" assert_msg
+
+1e-20 sinh 1e-20 = -1e-20 tanh -1e-20 = && "sinh and tanh of tiny numbers" assert_msg
+1e-5 sinh 1.0000000000166668e-05 near? "sinh of a small number" assert_msg
+-0.01 tanh -0.00999966667999946 near? "tanh of a small number" assert_msg
 710.0 tanh 1.0 = -710.0 tanh -1.0 = && "tanh of large numbers" assert_msg
 
 20 factorial 2432902008176640000 = "largest factorial" assert_msg

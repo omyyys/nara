@@ -94,7 +94,7 @@ def test_system_status(compiler, tmp_path, backend):
     ("math", "-1.0 ln drop", b"ln requires a positive number"),
     ("math", "1e300 floor drop", b"assertion failed: floor: result does not fit in int64"),
     ("math", "0.0 0.0 / ceil drop", b"assertion failed: ceil: result does not fit in int64"),
-    ("math", "2 -1 powiui drop", b"assertion failed: powiui: exponent must not be negative"),
+    ("math", "1e300 roundtoi64 drop", b"assertion failed: roundtoi64: result does not fit in int64"),
     ("math", "21 factorial drop", b"assertion failed: factorial: argument must be between 0 and 20"),
     ("math", "34 68 ncr drop", b"assertion failed: ncr: result does not fit in int64"),
     ("string", '"bad" stoi drop', b"stoi: invalid or out-of-range int64"),

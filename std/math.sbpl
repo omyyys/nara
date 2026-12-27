@@ -35,13 +35,28 @@ define __MATHSBPL_NAN__ 0.0 0.0 /
 define __MATHSBPL_INT64_LIMIT__ 9223372036854775808.0
 
 define __MATHSBPL_FACTORIAL_MAX__ 20
+
+; exp overflows above the maximum and rounds to zero below the minimum
 define __MATHSBPL_EXP_MAX__ 709.782712893384
+define __MATHSBPL_EXP_MIN__ -745.1332191019411
+
+; the high part has trailing zeros, so its products with the exponent are exact
+define __MATHSBPL_LN_2_HIGH__ 6.93147180369123816490e-01
+define __MATHSBPL_LN_2_LOW__ 1.90821492927058770002e-10
+
+define __MATHSBPL_SQRT_2__ 1.4142135623730951
+define __MATHSBPL_LN_EXTENDED_TERMS__ 12
+
+; 2^27 + 1, splits a float64 into two halves of at most 26 bits
+define __MATHSBPL_SPLIT_FACTOR__ 134217729.0
+
 define __MATHSBPL_TANH_MAX__ 20.0
 
-; x * (1 + P1 x^2) / (1 + Q1 x^2 + Q2 x^4) on [-1, 1]
-define __MATHSBPL_ATAN_P1__ 0.43157974
-define __MATHSBPL_ATAN_Q1__ 0.76443945
-define __MATHSBPL_ATAN_Q2__ 0.05831938
+; atan of 0.5, 1, 1.5 and infinity, each followed by its rounding error
+define __MATHSBPL_ATAN_HALF__ 4.63647609000806093515e-01 2.26987774529616870924e-17
+define __MATHSBPL_ATAN_ONE__ 7.85398163397448278999e-01 3.06161699786838301793e-17
+define __MATHSBPL_ATAN_THREE_HALVES__ 9.82793723247329054082e-01 1.39033110312309984516e-17
+define __MATHSBPL_ATAN_INFINITY__ 1.57079632679489655800e+00 6.12323399573676603587e-17
 
 ; roots start from a linear estimate, each step doubles the number of correct digits
 define __MATHSBPL_ROOT_NEWTON_STEPS__ 4
@@ -56,13 +71,27 @@ define __MATHSBPL_CBRT_FRACTION_BITS__ 25
 ; a multiple of two and three, so the roots of the scale are powers of two
 define __MATHSBPL_SUBNORMAL_SHIFT__ 54
 
+func __fits_int64__ x float64 : bool in
+    x __MATHSBPL_INT64_LIMIT__ negf64 >= x __MATHSBPL_INT64_LIMIT__ < &&
+end
+
+; halves round away from zero
 func roundtoi64 x float64 : int64 in
-    if x 0.0 >= then x 0.5 + int64 return end
-    x 0.5 - int64
+    x __fits_int64__ "roundtoi64: result does not fit in int64" assert_msg
+
+    x int64 let whole
+    x whole float64 - let fraction
+
+    if fraction 0.5 >= then whole 1 + return end
+    if fraction -0.5 <= then whole 1 - return end
+    whole
 end
 
 func iswhole x float64 : int64 in
-    x x int64 float64 = 
+    if x __fits_int64__ then x x int64 float64 = return end
+
+    ; every finite number this large is whole
+    x absf64 MATH_MAX_FLOAT64 <=
 end
 
 func signi64 x int64 : int64 in
@@ -109,10 +138,6 @@ func moduf64 a float64 b float64 : float64 in
     if a 0.0 < then rest negf64 else rest end
 end
 
-func __fits_int64__ x float64 : bool in
-    x __MATHSBPL_INT64_LIMIT__ negf64 >= x __MATHSBPL_INT64_LIMIT__ < &&
-end
-
 func floor x float64 : int64 in
     x __fits_int64__ "floor: result does not fit in int64" assert_msg
 
@@ -133,9 +158,10 @@ func ceil x float64 : int64 in
     x int64 1 +
 end
 
-func powfui base float64 exponent int64 : float64 in
+; a negative exponent gives 1 / result, which truncates for integers
+func pow@T base T exponent int64 : T in
     exponent 0 < let is_negative
-    1.0 let result
+    1 T let result
 
     while exponent 0 != do
         if exponent 1 & then result base * let result end
@@ -143,20 +169,7 @@ func powfui base float64 exponent int64 : float64 in
         exponent 2 / let exponent
     end
 
-    if is_negative then 1.0 result / else result end
-end
-
-func powiui base int64 exponent int64 : int64 in
-    exponent 0 >= "powiui: exponent must not be negative" assert_msg
-    1 let result
-
-    while exponent 0 > do
-        if exponent 1 & then result base * let result end
-        base base * let base
-        exponent 2 / let exponent
-    end
-
-    result
+    if is_negative then 1 T result / else result end
 end
 
 func rad_to_deg float64 : float64 in
@@ -355,24 +368,46 @@ func cot x float64 : float64 in
     1.0 x tan /
 end
 
-; Rational fitting
-func __atan_approx_domain_limited__ x float64 : float64 in
-    1.0 __MATHSBPL_ATAN_P1__ x x * * +
-    1.0 __MATHSBPL_ATAN_Q1__ x x * * + __MATHSBPL_ATAN_Q2__ x 4 powfui * +
-    /
-    x *
+; x - atan(x) on [-7/16, 7/16], coefficients from fdlibm
+func __kernel_atan__ x float64 : float64 in
+    3.33333333333329318027e-01 let A1
+    -1.99999999998764832476e-01 let A2
+    1.42857142725034663711e-01 let A3
+    -1.11111104054623557880e-01 let A4
+    9.09088713343650656196e-02 let A5
+    -7.69187620504482999495e-02 let A6
+    6.66107313738753120669e-02 let A7
+    -5.83357013379057348645e-02 let A8
+    4.97687799461593236017e-02 let A9
+    -3.65315727442169155270e-02 let A10
+    1.62858201153657823623e-02 let A11
+
+    x x * let z
+    z z * let z2
+
+    z2 A11 * A9 + z2 * A7 + z2 * A5 + z2 * A3 + z2 * A1 + z * let odd
+    z2 A10 * A8 + z2 * A6 + z2 * A4 + z2 * A2 + z2 * let even
+    x odd even + *
 end
 
 func atan x float64 : float64 in
-    if x 1.0 > then
-        PI_2 1.0 x / __atan_approx_domain_limited__ -
+    if x 0.0 = then x return end
+    if x 0.0 < then x negf64 atan negf64 return end
+    if x 0.4375 < then x x __kernel_atan__ - return end
 
-    else if x -1.0 < then
-        PI_2 negf64 1.0 x / __atan_approx_domain_limited__ -
+    ; atan(x) = atan(c) + atan((x - c) / (1 + c * x))
+    if x 0.6875 < then
+        __MATHSBPL_ATAN_HALF__ 2.0 x * 1.0 - 2.0 x + /
+    elif x 1.1875 < then
+        __MATHSBPL_ATAN_ONE__ x 1.0 - x 1.0 + /
+    elif x 2.4375 < then
+        __MATHSBPL_ATAN_THREE_HALVES__ x 1.5 - 1.0 1.5 x * + /
+    else
+        __MATHSBPL_ATAN_INFINITY__ -1.0 x /
 
-    else 
-        x __atan_approx_domain_limited__
-    end end
+    end let high low r
+
+    high r __kernel_atan__ low - r - -
 end
 
 func asin x float64 : float64 in
@@ -381,7 +416,7 @@ func asin x float64 : float64 in
         1 exit
     end
 
-    x 1.0 x x * - sqrt / 
+    x 1.0 x - 1.0 x + * sqrt / 
     atan 
 end
 
@@ -391,57 +426,43 @@ func acos x float64 : float64 in
         1 exit
     end
 
-    PI_2 x asin -
+    1.0 x - 1.0 x + / sqrt 
+    atan 2.0 *
 end
 
-func asec x float64 : float64 in
-    1.0 x / acos
+; exp(high - low) on [-ln(2)/2, ln(2)/2], coefficients from fdlibm
+func __kernel_exp__ high float64 low float64 : float64 in
+    1.66666666666666019037e-01 let P1
+    -2.77777777770155933842e-03 let P2
+    6.61375632143793436117e-05 let P3
+    -1.65339022054652515390e-06 let P4
+    4.13813679705723846039e-08 let P5
+
+    high low - let r
+    r r * let z
+
+    r z P5 * P4 + z * P3 + z * P2 + z * P1 + z * - let c
+    1.0 low r c * 2.0 c - / - high - -
 end
 
-func acsc x float64 : float64 in
-    1.0 x / asin
-end
+; exp(x + rest) for a rest that is tiny compared to x
+func __exp_extended__ x float64 rest float64 : float64 in
+    ; x + rest = k * ln(2) + high - low
+    x LN_2 / roundtoi64 let k
+    x k float64 __MATHSBPL_LN_2_HIGH__ * - let high
+    k float64 __MATHSBPL_LN_2_LOW__ * rest - let low
 
-func acot x float64 : float64 in
-    PI 2.0 /
-
-    if x 0.0 > then
-        drop 1.0 x / atan
-    end
-
-    if x 0.0 < then
-        drop 1.0 x / atan PI +
-    end
-end
-
-func __exp_taylor__ x float64 terms int64 : float64 in
-    1.0 x +
-    2 while dup terms <= do
-        let ind
-        x ind powfui ind factorial float64 / +
-
-        ind 1 +
-    end drop
+    ; 2^k can be out of range even when the result is not, its two halves never are
+    k 2 / let half
+    high low __kernel_exp__ 2.0 half pow * 2.0 k half - pow *
 end
 
 func exp x float64 : float64 in 
     if x x != then x return end
+    if x __MATHSBPL_EXP_MAX__ > then __MATHSBPL_INFINITY__ return end
+    if x __MATHSBPL_EXP_MIN__ < then 0.0 return end
 
-    x 0.0 < let is_negative
-    x absf64 let x
-
-    if x __MATHSBPL_EXP_MAX__ > then
-        if is_negative then 0.0 else __MATHSBPL_INFINITY__ end return
-    end
-
-    x floor let a
-    x a float64 - let b
-
-    E a powfui 
-    b MATH_TAYLOR_SERIES_MAX_TERM __exp_taylor__ 
-    *
-
-    if is_negative then 1.0 swap / end 
+    x 0.0 __exp_extended__
 end
 
 func __artanh_taylor__ x float64 terms int64 : float64 in
@@ -451,7 +472,7 @@ func __artanh_taylor__ x float64 terms int64 : float64 in
 
         ind 2 * 1 + let common_odd
 
-        x common_odd powfui 
+        x common_odd pow 
         common_odd float64 
         / +
 
@@ -499,23 +520,119 @@ func log10 float64 : float64 in
     10.0 log
 end
 
-func powff base float64 exponent float64 : float64 in
-    if base 0.0 <= then
-        if exponent iswhole then
-            base exponent int64 powfui return
-        end
+; the rounded product, then its rounding error, by Dekker
+func __exact_product__ a float64 b float64 : float64 float64 in
+    a __MATHSBPL_SPLIT_FACTOR__ * let t
+    t t a - - let a_high
+    a a_high - let a_low
 
-        if base 0.0 < then
-            "error: powff cannot compute negative to the non-whole power" eputs
+    b __MATHSBPL_SPLIT_FACTOR__ * let t
+    t t b - - let b_high
+    b b_high - let b_low
+
+    a b * let product
+    product
+    a_high b_high * product - a_high b_low * + a_low b_high * + a_low b_low * +
+end
+
+; ln(x) as a float64 and a correction, for positive finite x
+func __ln_extended__ x float64 : float64 float64 in
+    0 let exponent
+
+    ; Subnormals lack the implicit leading bit
+    if x __PRELUDESBPL_FLOAT64_MIN_NORMAL__ < then
+        x 1 __MATHSBPL_SUBNORMAL_SHIFT__ << float64 * let x
+        0 __MATHSBPL_SUBNORMAL_SHIFT__ - let exponent
+    end
+
+    ; x = m * 2^exponent with m in [sqrt(2) / 2, sqrt(2)]
+    var bits float64
+    bits x !!
+    bits ptr@int64 ?? let raw
+    raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ - exponent + let exponent
+    bits ptr@int64 raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << | !!
+    bits ?? let m
+
+    if m __MATHSBPL_SQRT_2__ > then
+        m 2.0 / let m
+        exponent 1 + let exponent
+    end
+
+    ; s = (m - 1) / (m + 1)
+    m 1.0 + let divisor
+    m divisor 1.0 - - let divisor_low
+    m 1.0 - divisor / let s
+    s divisor __exact_product__ let product product_low
+    m 1.0 - product - product_low - s divisor_low * - divisor / let s_low
+
+    ; cube = s^3 / 3
+    s s __exact_product__ let z z_low
+    z_low 2.0 s * s_low * + let z_low
+    z s __exact_product__ let s3 s3_low
+    s3_low z_low s * + z s_low * + let s3_low
+
+    s3 3.0 / let cube
+    cube 3.0 __exact_product__ let product product_low
+    s3 product - product_low - s3_low + 3.0 / let cube_low
+
+    ; the remaining terms s^5 / 5 + s^7 / 7 + ... are small enough for a float64
+    0.0 let sum
+    __MATHSBPL_LN_EXTENDED_TERMS__ let i
+
+    while i 0 > do
+        i 1 - let i
+        sum z * 1.0 i 2 * 5 + float64 / + let sum
+    end
+
+    sum z * z * s * let tail
+
+    ; exponent * ln(2) + 2 * (s + cube + tail), largest terms first
+    exponent float64 __MATHSBPL_LN_2_HIGH__ * let base
+    base 2.0 s * + let partial
+    2.0 s * partial base - - let partial_low
+    partial 2.0 cube * + let high
+    2.0 cube * high partial - - partial_low + let high_low
+
+    s_low cube_low + tail + 2.0 * high_low + exponent float64 __MATHSBPL_LN_2_LOW__ * + let low
+    high low + let result
+    result low result high - -
+end
+
+func powf base float64 exponent float64 : float64 in
+    if exponent 0.0 = base 1.0 = || then 1.0 return end
+    if base base != exponent exponent != || then __MATHSBPL_NAN__ return end
+
+    ; beyond the int64 range every whole number is even, and so is the result of the cast
+    exponent iswhole exponent int64 1 & && let is_odd
+
+    if base 0.0 = then
+        if is_odd then base else 0.0 end let zero
+        if exponent 0.0 < then 1.0 zero / else zero end return
+    end
+
+    if base 0.0 < then
+        if exponent iswhole ! then
+            "error: powf cannot compute negative to the non-whole power" eputs
             1 exit
         end
 
-        if exponent 0.0 > then 0.0 return end
-        if exponent 0.0 < then __MATHSBPL_INFINITY__ return end
-        exponent return
+        base negf64 exponent powf let power
+        if is_odd then power negf64 else power end return
     end
 
-    exponent base ln * exp
+    if base MATH_MAX_FLOAT64 > then
+        if exponent 0.0 > then base else 0.0 end return
+    end
+
+    base __ln_extended__ let ln_base ln_low
+    exponent ln_base * let estimate
+
+    if estimate __MATHSBPL_EXP_MAX__ > estimate __MATHSBPL_EXP_MIN__ < || then
+        estimate exp return
+    end
+
+    exponent ln_base __exact_product__ let product product_low
+    product product_low exponent ln_low * + __exp_extended__
 end
 
 func sqrt s float64 : float64 in
@@ -611,7 +728,25 @@ func cosh x float64 : float64 in
     x exp x negf64 exp + 2.0 /
 end
 
+; x * (1 + x^2 / (2 * 3) * (1 + x^2 / (4 * 5) * ...))
+func __sinh_taylor__ x float64 terms int64 : float64 in
+    x x * let z
+    1.0 let sum
+
+    while terms 0 > do
+        terms 2 * let even
+        z even even 1 + * float64 / sum * 1.0 + let sum
+
+        terms 1 - let terms
+    end
+
+    x sum *
+end
+
 func sinh x float64 : float64 in
+    ; the exponentials nearly cancel here
+    if x absf64 1.0 < then x MATH_TAYLOR_SERIES_MAX_TERM __sinh_taylor__ return end
+
     x exp x negf64 exp - 2.0 /
 end
 
