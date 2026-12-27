@@ -379,7 +379,7 @@ func strtrim str string : in
 end
 
 ; Returns value followed by success flag
-func try_stoi string : bool int64 in
+func try_stoi string : int64 bool in
     if dup NULL = then drop 0 false return end
     __skip_space__ let s
     s ?? '-' = let negative

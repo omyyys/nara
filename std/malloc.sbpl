@@ -76,7 +76,7 @@ func __malloc_grow__ b ptr@Malloc_Block size int64 : ptr@Malloc_Block in
     b
 end
 
-func __malloc_position__ b ptr@Malloc_Block : ptr@ptr@Malloc_Block ptr@Malloc_Block in
+func __malloc_position__ b ptr@Malloc_Block : ptr@Malloc_Block ptr@ptr@Malloc_Block in
     NULL ptr@Malloc_Block let prev
     __malloc_free_list__ let link
 

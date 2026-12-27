@@ -1,3 +1,7 @@
 func unused : char in
     3
 end
+
+func swapped : int64 char in
+    'a' 3
+end

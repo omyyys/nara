@@ -1,6 +1,6 @@
 77 "hello" 1 character_at int64 print print print
 
-func character_at ptr@char int64 : char int64 in
+func character_at ptr@char int64 : int64 char in
     let text index
     index text index + ??
 end

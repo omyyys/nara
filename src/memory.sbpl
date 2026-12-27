@@ -128,7 +128,7 @@ func change_break requested int64 : int64 in
     requested
 end
 
-func guest_region address int64 : int64 ptr@char in
+func guest_region address int64 : ptr@char int64 in
     if address MEMORY_BASE < then
         if address HEAP_BASE >= address HEAP_BASE heap_size ?? + < && then
             address HEAP_BASE - let offset

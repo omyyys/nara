@@ -112,13 +112,14 @@ func print_constructor kind int64 : in
 end
 
 func print_types stack int64 : in
+    stack type_depth let i
     "[" eprints
 
-    while stack do
-        stack top_type print_type
-        stack pop_type let stack
+    while i do
+        i 1 - let i
+        stack i drop_types top_type print_type
 
-        if stack then ", " eprints end
+        if i then ", " eprints end
     end
 
     "]" eputs
@@ -191,16 +192,16 @@ func require_inputs ins ptr@Instruction stack int64 needed int64 : in
     declare expected int64 MAX_SYSCALL_ARGS 1 +
     declare actual int64 MAX_SYSCALL_ARGS 1 +
     true let matches
-    0 let i
+    needed let i
 
-    while i needed < do
-        expected i + if i any_count < then TYPE_ANY
-        elif i 0 = op OP_SHL = op OP_SHR = || && stack top_type TYPE_INT64 = && then TYPE_INT64
+    while i do
+        i 1 - let i
+        expected i + if i needed any_count - >= then TYPE_ANY
+        elif i needed 1 - = op OP_SHL = op OP_SHR = || && stack top_type TYPE_INT64 = && then TYPE_INT64
         else kind end !!
         actual i + stack top_type !!
         if expected i + ?? stack top_type compatible? ! then false let matches end
         stack pop_type let stack
-        i 1 + let i
     end
 
     if matches ! then
@@ -225,13 +226,13 @@ func check_output fn ptr@Function ins ptr@Instruction stack int64 : in
     fn Function.outputs ?? let outputs
     stack let rest
     true let matches
-    0 let i
+    n let i
 
-    while i n < do
+    while i do
+        i 1 - let i
         if rest top_type outputs i + ?? != then false let matches end
 
         rest pop_type let rest
-        i 1 + let i
     end
 
     if matches rest 0 = && then

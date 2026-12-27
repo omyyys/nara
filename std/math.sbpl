@@ -251,7 +251,7 @@ func __limb_at__ limbs ptr@int64 position int64 : int64 in
 end
 
 ; Payne-Hanek reduction, multiplies x by only those bits of 2/pi that affect the result mod 4
-func __rempio2_large__ x float64 : int64 float64 in
+func __rempio2_large__ x float64 : float64 int64 in
     [
         0xa2f9836e 0x4e441529 0xfc2757d1 0xf534ddc0 0xdb629599 0x3c439041
         0xfe5163ab 0xdebbc561 0xb7246e3a 0x424dd2e0 0x06492eea 0x09d1921c
@@ -314,7 +314,7 @@ func __rempio2_large__ x float64 : int64 float64 in
 end
 
 ; (k mod 4, remainder)
-func __rempio2_quadrant__ x float64 : int64 float64 in
+func __rempio2_quadrant__ x float64 : float64 int64 in
     if x x - 0.0 != then __MATHSBPL_NAN__ 0 return end
 
     if x absf64 __MATHSBPL_PIO2_LARGE__ >= then

@@ -1,3 +1,3 @@
 1:1: type error: if/else branches have different stack effects
-  then: [int64, char]
-  else: [int64, ptr@char]
+  then: [char, int64]
+  else: [ptr@char, int64]

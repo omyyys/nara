@@ -121,11 +121,11 @@ end
 
 func call_types stack int64 fn ptr@Function : int64 in
     stack fn Function.arity ?? drop_types let stack
-    fn Function.results ?? let i
+    0 let i
 
-    while i do
-        i 1 - let i
+    while i fn Function.results ?? < do
         stack fn Function.outputs ?? i + ?? push_type let stack
+        i 1 + let i
     end
 
     stack

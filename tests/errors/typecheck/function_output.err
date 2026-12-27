@@ -1,3 +1,7 @@
 1:1: type error: function unused has incorrect output types
   expected: [char]
   actual:   [int64]
+function_output.sbpl:5:1: type error: function swapped has incorrect output types
+  expected: [int64, char]
+  actual:   [char, int64]
+2 errors

@@ -322,7 +322,7 @@ end
 ; Gaussian elimination with partial pivoting, also applied to rhs unless it is NULL
 ; pivots within tolerance of zero, relative to the original column, are skipped
 ; returns the rank followed by the sign of the row permutation
-func Matrix.__echelon__ m ptr@Matrix rhs ptr@Matrix tolerance float64 : float64 int64 in
+func Matrix.__echelon__ m ptr@Matrix rhs ptr@Matrix tolerance float64 : int64 float64 in
     m Matrix.rows ?? m Matrix.cols ?? let rows cols
     m Matrix.__col_scales__ let scales
 

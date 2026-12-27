@@ -138,7 +138,7 @@ func same@T T : T in end
 6 Unary.same () print
 Unary.same Unary.same@int64 = print
 
-func pair@A@B A B : A B in swap end
+func pair@A@B A B : B A in swap end
 1 "one" pair print puts
 
 func literal@T T : int64 in
