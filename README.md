@@ -452,6 +452,7 @@ The standard library is written in SBPL. `include` looks first in the directory 
 | [`random.sbpl`](std/random.sbpl) | Seeded pseudorandom integers and floating-point values. |
 | [`extras/bigint.sbpl`](std/extras/bigint.sbpl) | Signed arbitrary-precision integers, decimal input and output, arithmetic, and comparisons. |
 | [`extras/complex.sbpl`](std/extras/complex.sbpl) | Complex numbers, arithmetic, conjugates, magnitudes, and exponentials. |
+| [`extras/decimal.sbpl`](std/extras/decimal.sbpl) | Signed arbitrary-precision decimals, exact addition, subtraction, and multiplication, plus division, square roots, and rounding to a chosen number of places. |
 | [`extras/linalg.sbpl`](std/extras/linalg.sbpl) | Matrices, including products, determinants, inverses, linear systems, QR decomposition, and symmetric eigenvalues. |
 
 ### Linux system calls
