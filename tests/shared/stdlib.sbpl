@@ -21,6 +21,32 @@ inf ln inf = "ln of infinity" assert_msg
 inf sqrt inf = "sqrt of infinity" assert_msg
 PI_2 negf64 sin -1.0 = "sine of -pi/2" assert_msg
 
+func near? actual float64 expected float64 : bool in
+    actual expected - absf64 expected absf64 1e-14 * <=
+end
+
+1e5 sin 0.03574879797201651 near? "sine of a large number" assert_msg
+-1e18 sin 0.9929693207404051 near? "sine of a large negative number" assert_msg
+6381956970095103.0 2.0 797 powfui * cos -4.687165924254627e-19 near? "cosine closest to zero" assert_msg
+inf sin dup != "sine of infinity" assert_msg
+
+5.5 1.5 moduf64 1.0 = "remainder of fractions" assert_msg
+-7.0 3.0 moduf64 -1.0 = "remainder of a negative number" assert_msg
+1e20 3.0 moduf64 1.0 = "remainder with a large quotient" assert_msg
+5.3 inf moduf64 5.3 = "remainder by infinity" assert_msg
+5.3 0.0 moduf64 dup != "remainder by zero" assert_msg
+
+-2.5 floor -3 = -2.5 ceil -2 = && "rounding a negative number" assert_msg
+2.0 -2 powfui 0.25 = "negative exponent" assert_msg
+-3 39 powiui -4052555153018976267 = "power near the int64 limit" assert_msg
+-2.0 -1.0 powff -0.5 = "negative base and exponent" assert_msg
+0.0 0.5 powff 0.0 = 0.0 -0.5 powff inf = && "powers of zero" assert_msg
+1e18 exp inf = -1e18 exp 0.0 = && "exp of large numbers" assert_msg
+710.0 tanh 1.0 = -710.0 tanh -1.0 = && "tanh of large numbers" assert_msg
+
+20 factorial 2432902008176640000 = "largest factorial" assert_msg
+2 30 ncr 435 = 33 66 ncr 7219428434016265740 = && 5 3 ncr 0 = && "ncr" assert_msg
+
 -9223372036854775808 puti64
 -9223372036854775808 printi64 '\n' putchar
 10752 wait_exit_code 42 = "exit status" assert_msg
