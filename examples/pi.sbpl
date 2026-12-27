@@ -1,0 +1,54 @@
+include "extras/decimal.sbpl"
+
+define DEFAULT_PLACES 1000
+define GUARD_PLACES 20
+
+; 426880 * sqrt(10005) / pi = sum of term(k) * (13591409 + 545140134 * k)
+func pi places int64 result ptr@Decimal : in
+    places GUARD_PLACES + let precision
+
+    var zero Decimal
+    var term Decimal
+    var sum Decimal
+    var factor Decimal
+    var constant Decimal
+
+    1 term Decimal.set
+    13591409 sum Decimal.set
+    10939058860032000 constant Decimal.set ; 640320^3 / 24
+
+    0 let k
+    while term zero d!= do
+        k 1 + let k
+
+        ; term(k) = -term(k - 1) * (6k - 5) * (2k - 1) * (6k - 1) / (k^3 * constant)
+        k 6 * 5 - k 2 * 1 - * k 6 * 1 - * negi64 factor Decimal.set
+        term factor term d*
+
+        k k * k * factor Decimal.set
+        factor constant factor d*
+        term factor precision term d/
+
+        k 545140134 * 13591409 + factor Decimal.set
+        term factor factor d*
+        sum factor sum d+
+    end
+
+    10005 factor Decimal.set
+    factor precision factor Decimal.sqrt
+    426880 constant Decimal.set
+    factor constant factor d*
+    factor sum places result d/
+
+    term Decimal.clear
+    sum Decimal.clear
+    factor Decimal.clear
+    constant Decimal.clear
+end
+
+if argc 1 > then argv 1 + ?? stoi else DEFAULT_PLACES end let places
+
+var result Decimal
+places result pi
+result Decimal.put
+result Decimal.clear
