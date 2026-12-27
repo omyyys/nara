@@ -1,8 +1,6 @@
 include "types.sbpl"
 
-func same_types? int64 int64 : bool in
-    let a b
-
+func same_types? a int64 b int64 : bool in
     if a type_depth b type_depth != then false return end
 
     while a b != do
@@ -15,9 +13,7 @@ func same_types? int64 int64 : bool in
     true
 end
 
-func print_type int64 : in
-    let kind
-
+func print_type kind int64 : in
     while kind pointer_type? do
         "ptr@" eprints
         kind pointee let kind
@@ -47,8 +43,7 @@ end
 ; Several jumps out of a loop can meet the same conflict
 var last_conflict ptr@Instruction
 
-func check_binding ptr@Binding ptr@Binding : in
-    let earlier later
+func check_binding earlier ptr@Binding later ptr@Binding : in
     if earlier Binding.kind ?? later Binding.kind ?? = then return end
 
     later Binding.name ?? let name
@@ -66,8 +61,7 @@ func check_binding ptr@Binding ptr@Binding : in
     abandon
 end
 
-func check_initialized ptr@Binding ptr@Binding ptr@Instruction : in
-    let bindings entry ins
+func check_initialized bindings ptr@Binding entry ptr@Binding ins ptr@Instruction : in
     bindings global_names ?? ins lookup let global
     if global then
         bindings global + let fallback
@@ -83,8 +77,7 @@ func check_initialized ptr@Binding ptr@Binding ptr@Instruction : in
     abandon
 end
 
-func print_constructor int64 : in
-    let kind
+func print_constructor kind int64 : in
     0 let brackets
 
     while kind pointer_type? do
@@ -118,8 +111,7 @@ func print_constructor int64 : in
     end
 end
 
-func print_types int64 : in
-    let stack
+func print_types stack int64 : in
     "[" eprints
 
     while stack do
@@ -132,9 +124,7 @@ func print_types int64 : in
     "]" eputs
 end
 
-func compatible? int64 int64 : bool in
-    let a b
-
+func compatible? a int64 b int64 : bool in
     while a pointer_type? b pointer_type? && do
         a pointee let a
         b pointee let b
@@ -143,8 +133,7 @@ func compatible? int64 int64 : bool in
     a b = a TYPE_ANY = || b TYPE_ANY = ||
 end
 
-func print_signature ptr@int64 int64 : in
-    let types n
+func print_signature types ptr@int64 n int64 : in
     "[" eprints
     0 let i
 
@@ -158,16 +147,14 @@ func print_signature ptr@int64 int64 : in
     "]" eprints
 end
 
-func print_effect ptr@Function : in
-    let fn
+func print_effect fn ptr@Function : in
     fn Function.inputs ?? fn Function.arity ?? print_signature
     " : " eprints
     fn Function.outputs ?? fn Function.results ?? print_signature
     "" eputs
 end
 
-func underflow ptr@Instruction char int64 int64 : in
-    let ins op needed depth
+func underflow ins ptr@Instruction op char needed int64 depth int64 : in
     ins Instruction.pos "type error" diagnostic
 
     if op OP_LET = then
@@ -197,8 +184,7 @@ func underflow ptr@Instruction char int64 int64 : in
     add_error
 end
 
-func require_inputs ptr@Instruction int64 int64 : in
-    let ins stack needed
+func require_inputs ins ptr@Instruction stack int64 needed int64 : in
     ins Instruction.op ?? let op
     if op OP_SYSCALL = then ins Instruction.value ?? else 0 end let any_count
     if ins integer_kind then ins integer_kind else TYPE_INT64 end let kind
@@ -224,8 +210,7 @@ func require_inputs ptr@Instruction int64 int64 : in
     end
 end
 
-func check_escape ptr@Instruction int64 : in
-    let ins stack
+func check_escape ins ptr@Instruction stack int64 : in
     if stack origin 0 = stack top_type pointer_type? ! || then return end
     program stack origin absi64 + let name
 
@@ -235,8 +220,7 @@ func check_escape ptr@Instruction int64 : in
     add_error
 end
 
-func check_output ptr@Function ptr@Instruction int64 : in
-    let fn ins stack
+func check_output fn ptr@Function ins ptr@Instruction stack int64 : in
     fn Function.results ?? let n
     fn Function.outputs ?? let outputs
     stack let rest
@@ -274,8 +258,7 @@ end
 
 declare actual_args int64 LIMIT
 
-func check_call ptr@Function ptr@Instruction int64 : in
-    let fn ins stack
+func check_call fn ptr@Function ins ptr@Instruction stack int64 : in
     fn Function.arity ?? let n
     fn Function.inputs ?? let inputs
 
@@ -309,8 +292,7 @@ func check_call ptr@Function ptr@Instruction int64 : in
     end
 end
 
-func check_reference ptr@Instruction int64 : in
-    let ins owner
+func check_reference ins ptr@Instruction owner int64 : in
     functions ins Instruction.value ?? + let fn
     owner struct_function let expected
     fn Function.arity ?? let n
@@ -338,8 +320,7 @@ func check_reference ptr@Instruction int64 : in
     add_error
 end
 
-func check_binary ptr@Instruction char int64 int64 : in
-    let ins op stack result
+func check_binary ins ptr@Instruction op char stack int64 result int64 : in
     if stack type_depth 2 < then ins op 2 stack type_depth underflow return end
 
     stack pop_type top_type let a
@@ -359,8 +340,7 @@ func check_binary ptr@Instruction char int64 int64 : in
     add_error
 end
 
-func check_join ptr@Instruction char int64 int64 : in
-    let opening op stack before
+func check_join opening ptr@Instruction op char stack int64 before int64 : in
     if before stack same_types? then return end
 
     opening Instruction.pos "type error" diagnostic
@@ -380,8 +360,7 @@ func check_join ptr@Instruction char int64 int64 : in
     add_error
 end
 
-func check_array ptr@Instruction int64 int64 : in
-    let ins stack kind
+func check_array ins ptr@Instruction stack int64 kind int64 : in
     0 let mismatch
 
     while stack do
@@ -403,8 +382,7 @@ func check_array ptr@Instruction int64 int64 : in
     add_error
 end
 
-func validate_instruction ptr@TypeCheck : in
-    let check
+func validate_instruction check ptr@TypeCheck : in
     check TypeCheck.ins ?? let ins
     check TypeCheck.op ?? let op
     check TypeCheck.stack ?? let stack
@@ -463,8 +441,7 @@ func validate_instruction ptr@TypeCheck : in
     end
 end
 
-func validate ptr@TypeCheck ptr@TypeCheck : in
-    let check limit
+func validate check ptr@TypeCheck limit ptr@TypeCheck : in
     while check limit < do
         check validate_instruction
         check 1 + let check

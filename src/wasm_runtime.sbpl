@@ -76,8 +76,7 @@ func wasm_runtime : in
     if wasm_calls 4 + ?? then wasm_sys4 end
 end
 
-func wasm_syscall int64 : in
-    let n
+func wasm_syscall n int64 : in
     if n 1 = then
         "    call $sys1" line
     elif n 3 = then

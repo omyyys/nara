@@ -26,15 +26,13 @@ declare fields Field LIMIT
 var layout_count int64
 var field_count int64
 
-func struct_type? int64 : bool in
-    let kind
+func struct_type? kind int64 : bool in
     kind TYPE_STRUCT >= kind TYPE_PARAM < &&
 end
 
 func layout_for int64 : ptr@Layout in TYPE_STRUCT - layouts + end
 
-func function_type? int64 : bool in
-    let kind
+func function_type? kind int64 : bool in
     if kind struct_type? ! then false return end
 
     kind struct_function let fn
@@ -42,13 +40,11 @@ func function_type? int64 : bool in
     fn Function.outputs ?? NULL !=
 end
 
-func undeclared? int64 : bool in
-    let kind
+func undeclared? kind int64 : bool in
     if kind struct_type? then kind layout_for Layout.pos Position.line ?? 0 = else false end
 end
 
-func type_size int64 : int64 in
-    let kind
+func type_size kind int64 : int64 in
     if kind struct_type? then
         kind layout_for let layout
         layout NULL ptr@Layout build_layout
@@ -65,8 +61,7 @@ func integer_bits int64 : int64 in
     if dup 0 = then drop 64 else type_size 8 * end
 end
 
-func find_struct string int64 : int64 in
-    let text len
+func find_struct text string len int64 : int64 in
     0 let i
     while i layout_count ?? < do
         layouts i + Layout.name ?? let name
@@ -87,8 +82,7 @@ end
 declare aliases TypeAlias LIMIT
 var alias_count int64
 
-func find_alias string int64 : int64 in
-    let text len
+func find_alias text string len int64 : int64 in
     0 let i
     while i alias_count ?? < do
         aliases i + let entry
@@ -101,8 +95,7 @@ func find_alias string int64 : int64 in
 end
 
 ; References and definitions share one type ID, even before the layout is known.
-func struct_id ptr@Token int64 int64 : int64 in
-    let tok start len
+func struct_id tok ptr@Token start int64 len int64 : int64 in
     tok Token.start ?? start + let text
     text len find_struct let kind
     if kind then kind return end
@@ -115,8 +108,7 @@ func struct_id ptr@Token int64 int64 : int64 in
     TYPE_STRUCT i +
 end
 
-func find_field ptr@Layout string int64 : ptr@Field in
-    let layout text len
+func find_field layout ptr@Layout text string len int64 : ptr@Field in
     layout Layout.fields ?? let field
     field layout Layout.count ?? + let last
 
@@ -130,19 +122,16 @@ func find_field ptr@Layout string int64 : ptr@Field in
     NULL ptr@Field
 end
 
-func struct_error ptr@Position string string : in
-    let pos message name
+func struct_error pos ptr@Position message string name string : in
     pos "error" diagnostic message eprints name eputs 1 exit
 end
 
-func function_size_error ptr@Position int64 : in
-    let pos kind
+func function_size_error pos ptr@Position kind int64 : in
     pos "error" diagnostic
     "function type has no size (use ptr@" eprints kind print_type ")" eputs 1 exit
 end
 
-func declare_layout ptr@Lexer ptr@Token string string : ptr@Layout in
-    let lexer tok invalid duplicate
+func declare_layout lexer ptr@Lexer tok ptr@Token invalid string duplicate string : ptr@Layout in
     lexer tok expect_name
     tok Token.start ?? tok name_length let text len
     if text len find_alias then tok Token.pos duplicate text len copy_text struct_error end
@@ -170,8 +159,7 @@ func declare_layout ptr@Lexer ptr@Token string string : ptr@Layout in
     layout
 end
 
-func parse_struct ptr@Lexer : in
-    let lexer
+func parse_struct lexer ptr@Lexer : in
     var tok Token
     lexer tok "invalid struct name: " "duplicate struct: " declare_layout let layout
     layout Layout.fields fields field_count ?? + !!
@@ -224,13 +212,11 @@ func parse_struct ptr@Lexer : in
     lexer Lexer.pos "expected identifier" lexer_error
 end
 
-func align_size int64 int64 : int64 in
-    let size alignment
+func align_size size int64 alignment int64 : int64 in
     size alignment 1 - + 0 alignment - &
 end
 
-func report_cycle ptr@Layout ptr@Layout : in
-    let start current
+func report_cycle start ptr@Layout current ptr@Layout : in
     start let first
     while current start != do
         current Layout.name ?? let a
@@ -245,8 +231,7 @@ func report_cycle ptr@Layout ptr@Layout : in
     first Layout.pos "recursive by-value struct: " first Layout.name ?? struct_error
 end
 
-func build_layout ptr@Layout ptr@Layout : in
-    let layout parent
+func build_layout layout ptr@Layout parent ptr@Layout : in
     if layout Layout.fields ?? NULL = then
         if layout Layout.function Function.template ?? 0 = then return end
         layout instance_fields
@@ -295,8 +280,7 @@ func build_layout ptr@Layout ptr@Layout : in
 end
 
 ; Sizes that depend on a type parameter wait until the function is instantiated
-func resolve_sizes ptr@Instruction int64 : in
-    let code count
+func resolve_sizes code ptr@Instruction count int64 : in
     0 let i
     while i count < do
         code i + let ins
@@ -319,8 +303,7 @@ func resolve_sizes ptr@Instruction int64 : in
     end
 end
 
-func resolve_layouts ptr@Instruction int64 : in
-    let code count
+func resolve_layouts code ptr@Instruction count int64 : in
     0 let i
     while i layout_count ?? < do
         layouts i + let layout

@@ -36,8 +36,7 @@ struct Token in
     pos Position
 end
 
-func word_is? ptr@Token string : bool in
-    let tok word
+func word_is? tok ptr@Token word string : bool in
     tok Token.length ?? let len
 
     if len word strlen != then false return end
@@ -45,9 +44,7 @@ func word_is? ptr@Token string : bool in
     tok Token.start ?? word len memeq?
 end
 
-func paired_op char char : char in
-    let first second
-
+func paired_op first char second char : char in
     if second '=' = then
         if first '!' = then OP_NE return end
 
@@ -70,8 +67,7 @@ func paired_op char char : char in
     '\0'
 end
 
-func init_lexer ptr@Lexer string string int64 : in
-    let lexer file source size
+func init_lexer lexer ptr@Lexer file string source string size int64 : in
     lexer Lexer.cursor source !!
     lexer Lexer.limit source size + !!
     lexer Lexer.pos Position.file file !!
@@ -81,8 +77,7 @@ end
 
 func current ptr@Lexer : char in Lexer.cursor ?? ?? end
 
-func advance ptr@Lexer : in
-    let lexer
+func advance lexer ptr@Lexer : in
     lexer Lexer.pos let pos
     lexer current let c
 
@@ -101,19 +96,15 @@ func word_start? char : bool in
     dup isalpha? swap '_' = ||
 end
 
-func word_char? char : bool in
-    let c
+func word_char? c char : bool in
     c word_start? c isdigit? || "&?!$()@.+-/*" c strcontains? ||
 end
 
-func line_end ptr@Lexer : in
-    let lexer
+func line_end lexer ptr@Lexer : in
     while lexer current '\n' != lexer current 0 != && do lexer advance end
 end
 
-func skip_inline ptr@Lexer : in
-    let lexer
-
+func skip_inline lexer ptr@Lexer : in
     while lexer current 0 != do
         lexer current let c
 
@@ -132,16 +123,13 @@ func skip_inline ptr@Lexer : in
     end
 end
 
-func lexer_error ptr@Position string : in
-    let pos message
+func lexer_error pos ptr@Position message string : in
     pos "error" diagnostic message eputs 1 exit
 end
 
 include "preprocess.sbpl"
 
-func hex_digit char : int64 in
-    let c
-
+func hex_digit c char : int64 in
     if c isdigit? then c int64 48 - return end
 
     if c 'A' >= c 'F' <= && then c int64 55 - return end
@@ -151,8 +139,7 @@ func hex_digit char : int64 in
     -1
 end
 
-func codepoint_end string string : string in
-    let start limit
+func codepoint_end start string limit string : string in
     start let p
 
     if p limit < then
@@ -166,8 +153,7 @@ func codepoint_end string string : string in
     p
 end
 
-func escape_byte ptr@Lexer char : char in
-    let lexer quote
+func escape_byte lexer ptr@Lexer quote char : char in
     lexer Lexer.cursor ?? 1 + let p
     lexer Lexer.limit ?? let limit
 
@@ -220,8 +206,7 @@ func escape_byte ptr@Lexer char : char in
     lexer advance lexer advance
 end
 
-func lex_character ptr@Lexer ptr@Token : in
-    let lexer tok
+func lex_character lexer ptr@Lexer tok ptr@Token : in
     lexer advance
     lexer Lexer.cursor ?? let p
     lexer Lexer.limit ?? let limit
@@ -266,8 +251,7 @@ func lex_character ptr@Lexer ptr@Token : in
     tok Token.kind TOK_CHAR !!
 end
 
-func lex_string ptr@Lexer ptr@Token : in
-    let lexer tok
+func lex_string lexer ptr@Lexer tok ptr@Token : in
     ; Decoded bytes always fit behind the cursor, including the terminator.
     tok Token.start ?? let out
     lexer advance
@@ -297,8 +281,7 @@ func lex_string ptr@Lexer ptr@Token : in
 end
 
 ; The source has a trailing zero, only the byte at limit is EOF
-func lex_token ptr@Lexer ptr@Token : bool in
-    let lexer tok
+func lex_token lexer ptr@Lexer tok ptr@Token : bool in
     lexer skip_inline
 
     lexer Lexer.cursor ?? let start
@@ -400,8 +383,7 @@ declare token_text char SOURCE_LIMIT 2 *
 var token_count int64
 var text_size int64
 
-func keep_token ptr@Token : in
-    let tok
+func keep_token tok ptr@Token : in
     tok Token.kind ?? let kind
     tok Token.length ?? let len
     if kind TOK_STRING = then len 2 + let len end
@@ -421,9 +403,7 @@ func keep_token ptr@Token : in
     text_size dup ?? len + !!
 end
 
-func next_token ptr@Lexer ptr@Token : bool in
-    let lexer tok
-
+func next_token lexer ptr@Lexer tok ptr@Token : bool in
     while true do
         if lexer tok lex_token ! then
             if include_depth ?? 0 = then false return end
@@ -442,8 +422,7 @@ func next_token ptr@Lexer ptr@Token : bool in
     false
 end
 
-func lex ptr@Lexer ptr@Token : bool in
-    let lexer tok
+func lex lexer ptr@Lexer tok ptr@Token : bool in
     tok Token.newline false !!
 
     while lexer tok next_token do

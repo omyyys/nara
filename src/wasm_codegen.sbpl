@@ -1,5 +1,4 @@
-func wat_path string : string in
-    let binary
+func wat_path binary string : string in
     binary '.' strrchr let dot
     if dot NULL != then
         if dot ".wasm" streq? then binary dot binary - copy_text let binary end
@@ -7,8 +6,7 @@ func wat_path string : string in
     binary ".wat" suffix_path
 end
 
-func assemble_wasm string string : bool in
-    let source binary
+func assemble_wasm source string binary string : bool in
     declare args string 6
     args "env" !!
     args 1 + "wat2wasm" !!
@@ -19,8 +17,7 @@ func assemble_wasm string string : bool in
     args run_tool
 end
 
-func run_wasm string : in
-    let binary
+func run_wasm binary string : in
     declare args string 5
     args "env" !!
     args 1 + "wasmtime" !!
@@ -43,8 +40,7 @@ var wasm_argv bool
 var wasm_envp bool
 var wasm_table bool
 
-func layout_wasm int64 ptr@Instruction : in
-    let count code
+func layout_wasm count int64 code ptr@Instruction : in
     WASM_STACK_END let addr
     0 let i
     while i count < do
@@ -101,14 +97,12 @@ func wasm_reserve : in
     "    global.get $next local.get $end global.set $next)" line
 end
 
-func wasm_input_import string : in
-    let name
+func wasm_input_import name string : in
     "  (import \"wasi_snapshot_preview1\" \"" emit name emit "\" (func $" emit
     name emit " (param i32 i32) (result i32)))" line
 end
 
-func wasm_vector string string : in
-    let getter dest
+func wasm_vector getter string dest string : in
     "    i32.const 40 i64.load32_u local.tee $count" line
     "    i64.const 8 i64.mul i64.const 8 i64.add local.tee $slots" line
     "    i32.const 44 i64.load32_u i64.const 7 i64.add i64.const -8 i64.and i64.add" line
@@ -177,18 +171,14 @@ func wasm_print : in
     "    i32.const 40 local.get $p i32.sub i64.extend_i32_u i32.const 0 call $transfer drop)" line
 end
 
-func wasm_get int64 int64 : in
-    let i last
-
+func wasm_get i int64 last int64 : in
     while i last <= do
         "    local.get $s" i "" indexed
         i 1 + let i
     end
 end
 
-func wasm_set int64 int64 : in
-    let first i
-
+func wasm_set first int64 i int64 : in
     while i first >= do
         "    local.set $s" i "" indexed
         i 1 - let i
@@ -205,8 +195,7 @@ func wasm_spill : in
     wasm_pending 0 !!
 end
 
-func wasm_operands int64 : in
-    let n
+func wasm_operands n int64 : in
     if n 0 = then return end
 
     if dynamic_stack ?? then
@@ -232,8 +221,7 @@ func wasm_operands int64 : in
     wasm_depth depth n - !!
 end
 
-func wasm_results int64 : in
-    let n
+func wasm_results n int64 : in
     if n 0 = then return end
 
     if dynamic_stack ?? then
@@ -263,8 +251,7 @@ func wasm_condition : in
     end
 end
 
-func wasm_float char : in
-    let op
+func wasm_float op char : in
     "    local.set $b f64.reinterpret_i64 local.get $b f64.reinterpret_i64 " emit
     if op comparison? then
         if op '=' = then "f64.eq"
@@ -283,8 +270,7 @@ func wasm_float char : in
     end
 end
 
-func wasm_extend int64 : in
-    let kind
+func wasm_extend kind int64 : in
     kind integer_bits let bits
     if bits 64 = then return end
     if kind signed_small? then
@@ -294,8 +280,7 @@ func wasm_extend int64 : in
     end
 end
 
-func wasm_binary ptr@Instruction : in
-    let ins
+func wasm_binary ins ptr@Instruction : in
     ins Instruction.op ?? let op
     ins integer_kind let kind
     kind TYPE_UINT64 = let unsigned
@@ -349,14 +334,12 @@ func wasm_address : in
     "    local.get $a i32.wrap_i64 " emit
 end
 
-func wasm_store int64 : in
-    let width
+func wasm_store width int64 : in
     "i64.store" emit
     if width 8 < then width 8 * number end
 end
 
-func wasm_array int64 int64 : in
-    let width n
+func wasm_array width int64 n int64 : in
     1 wasm_operands
     "    local.set $c" line
 
@@ -373,8 +356,7 @@ func wasm_array int64 int64 : in
     1 wasm_results
 end
 
-func wasm_types string int64 : in
-    let name n
+func wasm_types name string n int64 : in
     if n 0 = then return end
 
     "    (" emit name emit
@@ -391,8 +373,7 @@ func wasm_call_ptr int64 : in
     "result" fn Function.results ?? wasm_types
 end
 
-func wasm_operation ptr@Instruction : in
-    let ins
+func wasm_operation ins ptr@Instruction : in
     ins Instruction.op ?? let op
     ins Instruction.value ?? let value
 
@@ -454,8 +435,7 @@ func wasm_operation ptr@Instruction : in
     outputs wasm_results
 end
 
-func wasm_slot ptr@Binding int64 string : in
-    let bindings slot action
+func wasm_slot bindings ptr@Binding slot int64 action string : in
     bindings slot resolve_slot let slot
     bindings slot + Binding.local ?? let local
     if local then "local." else "global." end emit
@@ -463,8 +443,7 @@ func wasm_slot ptr@Binding int64 string : in
     if local then local else slot end number
 end
 
-func wasm_init_slot ptr@Binding int64 int64 : in
-    let bindings head fallback
+func wasm_init_slot bindings ptr@Binding head int64 fallback int64 : in
     "    " emit
     if fallback then bindings fallback "get" wasm_slot
     else "i64.const 0" emit end
@@ -474,8 +453,7 @@ end
 ; A return can make an else or end unreachable while its Wasm block still needs closing.
 declare wasm_closes int64 LIMIT
 
-func wasm_slot_count int64 int64 : int64 in
-    let i count
+func wasm_slot_count i int64 count int64 : int64 in
     if dynamic_stack ?? then MAX_SYSCALL_ARGS 1 + return end
 
     0 let slots
@@ -486,17 +464,14 @@ func wasm_slot_count int64 int64 : int64 in
     slots
 end
 
-func wasm_locals string int64 int64 : in
-    let name i last
-
+func wasm_locals name string i int64 last int64 : in
     while i last <= do
         "    (local $" emit name emit i number " i64)" line
         i 1 + let i
     end
 end
 
-func wasm_signature int64 int64 : in
-    let arity results
+func wasm_signature arity int64 results int64 : in
     1 let i
 
     while i arity <= do
@@ -507,8 +482,7 @@ func wasm_signature int64 int64 : in
     "result" results wasm_types
 end
 
-func wasm_body int64 int64 ptr@Instruction ptr@Binding int64 : in
-    let i count code bindings frame
+func wasm_body i int64 count int64 code ptr@Instruction bindings ptr@Binding frame int64 : in
     "    (local $a i64) (local $b i64) (local $c i64)" line
     if i 0 = needs_args ?? && then "    call $inputs" line end
     if frame then
@@ -587,8 +561,7 @@ func wasm_body int64 int64 ptr@Instruction ptr@Binding int64 : in
     end
 end
 
-func wasm_literal ptr@Instruction : in
-    let ins
+func wasm_literal ins ptr@Instruction : in
     if ins intern_literal ins != then return end
 
     "  (data (i32.const " emit ins Instruction.value ?? number ") \"" emit
@@ -606,8 +579,7 @@ func wasm_literal ptr@Instruction : in
     "\\00\")" line
 end
 
-func generate_wat int64 ptr@Instruction ptr@Binding : in
-    let count code bindings
+func generate_wat count int64 code ptr@Instruction bindings ptr@Binding : in
     "(module" line
     if needs_print ?? wasm_calls 3 + ?? || then
         "  (import \"wasi_snapshot_preview1\" \"fd_write\" (func $fd_write (param i32 i32 i32 i32) (result i32)))" line

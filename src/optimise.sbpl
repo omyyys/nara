@@ -23,8 +23,7 @@ var operand_count int64
 var branch_condition char
 var branch_unsigned bool
 
-func register_name int64 : string in
-    let r
+func register_name r int64 : string in
     if r 0 = then "r8"
     elif r 1 = then "r9"
     elif r 2 = then "r10"
@@ -40,14 +39,12 @@ func operand int64 : ptr@Operand in operands operand_count ?? + swap - end
 
 func operand_is? ptr@Operand int64 : bool in swap Operand.kind ?? = end
 
-func set_operand ptr@Operand int64 int64 : in
-    let entry kind value
+func set_operand entry ptr@Operand kind int64 value int64 : in
     entry Operand.kind kind !!
     entry Operand.value value !!
 end
 
-func register_uses int64 : int64 in
-    let r
+func register_uses r int64 : int64 in
     0 let uses
     0 let i
 
@@ -66,8 +63,7 @@ func free_register : int64 in
     r
 end
 
-func emit_operand ptr@Operand : in
-    let entry
+func emit_operand entry ptr@Operand : in
     entry Operand.value ?? let value
 
     if entry OPERAND_REGISTER operand_is? then value register_name emit
@@ -79,13 +75,11 @@ func emit_operand ptr@Operand : in
     end
 end
 
-func load_operand ptr@Operand string : in
-    let entry dest
+func load_operand entry ptr@Operand dest string : in
     "    mov " emit dest emit ", " emit entry emit_operand "" line
 end
 
-func own_operand ptr@Operand : in
-    let entry
+func own_operand entry ptr@Operand : in
     if entry OPERAND_REGISTER operand_is? then
         if entry Operand.value ?? register_uses 1 = then return end
     end
@@ -95,35 +89,29 @@ func own_operand ptr@Operand : in
     entry OPERAND_REGISTER r set_operand
 end
 
-func load_register ptr@Operand : in
-    let entry
+func load_register entry ptr@Operand : in
     if entry OPERAND_REGISTER operand_is? ! then entry own_operand end
 end
 
-func immediate? int64 : bool in
-    let n
+func immediate? n int64 : bool in
     n -2147483648 >= n 2147483647 <= &&
 end
 
-func storable? ptr@Operand : bool in
-    let entry
+func storable? entry ptr@Operand : bool in
     entry OPERAND_REGISTER operand_is?
     entry OPERAND_INT operand_is? entry Operand.value ?? immediate? && ||
 end
 
-func load_source ptr@Operand : in
-    let entry
+func load_source entry ptr@Operand : in
     if entry storable? entry OPERAND_SLOT operand_is? || ! then entry own_operand end
 end
 
-func load_float ptr@Operand string : in
-    let entry dest
+func load_float entry ptr@Operand dest string : in
     if entry OPERAND_SLOT operand_is? ! then entry load_register end
     "    movq " emit dest emit ", " emit entry emit_operand "" line
 end
 
-func flush_below int64 : in
-    let kept
+func flush_below kept int64 : in
     operand_count ?? kept - let n
     if n 0 <= then return end
 
@@ -146,8 +134,7 @@ end
 
 func flush_operands : in 0 flush_below end
 
-func require_operands int64 : in
-    let n
+func require_operands n int64 : in
     n operand_count ?? - let missing
     if missing 0 <= then return end
 
@@ -173,35 +160,30 @@ func require_operands int64 : in
     end
 end
 
-func push_operand int64 int64 : in
-    let kind value
+func push_operand kind int64 value int64 : in
     if operand_count ?? OPERAND_LIMIT = then OPERAND_LIMIT 1 - flush_below end
 
     operand_count dup ?? 1 + !!
     1 operand kind value set_operand
 end
 
-func copy_operand int64 : in
-    let depth
+func copy_operand depth int64 : in
     depth require_operands
     depth operand let entry
     entry Operand.kind ?? entry Operand.value ?? push_operand
 end
 
-func drop_operands int64 : in
-    let n
+func drop_operands n int64 : in
     operand_count dup ?? n - !!
 end
 
-func swap_operands ptr@Operand ptr@Operand : in
-    let a b
+func swap_operands a ptr@Operand b ptr@Operand : in
     a Operand.kind ?? a Operand.value ?? let kind value
     a b Operand.kind ?? b Operand.value ?? set_operand
     b kind value set_operand
 end
 
-func push_result string string : in
-    let move source
+func push_result move string source string : in
     free_register let r
     "    " emit move emit " " emit r register_name emit ", " emit source line
     OPERAND_REGISTER r push_operand
@@ -233,8 +215,7 @@ func constants? : bool in
     1 operand OPERAND_INT operand_is? 2 operand OPERAND_INT operand_is? &&
 end
 
-func fold_binary ptr@Instruction : bool in
-    let ins
+func fold_binary ins ptr@Instruction : bool in
     if constants? ! then false return end
 
     ins Instruction.op ?? let op
@@ -250,8 +231,7 @@ func fold_binary ptr@Instruction : bool in
     true
 end
 
-func fold_float char : bool in
-    let op
+func fold_float op char : bool in
     if constants? ! then false return end
 
     declare values float64 2
@@ -264,8 +244,7 @@ func fold_float char : bool in
     true
 end
 
-func fold_cast ptr@Instruction : bool in
-    let ins
+func fold_cast ins ptr@Instruction : bool in
     ins Instruction.op ?? let op
     1 operand let entry
     if entry OPERAND_INT operand_is? ! then false return end
@@ -287,8 +266,7 @@ func fold_cast ptr@Instruction : bool in
     true
 end
 
-func power_shift int64 : int64 in
-    let n
+func power_shift n int64 : int64 in
     if n 0 <= n n 1 - & 0 != || then -1 return end
 
     0 let shift
@@ -299,18 +277,15 @@ func power_shift int64 : int64 in
     shift
 end
 
-func emit_pair string ptr@Operand ptr@Operand : in
-    let op a b
+func emit_pair op string a ptr@Operand b ptr@Operand : in
     "    " emit op emit " " emit a emit_operand ", " emit b emit_operand "" line
 end
 
-func emit_immediate string ptr@Operand int64 : in
-    let op entry value
+func emit_immediate op string entry ptr@Operand value int64 : in
     "    " emit op emit " " emit entry emit_operand ", " value "" indexed
 end
 
-func scale_operand ptr@Operand int64 : in
-    let entry factor
+func scale_operand entry ptr@Operand factor int64 : in
     if factor 1 = then return end
 
     entry own_operand
@@ -324,8 +299,7 @@ func scale_operand ptr@Operand int64 : in
     end
 end
 
-func emit_arithmetic char : in
-    let op
+func emit_arithmetic op char : in
     2 operand 1 operand let a b
 
     if op '-' != a OPERAND_REGISTER operand_is? ! && then
@@ -355,8 +329,7 @@ func emit_arithmetic char : in
     1 drop_operands
 end
 
-func emit_offset int64 bool : in
-    let stride reversed
+func emit_offset stride int64 reversed bool : in
     if reversed then 2 operand 1 operand swap_operands end
     1 operand let index
 
@@ -366,8 +339,7 @@ func emit_offset int64 bool : in
     '+' emit_arithmetic
 end
 
-func emit_extension ptr@Operand int64 bool : in
-    let entry bits signed
+func emit_extension entry ptr@Operand bits int64 signed bool : in
     if bits 64 = then return end
     entry own_operand
     if signed ! bits 32 < && then
@@ -378,8 +350,7 @@ func emit_extension ptr@Operand int64 bool : in
     end
 end
 
-func emit_shift char int64 : in
-    let op kind
+func emit_shift op char kind int64 : in
     2 operand 1 operand let a b
     if op OP_SHL = then "shl" elif kind signed_integer? then "sar" else "shr" end let name
     kind integer_bits let bits
@@ -396,8 +367,7 @@ func emit_shift char int64 : in
     1 drop_operands
 end
 
-func emit_division char bool : in
-    let op unsigned
+func emit_division op char unsigned bool : in
     2 operand 1 operand let a b
     -1 let shift
     if b OPERAND_INT operand_is? then b Operand.value ?? power_shift let shift end
@@ -424,8 +394,7 @@ func emit_division char bool : in
     "mov" if op '/' = then "rax" else "rdx" end push_result
 end
 
-func condition_code char bool : string in
-    let op unsigned
+func condition_code op char unsigned bool : string in
     if op '=' = then "e"
     elif op OP_NE = then "ne"
     elif unsigned then
@@ -439,8 +408,7 @@ func condition_code char bool : string in
     else "ge" end
 end
 
-func invert_comparison char : char in
-    let op
+func invert_comparison op char : char in
     if op '=' = then OP_NE
     elif op OP_NE = then '='
     elif op '<' = then OP_GE
@@ -449,8 +417,7 @@ func invert_comparison char : char in
     else '<' end
 end
 
-func mirror_comparison char : char in
-    let op
+func mirror_comparison op char : char in
     if op '<' = then '>'
     elif op OP_LE = then OP_GE
     elif op '>' = then '<'
@@ -474,9 +441,7 @@ func push_flag : in
     OPERAND_REGISTER r push_operand
 end
 
-func emit_comparison ptr@Instruction char : in
-    let ins op
-
+func emit_comparison ins ptr@Instruction op char : in
     ; Flushing changes the flags, so it has to happen before the comparison
     ins branch_follows? let fused
     if fused then 2 flush_below end
@@ -502,8 +467,7 @@ func emit_comparison ptr@Instruction char : in
     end
 end
 
-func emit_zero_test ptr@Operand : in
-    let entry
+func emit_zero_test entry ptr@Operand : in
     if entry OPERAND_SLOT operand_is? then "cmp" entry 0 emit_immediate
     else
         entry load_register
@@ -511,8 +475,7 @@ func emit_zero_test ptr@Operand : in
     end
 end
 
-func emit_not ptr@Instruction : in
-    let ins
+func emit_not ins ptr@Instruction : in
     1 operand let entry
 
     if entry OPERAND_INT operand_is? then
@@ -523,8 +486,7 @@ func emit_not ptr@Instruction : in
     end
 end
 
-func emit_logical ptr@Instruction : in
-    let ins
+func emit_logical ins ptr@Instruction : in
     ins branch_follows? let fused
     if fused then 2 flush_below end
 
@@ -538,8 +500,7 @@ func emit_logical ptr@Instruction : in
     if fused then branch_condition OP_NE !! else push_flag end
 end
 
-func emit_condition int64 : in
-    let target
+func emit_condition target int64 : in
     branch_condition ?? let op
 
     if op '\0' = then
@@ -565,9 +526,7 @@ end
 
 define CLEAR_LIMIT 128
 
-func clear_frame int64 : in
-    let size
-
+func clear_frame size int64 : in
     if size CLEAR_LIMIT > then
         "    mov rdi, rsp\n    xor eax, eax" line
         "    mov ecx, " size 8 / "" indexed
@@ -589,14 +548,12 @@ define INLINE_LIMIT 40
 declare inline_ends int64 LIMIT
 declare inline_costs int64 LIMIT
 
-func straight_line? char : bool in
-    let op
+func straight_line? op char : bool in
     op starts_condition? op unconditional_jump? || op storage_op? ||
     op OP_THEN = || op OP_DO = || op OP_END = || op OP_CALL_PTR = || !
 end
 
-func measure_inline int64 : in
-    let index
+func measure_inline index int64 : in
     functions index + Function.start ?? 1 + let i
     0 let cost
 
@@ -635,8 +592,7 @@ func find_inlines : in
     end
 end
 
-func emit_inline ptr@Instruction : in
-    let ins
+func emit_inline ins ptr@Instruction : in
     ins Instruction.value ?? let index
     inline_call ?? let previous
 

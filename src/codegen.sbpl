@@ -20,8 +20,7 @@ func flush_asm : in
     asm_used 0 !!
 end
 
-func emit string : in
-    let text
+func emit text string : in
     if asm_failed ?? then return end
     text strlen let n
     if asm_used ?? n + LIMIT > then
@@ -43,8 +42,7 @@ func number int64 : in
     buf emit
 end
 
-func indexed string int64 string : in
-    let prefix n suffix
+func indexed prefix string n int64 suffix string : in
     prefix emit n number suffix line
 end
 
@@ -90,8 +88,7 @@ func emit_print : in
     "    ret" line
 end
 
-func emit_runtime int64 : in
-    let slots
+func emit_runtime slots int64 : in
     if needs_print ?? then emit_print end
     "_start:" line
     "    mov r12, __dstack__" line
@@ -108,8 +105,7 @@ func emit_runtime int64 : in
     "    mov [__envp__], rax" line
 end
 
-func emit_syscall int64 : in
-    let n
+func emit_syscall n int64 : in
     if n then
         "    sub r12, " n 8 * "" indexed
         "    mov rdi, [r12]" line
@@ -122,8 +118,7 @@ func emit_syscall int64 : in
     "    mov rax, [r12-8]\n    syscall\n    mov [r12-8], rax" line
 end
 
-func emit_float char : in
-    let op
+func emit_float op char : in
     2 require_operands
     if op fold_float then return end
 
@@ -153,8 +148,7 @@ func emit_float char : in
     end
 end
 
-func emit_binary ptr@Instruction : in
-    let ins
+func emit_binary ins ptr@Instruction : in
     ins Instruction.op ?? let op
     ins integer_kind let kind
     2 require_operands
@@ -172,8 +166,7 @@ func emit_binary ptr@Instruction : in
     if kind then 1 operand kind integer_bits kind signed_small? emit_extension end
 end
 
-func emit_unary ptr@Instruction : in
-    let ins
+func emit_unary ins ptr@Instruction : in
     ins Instruction.op ?? let op
     1 require_operands
     1 operand let entry
@@ -202,8 +195,7 @@ func emit_unary ptr@Instruction : in
     end
 end
 
-func emit_read int64 bool : in
-    let width signed
+func emit_read width int64 signed bool : in
     1 require_operands
     1 operand let entry
     entry own_operand
@@ -224,8 +216,7 @@ func emit_read int64 bool : in
     else ", [" end emit r emit "]" line
 end
 
-func emit_write int64 : in
-    let width
+func emit_write width int64 : in
     2 require_operands
     2 operand 1 operand let address source
     address load_register
@@ -245,8 +236,7 @@ func emit_write int64 : in
     2 drop_operands
 end
 
-func emit_array int64 int64 : in
-    let width n
+func emit_array width int64 n int64 : in
     1 flush_below
     1 operand "rdi" load_operand
     "    sub r12, " n 8 * "\n    mov rsi, r12" indexed
@@ -258,8 +248,7 @@ func emit_array int64 int64 : in
     else "    mov ecx, " n "\n    rep movsq" indexed end
 end
 
-func emit_operation ptr@Instruction : in
-    let ins
+func emit_operation ins ptr@Instruction : in
     ins Instruction.op ?? let op
     ins Instruction.value ?? let value
 
@@ -336,16 +325,14 @@ func emit_operation ptr@Instruction : in
     end
 end
 
-func resolve_slot ptr@Binding int64 : int64 in
-    let bindings slot
+func resolve_slot bindings ptr@Binding slot int64 : int64 in
     while bindings slot + Binding.slot ?? slot != do
         bindings slot + Binding.slot ?? let slot
     end
     slot
 end
 
-func emit_slot ptr@Binding int64 : in
-    let bindings slot
+func emit_slot bindings ptr@Binding slot int64 : in
     bindings slot resolve_slot let slot
     bindings slot + Binding.local ?? let local
     if local then "[rbp-" emit local 8 * number
@@ -357,8 +344,7 @@ func store_slot ptr@Binding int64 : in
     "    mov " emit emit_slot ", rax" line
 end
 
-func emit_literal ptr@Instruction int64 : in
-    let ins index
+func emit_literal ins ptr@Instruction index int64 : in
     ins intern_literal let first
     if first ins != then
         ins Instruction.value first Instruction.value ?? !!
@@ -381,8 +367,7 @@ end
 declare frame_sizes int64 LIMIT
 declare object_offsets int64 LIMIT
 
-func layout_frames int64 ptr@Instruction ptr@Binding : in
-    let count code bindings
+func layout_frames count int64 code ptr@Instruction bindings ptr@Binding : in
     0 let fn
     0 let i
     while i count < do
@@ -410,8 +395,7 @@ func layout_frames int64 ptr@Instruction ptr@Binding : in
     end
 end
 
-func global_slots int64 ptr@Binding : int64 in
-    let count bindings
+func global_slots count int64 bindings ptr@Binding : int64 in
     count 1 - let i
     while i 0 > do
         bindings i + let entry
@@ -421,8 +405,7 @@ func global_slots int64 ptr@Binding : int64 in
     0
 end
 
-func emit_data int64 ptr@Instruction int64 : in
-    let count code slots
+func emit_data count int64 code ptr@Instruction slots int64 : in
     "section .data" line
     0 let i
     while i count < do
@@ -449,16 +432,14 @@ func emit_data int64 ptr@Instruction int64 : in
     end
 end
 
-func emit_object ptr@Binding int64 : in
-    let bindings i
+func emit_object bindings ptr@Binding i int64 : in
     object_offsets i + ?? let offset
     if offset then "    lea rax, [rbp-" offset "]" indexed
     else "    mov rax, obj_" i "" indexed end
     bindings i 1 + store_slot
 end
 
-func emit_function int64 : in
-    let index
+func emit_function index int64 : in
     "fn_" index ":" indexed
     "    push rbp\n    mov rbp, rsp" line
     frame_sizes index + ?? let size
@@ -468,8 +449,7 @@ func emit_function int64 : in
     end
 end
 
-func emit_branch_bindings ptr@Binding int64 int64 : in
-    let bindings head i
+func emit_branch_bindings bindings ptr@Binding head int64 i int64 : in
     while head i > do
         bindings head + let entry
         if entry Binding.slot ?? i > then
@@ -487,8 +467,7 @@ func emit_branch_bindings ptr@Binding int64 int64 : in
     end
 end
 
-func emit_body int64 int64 ptr@Instruction ptr@Binding : in
-    let i count code bindings
+func emit_body i int64 count int64 code ptr@Instruction bindings ptr@Binding : in
     while i count < do
         reachable i + ?? let state
         if state then
@@ -527,8 +506,7 @@ func emit_body int64 int64 ptr@Instruction ptr@Binding : in
     end
 end
 
-func generate_nasm int64 ptr@Instruction ptr@Binding : in
-    let count code bindings
+func generate_nasm count int64 code ptr@Instruction bindings ptr@Binding : in
     find_inlines
     count bindings global_slots let slots
     count code slots emit_data
@@ -559,8 +537,7 @@ func generate_nasm int64 ptr@Instruction ptr@Binding : in
     end
 end
 
-func suffix_path string string : string in
-    let path suffix
+func suffix_path path string suffix string : string in
     path strlen suffix strlen + 1 + malloc ptr@char let result
     if result NULL = then path "cannot allocate output path" file_error end
     result path strcpy
@@ -568,8 +545,7 @@ func suffix_path string string : string in
     result
 end
 
-func check_output_path string : in
-    let path
+func check_output_path path string : in
     AT_FDCWD path O_PATH 0 sys_openat let fd
     if fd 0 < then return end
     if fd directory? then fd sys_close drop path "output is a directory" file_error end
@@ -580,8 +556,7 @@ func check_output_path string : in
     if resolved included? then path "output would overwrite the input file" file_error end
 end
 
-func output_path string : string in
-    let file
+func output_path file string : string in
     if output_file ?? NULL != then output_file ?? let file end
     if file ?? '/' != then "./" file suffix_path let file end
     if output_file ?? NULL != then file return end
@@ -594,8 +569,7 @@ func output_path string : string in
     file ".out" suffix_path
 end
 
-func run_tool ptr@ptr@char : bool in
-    let args
+func run_tool args ptr@ptr@char : bool in
     sys_fork let child
     if child 0 < then false return end
     if child 0 = then
@@ -608,8 +582,7 @@ func run_tool ptr@ptr@char : bool in
     child status 0 NULL sys_wait4 child = status ?? 0 = &&
 end
 
-func assemble string string string : bool in
-    let asm obj exe
+func assemble asm string obj string exe string : bool in
     declare args string 10
     args "env" !!
     args 1 + "nasm" !!
@@ -632,8 +605,7 @@ end
 
 include "wasm_codegen.sbpl"
 
-func compile_program string int64 ptr@Instruction ptr@Binding : in
-    let file count code bindings
+func compile_program file string count int64 code ptr@Instruction bindings ptr@Binding : in
     count code mark_reachable
     count code bindings layout_frames
     file output_path let exe

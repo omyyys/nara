@@ -14,8 +14,7 @@ var fixed_choices int64
 func generic? ptr@Function : bool in Function.type_param_count ?? 0 != end
 
 ; Structs are numbered after every function
-func generic_for int64 : ptr@Function in
-    let index
+func generic_for index int64 : ptr@Function in
     if index LIMIT < then functions index + else layouts index LIMIT - + Layout.function end
 end
 
@@ -34,8 +33,7 @@ func open_type? int64 : bool in
     false
 end
 
-func substitute_type int64 ptr@int64 : int64 in
-    let kind args
+func substitute_type kind int64 args ptr@int64 : int64 in
     if kind open_type? ! then kind return end
 
     kind type_base let base
@@ -55,8 +53,7 @@ func print_type_param int64 : in
     STDERR param TypeParam.name ?? param TypeParam.length ?? sys_write drop
 end
 
-func print_type_args ptr@Function ptr@int64 : in
-    let fn args
+func print_type_args fn ptr@Function args ptr@int64 : in
     0 let i
     while i fn Function.type_param_count ?? < do
         "@" eprints args i + ?? print_type
@@ -89,8 +86,7 @@ func instance_notes ptr@Position : in
 end
 
 ; Returns false when the shapes differ 
-func infer_type ptr@Instruction int64 int64 : bool in
-    let ins declared actual
+func infer_type ins ptr@Instruction declared int64 actual int64 : bool in
     if declared open_type? ! abandoned ?? || then true return end
 
     declared type_base let base
@@ -131,8 +127,7 @@ func infer_type ptr@Instruction int64 int64 : bool in
     true
 end
 
-func type_count_error string int64 int64 int64 : in
-    let name len n count
+func type_count_error name string len int64 n int64 count int64 : in
     STDERR name len sys_write drop
     " requires " eprints n eprint_int " type arguments but got " eprints count eprint_int "" eputs
 end
@@ -155,8 +150,7 @@ func fix_choices ptr@Instruction : in
 end
 
 ; Returns the parameter count (once every type is known!)
-func first_unknown ptr@Function : int64 in
-    let fn
+func first_unknown fn ptr@Function : int64 in
     0 let i
     while i fn Function.type_param_count ?? < do
         if type_choices i + ?? 0 = then break end
@@ -166,8 +160,7 @@ func first_unknown ptr@Function : int64 in
 end
 
 ; Returns false when some types are left to infer
-func explicit_types ptr@Instruction ptr@Function : bool in
-    let ins fn
+func explicit_types ins ptr@Instruction fn ptr@Function : bool in
     clear_choices
     ins fix_choices
     fixed_choices ?? let fixed
@@ -189,8 +182,7 @@ func explicit_types ptr@Instruction ptr@Function : bool in
     true
 end
 
-func infer_list ptr@Instruction ptr@int64 int64 ptr@int64 int64 : bool in
-    let ins declared n actual m
+func infer_list ins ptr@Instruction declared ptr@int64 n int64 actual ptr@int64 m int64 : bool in
     true let matches
     0 let i
     while i n < i m < && do
@@ -200,8 +192,7 @@ func infer_list ptr@Instruction ptr@int64 int64 ptr@int64 int64 : bool in
     matches
 end
 
-func infer_call ptr@Instruction ptr@Function int64 : in
-    let ins fn stack
+func infer_call ins ptr@Instruction fn ptr@Function stack int64 : in
     fn Function.arity ?? let n
     stack type_depth n >= let matches
 
@@ -223,14 +214,12 @@ func infer_call ptr@Instruction ptr@Function int64 : in
     end
 end
 
-func infer_reference ptr@Instruction ptr@Function ptr@Function : in
-    let ins fn other
+func infer_reference ins ptr@Instruction fn ptr@Function other ptr@Function : in
     ins fn Function.inputs ?? fn Function.arity ?? other Function.inputs ?? other Function.arity ?? infer_list drop
     ins fn Function.outputs ?? fn Function.results ?? other Function.outputs ?? other Function.results ?? infer_list drop
 end
 
-func find_instance ptr@Function ptr@int64 : int64 in
-    let fn args
+func find_instance fn ptr@Function args ptr@int64 : int64 in
     fn Function.type_param_count ?? sizeof(int64) * let size
     fn Function.instances ?? let i
     while i do
@@ -241,8 +230,7 @@ func find_instance ptr@Function ptr@int64 : int64 in
     0
 end
 
-func substitute_list ptr@int64 int64 ptr@int64 : ptr@int64 in
-    let kinds n args
+func substitute_list kinds ptr@int64 n int64 args ptr@int64 : ptr@int64 in
     signature_types signature_size ?? + let list
     0 let i
     while i n < do
@@ -253,8 +241,7 @@ func substitute_list ptr@int64 int64 ptr@int64 : ptr@int64 in
 end
 
 ; Equal arguments share one layout, so type IDs still compare directly
-func struct_instance int64 ptr@int64 : int64 in
-    let template args
+func struct_instance template int64 args ptr@int64 : int64 in
     template generic_for let fn
     fn args find_instance let index
 
@@ -279,8 +266,7 @@ func struct_instance int64 ptr@int64 : int64 in
     index LIMIT - TYPE_STRUCT +
 end
 
-func instance_fields ptr@Layout : in
-    let layout
+func instance_fields layout ptr@Layout : in
     layout Layout.function let fn
     layouts fn Function.template ?? LIMIT - + let template
     template Layout.count ?? let n
@@ -303,8 +289,7 @@ func instance_fields ptr@Layout : in
 end
 
 ; Array.len takes its type arguments from the pointer on the stack
-func field_struct int64 int64 : int64 in
-    let stack owner
+func field_struct stack int64 owner int64 : int64 in
     stack top_type pointee let kind
     if owner open_type? kind struct_type? && then
         if owner struct_function Function.template ?? kind struct_function Function.template ?? = then kind return end
@@ -312,8 +297,7 @@ func field_struct int64 int64 : int64 in
     owner
 end
 
-func instance_signature ptr@Instruction ptr@Function ptr@Function : in
-    let ins fn source
+func instance_signature ins ptr@Instruction fn ptr@Function source ptr@Function : in
     source Function.arity ?? let arity
     arity source Function.results ?? + let n
 
@@ -337,16 +321,14 @@ func instance_signature ptr@Instruction ptr@Function ptr@Function : in
 end
 
 ; Filled in on first use, since a function type can mention itself
-func call_signature ptr@Instruction int64 : ptr@Function in
-    let ins kind
+func call_signature ins ptr@Instruction kind int64 : ptr@Function in
     kind struct_function let fn
     if fn Function.outputs ?? NULL = then ins fn fn Function.template ?? generic_for instance_signature end
     fn
 end
 
 ; Jump targets move with the copy, and every type parameter becomes a real type
-func rewrite_instance ptr@Function int64 int64 : in
-    let fn index delta
+func rewrite_instance fn ptr@Function index int64 delta int64 : in
     fn Function.type_args ?? let args
     functions fn Function.template ?? + Function.failed let failed
     fn Function.start ?? let i
@@ -393,8 +375,7 @@ func rewrite_instance ptr@Function int64 int64 : in
     end
 end
 
-func create_instance ptr@Instruction int64 : int64 in
-    let ins template
+func create_instance ins ptr@Instruction template int64 : int64 in
     functions template + let fn
     functions current_function ?? + Function.depth ?? 1 + let depth
     program_size ?? let start
@@ -426,8 +407,7 @@ func create_instance ptr@Instruction int64 : int64 in
     index
 end
 
-func instantiate ptr@Instruction int64 : int64 in
-    let ins template
+func instantiate ins ptr@Instruction template int64 : int64 in
     if abandoned ?? then 0 return end
     functions template + let fn
     fn first_unknown let i
@@ -445,8 +425,7 @@ func instantiate ptr@Instruction int64 : int64 in
     if index then index else ins template create_instance end
 end
 
-func reference_type ptr@Instruction int64 ptr@Function : int64 in
-    let ins owner fn
+func reference_type ins ptr@Instruction owner int64 fn ptr@Function : int64 in
     if owner open_type? ! abandoned ?? || then owner return end
 
     owner struct_function let expected

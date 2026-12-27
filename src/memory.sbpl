@@ -21,8 +21,7 @@ var guest_argc int64
 var guest_argv int64
 var guest_envp int64
 
-func reserve ptr@char int64 bool : int64 in
-    let data size local
+func reserve data ptr@char size int64 local bool : int64 in
     block_count ?? let i
     if i capacity ?? = then
         capacity i 2 * 64 + !!
@@ -43,8 +42,7 @@ func reserve ptr@char int64 bool : int64 in
     block Block.address ??
 end
 
-func allocate_object ptr@Instruction bool : int64 in
-    let ins local
+func allocate_object ins ptr@Instruction local bool : int64 in
     ins 1 + Instruction.value ?? let size
     if size 0 = then ins Instruction.pos "invalid allocation size" runtime_error end
 
@@ -60,8 +58,7 @@ func allocate_object ptr@Instruction bool : int64 in
     size local reserve
 end
 
-func release_locals int64 : in
-    let first
+func release_locals first int64 : in
     first let dest
 
     while first block_count ?? < do
@@ -90,8 +87,7 @@ var heap_data ptr@char
 var heap_size int64
 var heap_capacity int64
 
-func change_break int64 : int64 in
-    let requested
+func change_break requested int64 : int64 in
     heap_size ?? let old
     if requested HEAP_BASE < requested HEAP_BASE HEAP_LIMIT + > || then
         HEAP_BASE old + return
@@ -132,8 +128,7 @@ func change_break int64 : int64 in
     requested
 end
 
-func guest_region int64 : int64 ptr@char in
-    let address
+func guest_region address int64 : int64 ptr@char in
     if address MEMORY_BASE < then
         if address HEAP_BASE >= address HEAP_BASE heap_size ?? + < && then
             address HEAP_BASE - let offset
@@ -163,8 +158,7 @@ func guest_region int64 : int64 ptr@char in
     NULL ptr@char 0
 end
 
-func guest_range int64 int64 : ptr@char in
-    let address width
+func guest_range address int64 width int64 : ptr@char in
     if width 0 <= then NULL ptr@char return end
     address guest_region let data remaining
     if width remaining > then NULL ptr@char else data end
@@ -181,8 +175,7 @@ func guest_string int64 : string in
     NULL ptr@char
 end
 
-func memory_address int64 ptr@Instruction : ptr@char in
-    let address ins
+func memory_address address int64 ins ptr@Instruction : ptr@char in
     ins Instruction.value ?? let width
     address width guest_range let p
     if p NULL != then p return end
@@ -195,13 +188,11 @@ func memory_address int64 ptr@Instruction : ptr@char in
     NULL ptr@char
 end
 
-func store_string string int64 : int64 in
-    let data len
+func store_string data string len int64 : int64 in
     data len copy_text len 1 + false reserve
 end
 
-func store_vector ptr@ptr@char int64 : int64 in
-    let strings n
+func store_vector strings ptr@ptr@char n int64 : int64 in
     n 1 + 8 * let bytes
     bytes malloc ptr@int64 let entries
     if entries NULL = then "sbpl: cannot allocate guest memory" eputs 1 exit end
@@ -217,8 +208,7 @@ func store_vector ptr@ptr@char int64 : int64 in
     entries ptr@char bytes false reserve
 end
 
-func init_arguments string int64 : in
-    let file first
+func init_arguments file string first int64 : in
     first 1 >= first argc <= && "invalid guest argument offset" assert_msg
     argc first - 1 + let n
     ; Reuse the slot before the guest arguments for argv[0].
@@ -235,9 +225,7 @@ func init_arguments string int64 : in
     guest_envp envp vars store_vector !!
 end
 
-func string_address ptr@Instruction : int64 in
-    let ins
-
+func string_address ins ptr@Instruction : int64 in
     if ins Instruction.value ?? then ins Instruction.value ?? return end
 
     ins intern_literal let first

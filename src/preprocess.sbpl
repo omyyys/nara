@@ -12,9 +12,7 @@ var include_depth int64
 declare included string LIMIT
 var file_count int64
 
-func read_source string int64 : int64 in
-    let file fd
-
+func read_source file string fd int64 : int64 in
     0 let size
     1 let n
 
@@ -34,8 +32,7 @@ func read_source string int64 : int64 in
     size
 end
 
-func copy_text string int64 : string in
-    let text len
+func copy_text text string len int64 : string in
     len 1 + malloc ptr@char let copy
     if copy NULL = then "sbpl: cannot allocate source text" eputs 1 exit end
 
@@ -44,15 +41,13 @@ func copy_text string int64 : string in
     copy
 end
 
-func read_link string string : in
-    let path buf
+func read_link path string buf string : in
     path buf PATH_LIMIT sys_readlink let n
     if n 0 < n PATH_LIMIT >= || then path "cannot resolve path" file_error end
     buf n + '\0' !!
 end
 
-func fd_path int64 string : in
-    let fd path
+func fd_path fd int64 path string : in
     declare link char 40
 
     link "/proc/self/fd/" strcpy
@@ -60,8 +55,7 @@ func fd_path int64 string : in
     link path read_link
 end
 
-func included? string : bool in
-    let path
+func included? path string : bool in
     0 let i
     while i file_count ?? < do
         if included i + ?? path streq? then true return end
@@ -71,8 +65,7 @@ func included? string : bool in
     false
 end
 
-func relative_path string string : in
-    let name path
+func relative_path name string path string : in
     path let p
     while name ?? do
         if name ?? '/' = then name 1 + let name
@@ -95,8 +88,7 @@ func relative_path string string : in
     p '\0' !!
 end
 
-func remember_file int64 string : string in
-    let fd name
+func remember_file fd int64 name string : string in
     declare path char PATH_LIMIT
     if wasi_host ?? then name path relative_path else fd path fd_path end
     if path included? then NULL ptr@char return end
@@ -109,8 +101,7 @@ func remember_file int64 string : string in
     name
 end
 
-func open_source ptr@Lexer string : in
-    let lexer file
+func open_source lexer ptr@Lexer file string : in
     file fopenr let fd
     if fd 0 < then file "cannot open input" file_error end
 
@@ -121,8 +112,7 @@ func open_source ptr@Lexer string : in
     lexer file start size init_lexer
 end
 
-func directory? int64 : bool in
-    let fd
+func directory? fd int64 : bool in
     ; Linux x86-64 struct stat has st_mode at byte 24.
     declare info int64 18
     if fd info sys_fstat 0 < then true return end
@@ -138,8 +128,7 @@ func open_candidate string : int64 in
     fd
 end
 
-func open_include string string string : int64 in
-    let parent name path
+func open_include parent string name string path string : int64 in
     if name ?? '/' = then
         if wasi_host ?? then -1 return end
         name open_candidate return
@@ -167,8 +156,7 @@ func open_include string string string : int64 in
     path open_candidate
 end
 
-func process_include ptr@Lexer : in
-    let lexer
+func process_include lexer ptr@Lexer : in
     lexer skip_inline
     if lexer current '"' != then lexer Lexer.pos "expected string literal after 'include'" lexer_error end
 
@@ -223,8 +211,7 @@ declare definition_heads ptr@Definition 256
 var definition_count int64
 var expansions int64
 
-func comparison_suffix ptr@Lexer : int64 in
-    let lexer
+func comparison_suffix lexer ptr@Lexer : int64 in
     lexer current let c
     if c '=' = then 1 return end
     if c '<' != c '>' != && then 0 return end
@@ -234,8 +221,7 @@ func comparison_suffix ptr@Lexer : int64 in
     if next '=' = then 2 else 1 end
 end
 
-func definition_end ptr@Lexer : in
-    let lexer
+func definition_end lexer ptr@Lexer : in
     '\0' let quote
     false let escaped
 
@@ -260,8 +246,7 @@ func definition_end ptr@Lexer : in
     end
 end
 
-func process_define ptr@Lexer : in
-    let lexer
+func process_define lexer ptr@Lexer : in
     lexer skip_inline
     lexer current let c
     if c word_start? ! then lexer Lexer.pos "expected identifier after 'define'" lexer_error end
@@ -293,8 +278,7 @@ func process_define ptr@Lexer : in
     if lexer current '\n' = then lexer advance end
 end
 
-func expand_definition ptr@Lexer ptr@Token int64 : bool in
-    let lexer tok suffix
+func expand_definition lexer ptr@Lexer tok ptr@Token suffix int64 : bool in
     tok Token.start ?? let name
     tok Token.length ?? let len
 
@@ -322,9 +306,7 @@ func expand_definition ptr@Lexer ptr@Token int64 : bool in
     true
 end
 
-func preprocess ptr@Lexer ptr@Token : bool in
-    let lexer tok
-
+func preprocess lexer ptr@Lexer tok ptr@Token : bool in
     if tok Token.kind ?? TOK_WORD != then false return end
     if tok "define" word_is? then lexer process_define true return end
     if tok "include" word_is? then lexer process_include true return end

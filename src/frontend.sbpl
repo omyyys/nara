@@ -12,8 +12,7 @@ declare stack int64 LIMIT
 var unsafe_mode bool
 var silent bool
 
-func log_msg string string : in
-    let file message
+func log_msg file string message string : in
     if silent ?? then return end
 
     "sbpl: " prints
@@ -34,8 +33,7 @@ func lowering_diagnostic ptr@Instruction : in
     Instruction.pos "type error" diagnostic
 end
 
-func load_program string : int64 in
-    let file
+func load_program file string : int64 in
     var lexer Lexer
     lexer file open_source
     lexer program parse let count

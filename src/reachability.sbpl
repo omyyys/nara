@@ -17,19 +17,16 @@ define STACK_SLOT_LIMIT 1000
 ; Set when paths disagree on the stack depth, or when it exceeds the limit
 var dynamic_stack bool
 
-func storage_op? char : bool in
-    let op
+func storage_op? op char : bool in
     op OP_VAR = op OP_DECLARE = || op OP_GLOBAL = ||
 end
 
-func unconditional_jump? char : bool in
-    let op
+func unconditional_jump? op char : bool in
     op OP_ELIF = op OP_ELSE = || op OP_LOOP = || op loop_jump? ||
 end
 
 ; Returns the number of values consumed, then the number produced
-func stack_effect ptr@Instruction : int64 int64 in
-    let ins
+func stack_effect ins ptr@Instruction : int64 int64 in
     ins Instruction.op ?? let op
     ins Instruction.value ?? let value
     op stack_inputs let inputs
@@ -62,8 +59,7 @@ func stack_effect ptr@Instruction : int64 int64 in
     else 2 1 end
 end
 
-func visit_instruction int64 int64 : in
-    let i depth
+func visit_instruction i int64 depth int64 : in
     stack_depths i + let entry
 
     if reachable i + ?? then
@@ -79,8 +75,7 @@ func visit_instruction int64 int64 : in
 end
 
 ; Keep instruction indices stable for branch targets and binding slots
-func mark_reachable int64 ptr@Instruction : in
-    let count code
+func mark_reachable count int64 code ptr@Instruction : in
     0 0 visit_instruction
 
     while work_size ?? do

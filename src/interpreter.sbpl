@@ -1,8 +1,7 @@
 include "memory.sbpl"
 include "assert.sbpl"
 
-func float_op ptr@float64 char : in
-    let slot op
+func float_op slot ptr@float64 op char : in
     slot ?? let a
     slot 1 + ?? let b
 
@@ -24,8 +23,7 @@ func float_op ptr@float64 char : in
     end
 end
 
-func extend_integer int64 int64 : int64 in
-    let value kind
+func extend_integer value int64 kind int64 : int64 in
     kind integer_bits let bits
     if bits 64 = then value return end
     1 bits << let limit
@@ -34,8 +32,7 @@ func extend_integer int64 int64 : int64 in
 end
 
 ; Halve the dividend to fit signed division, then correct by at most one.
-func unsigned_divmod int64 int64 : int64 int64 in
-    let a b
+func unsigned_divmod a int64 b int64 : int64 int64 in
     if b 0 < then
         if a 0 < a b >= && then 1 a b - else 0 a end return
     end
@@ -44,8 +41,7 @@ func unsigned_divmod int64 int64 : int64 int64 in
     if r 0 < r b >= || then q 1 + r b - else q r end
 end
 
-func binary_value int64 int64 ptr@Instruction : int64 in
-    let a b ins
+func binary_value a int64 b int64 ins ptr@Instruction : int64 in
     ins Instruction.op ?? let op
 
     if op '+' = then a b + return end
@@ -95,13 +91,11 @@ func binary_value int64 int64 ptr@Instruction : int64 in
     if op '/' = then a b / else a b % end
 end
 
-func binary_op int64 int64 ptr@Instruction : int64 in
-    let ins
+func binary_op int64 int64 ins ptr@Instruction : int64 in
     ins binary_value ins integer_kind extend_integer
 end
 
-func store_elements int64 ptr@int64 int64 int64 : in
-    let address elements width n
+func store_elements address int64 elements ptr@int64 width int64 n int64 : in
     address width n * guest_range let dest
 
     0 let i
@@ -129,8 +123,7 @@ end
 declare frames Frame CALL_DEPTH 1 +
 declare globals Value LIMIT
 
-func value_slot ptr@Binding int64 ptr@Frame : ptr@Value in
-    let bindings slot frame
+func value_slot bindings ptr@Binding slot int64 frame ptr@Frame : ptr@Value in
     bindings slot + Binding.local ?? let local
 
     if local then frame Frame.locals ?? local 1 - + return end
@@ -138,9 +131,7 @@ func value_slot ptr@Binding int64 ptr@Frame : ptr@Value in
     globals slot +
 end
 
-func binding_slot ptr@Binding int64 ptr@Frame : ptr@Value in
-    let bindings slot frame
-
+func binding_slot bindings ptr@Binding slot int64 frame ptr@Frame : ptr@Value in
     while bindings slot + Binding.slot ?? slot != do
         bindings slot + Binding.slot ?? let slot
     end
@@ -148,8 +139,7 @@ func binding_slot ptr@Binding int64 ptr@Frame : ptr@Value in
     bindings slot frame value_slot
 end
 
-func bind_object ptr@Binding int64 ptr@Frame ptr@Instruction : in
-    let bindings slot frame ins
+func bind_object bindings ptr@Binding slot int64 frame ptr@Frame ins ptr@Instruction : in
     bindings slot frame value_slot Value.object let object
     if object ?? 0 = then object ins frame frames != allocate_object !! end
 
@@ -158,8 +148,7 @@ func bind_object ptr@Binding int64 ptr@Frame ptr@Instruction : in
     entry Value.initialized true !!
 end
 
-func load_binding ptr@Binding ptr@Instruction ptr@Frame : int64 in
-    let bindings ins frame
+func load_binding bindings ptr@Binding ins ptr@Instruction frame ptr@Frame : int64 in
     bindings ins Instruction.value ?? frame binding_slot let entry
 
     if entry Value.initialized ?? then entry Value.value ?? return end
@@ -180,9 +169,7 @@ func load_binding ptr@Binding ptr@Instruction ptr@Frame : int64 in
     0
 end
 
-func enter_call ptr@Frame ptr@Function int64 ptr@Instruction : ptr@Frame in
-    let frame fn caller ins
-
+func enter_call frame ptr@Frame fn ptr@Function caller int64 ins ptr@Instruction : ptr@Frame in
     if frame frames CALL_DEPTH + = then ins Instruction.pos "call depth limit exceeded" runtime_error end
 
     frame 1 + let frame
@@ -201,8 +188,7 @@ func enter_call ptr@Frame ptr@Function int64 ptr@Instruction : ptr@Frame in
     frame
 end
 
-func pointer_target ptr@Instruction int64 : ptr@Function in
-    let ins index
+func pointer_target ins ptr@Instruction index int64 : ptr@Function in
     ins Instruction.value ?? layout_for Layout.function let expected
 
     if index 0 > index function_count ?? <= && then
@@ -215,8 +201,7 @@ func pointer_target ptr@Instruction int64 : ptr@Function in
     NULL ptr@Function
 end
 
-func interpret int64 ptr@Instruction ptr@int64 ptr@Binding : in
-    let count code sp bindings
+func interpret count int64 code ptr@Instruction sp ptr@int64 bindings ptr@Binding : in
     sp let base
     LIMIT let slots
     STEP_LIMIT let steps

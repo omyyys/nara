@@ -4,8 +4,7 @@ define EBADF 9
 define EFAULT 14
 define ENOSYS 38
 
-func guest_time int64 : int64 in
-    let address
+func guest_time address int64 : int64 in
     NULL sys_time let now
     if address then
         address 8 guest_range let dest
@@ -15,8 +14,7 @@ func guest_time int64 : int64 in
     now
 end
 
-func web_syscall int64 ptr@int64 int64 : int64 in
-    let number args arity
+func web_syscall number int64 args ptr@int64 arity int64 : int64 in
     if arity 1 = then
         args ?? let a
         if number SYS_BRK = then a change_break return end

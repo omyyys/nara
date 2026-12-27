@@ -18,14 +18,12 @@ func eprint_int int64 : in
     buf eprints
 end
 
-func file_error string string : in
-    let file message
+func file_error file string message string : in
     file eprints ": error: " eprints message eputs
     1 exit
 end
 
-func diagnostic ptr@Position string : in
-    let pos kind
+func diagnostic pos ptr@Position kind string : in
     if kind "type error" streq? then pos instance_notes end
 
     pos Position.file ?? eprints ":" eprints
@@ -57,8 +55,7 @@ func abandon : in
     abandoned true !!
 end
 
-func runtime_error ptr@Position string : in
-    let pos message
+func runtime_error pos ptr@Position message string : in
     pos "runtime error" diagnostic message eputs
     1 exit
 end

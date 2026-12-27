@@ -5,13 +5,11 @@ func lowering_error ptr@Instruction string : in
     swap lowering_diagnostic eputs abandon
 end
 
-func unresolved ptr@Instruction string : in
-    let ins message
+func unresolved ins ptr@Instruction message string : in
     ins lowering_diagnostic message eprints ins write_name "" eputs abandon
 end
 
-func pointer_offset ptr@Instruction int64 char : int64 in
-    let ins kind op
+func pointer_offset ins ptr@Instruction kind int64 op char : int64 in
     if kind pointee struct_type? then
         ins Instruction.steps if op REVERSE_OFFSET_PTR = then 4 else 3 end char !!
     end
@@ -23,8 +21,7 @@ func pointer_offset ptr@Instruction int64 char : int64 in
     kind
 end
 
-func lower_binary ptr@Instruction int64 int64 : int64 in
-    let ins a b
+func lower_binary ins ptr@Instruction a int64 b int64 : int64 in
     ins Instruction.op ?? let op
 
     if a fixed_integer? b fixed_integer? || then
@@ -63,8 +60,7 @@ func lower_binary ptr@Instruction int64 int64 : int64 in
     0
 end
 
-func find_function ptr@Instruction : int64 in
-    let ins
+func find_function ins ptr@Instruction : int64 in
     ins function_head ?? let index
 
     while index do
@@ -77,8 +73,7 @@ func find_function ptr@Instruction : int64 in
     0
 end
 
-func binds_name? ptr@Instruction int64 int64 : bool in
-    let name i last
+func binds_name? name ptr@Instruction i int64 last int64 : bool in
     while i last < do
         program i + let ins
         ins Instruction.op ?? let op
@@ -97,8 +92,7 @@ func binds_name? ptr@Instruction int64 int64 : bool in
 end
 
 ; An error can skip the code that binds a name, which would make its uses look undefined
-func skipped_name? ptr@Instruction : bool in
-    let ins
+func skipped_name? ins ptr@Instruction : bool in
     if functions Function.failed ?? then
         if ins 0 program_size ?? binds_name? then true return end
     end
@@ -108,8 +102,7 @@ func skipped_name? ptr@Instruction : bool in
     ins fn Function.start ?? 1 + fn Function.finish ?? binds_name?
 end
 
-func resolve_function ptr@Instruction : int64 in
-    let ins
+func resolve_function ins ptr@Instruction : int64 in
     ins field_owner let owner prefix
     if owner then ins owner prefix find_member else ins find_function end let index
 
@@ -126,8 +119,7 @@ func resolve_function ptr@Instruction : int64 in
     index
 end
 
-func call_types int64 ptr@Function : int64 in
-    let stack fn
+func call_types stack int64 fn ptr@Function : int64 in
     stack fn Function.arity ?? drop_types let stack
     fn Function.results ?? let i
 
@@ -139,8 +131,7 @@ func call_types int64 ptr@Function : int64 in
     stack
 end
 
-func lower_call ptr@Instruction int64 : int64 in
-    let ins stack
+func lower_call ins ptr@Instruction stack int64 : int64 in
     ins resolve_function let index
     if index 0 = then stack return end
 
@@ -157,8 +148,7 @@ func lower_call ptr@Instruction int64 : int64 in
     stack functions index + call_types
 end
 
-func lower_call_ptr ptr@Instruction int64 : int64 in
-    let ins stack
+func lower_call_ptr ins ptr@Instruction stack int64 : int64 in
     stack top_type pointee let kind
     if kind function_type? ! then ins "() requires a function pointer on stack" lowering_error stack return end
 
@@ -172,8 +162,7 @@ func lower_call_ptr ptr@Instruction int64 : int64 in
 end
 
 ; Returns the type before the dot and where the member name starts
-func field_owner ptr@Instruction : int64 int64 in
-    let ins
+func field_owner ins ptr@Instruction : int64 int64 in
     ins Instruction.word ?? let word
     0 let i
 
@@ -189,8 +178,7 @@ func field_owner ptr@Instruction : int64 int64 in
 end
 
 ; Functions are stored under the struct's own name, which an alias stands for
-func find_member ptr@Instruction int64 int64 : int64 in
-    let ins owner prefix
+func find_member ins ptr@Instruction owner int64 prefix int64 : int64 in
     owner layout_for Layout.name ?? let name
     name strlen let len
     ins Instruction.word ?? let word
@@ -215,8 +203,7 @@ func find_member ptr@Instruction int64 int64 : int64 in
     index
 end
 
-func lower_field ptr@Instruction int64 int64 int64 : int64 in
-    let ins stack owner prefix
+func lower_field ins ptr@Instruction stack int64 owner int64 prefix int64 : int64 in
     stack owner field_struct let owner
     owner layout_for let layout
     layout NULL ptr@Layout build_layout
@@ -230,8 +217,7 @@ func lower_field ptr@Instruction int64 int64 int64 : int64 in
     stack pop_type field Field.kind ?? pointer_to stack origin push_value
 end
 
-func lower_reference ptr@Instruction int64 int64 int64 : int64 in
-    let ins stack owner prefix
+func lower_reference ins ptr@Instruction stack int64 owner int64 prefix int64 : int64 in
     ins Instruction.word dup ?? prefix + !!
     ins Instruction.length dup ?? prefix - !!
 
@@ -254,13 +240,11 @@ func lower_reference ptr@Instruction int64 int64 int64 : int64 in
     stack owner pointer_to push_type
 end
 
-func whole_struct_error ptr@Instruction string int64 : in
-    let ins message kind
+func whole_struct_error ins ptr@Instruction message string kind int64 : in
     ins lowering_diagnostic message eprints kind print_type "" eputs abandon
 end
 
-func lower_instruction ptr@Instruction int64 ptr@Binding int64 : int64 in
-    let ins stack bindings head
+func lower_instruction ins ptr@Instruction stack int64 bindings ptr@Binding head int64 : int64 in
     ins Instruction.op ?? let op
 
     if op IDENT = then
@@ -397,8 +381,7 @@ func lower_instruction ptr@Instruction int64 ptr@Binding int64 : int64 in
     rest TYPE_INT64 push_type
 end
 
-func bind_name ptr@Binding int64 ptr@Instruction int64 int64 ptr@Function : int64 in
-    let bindings head name index kind fn
+func bind_name bindings ptr@Binding head int64 name ptr@Instruction index int64 kind int64 fn ptr@Function : int64 in
     bindings head name lookup let previous
     index let slot
 
@@ -421,14 +404,12 @@ end
 
 define MAX_OBJECT_SIZE 1073741824
 
-func count_error ptr@Instruction string : in
-    let ins message
+func count_error ins ptr@Instruction message string : in
     ins lowering_diagnostic
     "invalid declare object_count expression: " eprints message eputs abandon
 end
 
-func declare_count ptr@Instruction : int64 in
-    let ins
+func declare_count ins ptr@Instruction : int64 in
     ins 2 + let start
     ins ins Instruction.value ?? + let last
     start let expr
@@ -493,8 +474,7 @@ func declare_count ptr@Instruction : int64 in
     n
 end
 
-func lower_storage ptr@Binding int64 ptr@Instruction int64 ptr@Function : int64 in
-    let bindings head ins index fn
+func lower_storage bindings ptr@Binding head int64 ins ptr@Instruction index int64 fn ptr@Function : int64 in
     ins 1 + let name
     if bindings head name lookup then
         ins lowering_diagnostic
@@ -516,8 +496,7 @@ func lower_storage ptr@Binding int64 ptr@Instruction int64 ptr@Function : int64 
 end
 
 ; The storage is anonymous, so it stays out of the scope chain
-func lower_array ptr@Binding ptr@Instruction int64 int64 int64 ptr@Function : int64 in
-    let bindings ins index elements stack fn
+func lower_array bindings ptr@Binding ins ptr@Instruction index int64 elements int64 stack int64 fn ptr@Function : int64 in
     elements type_depth let n
     if n 0 = then ins "array literal needs at least one element" lowering_error stack return end
 
@@ -554,8 +533,7 @@ declare join_indices int64 LIMIT
 var join_count int64
 
 ; A jump can share bindings with a path still being lowered. Relink them only at end.
-func pending_binding ptr@Branch ptr@Binding int64 : in
-    let branch bindings index
+func pending_binding branch ptr@Branch bindings ptr@Binding index int64 : in
     branch Branch.first_join ?? let i
     while i join_count ?? < do
         if bindings join_indices i + ?? + Binding.slot ?? bindings index + Binding.slot ?? = then return end
@@ -567,14 +545,12 @@ func pending_binding ptr@Branch ptr@Binding int64 : in
     join_count i 1 + !!
 end
 
-func merge_binding ptr@Binding ptr@Binding : in
-    let dest other
+func merge_binding dest ptr@Binding other ptr@Binding : in
     if other Binding.conditional ?? then dest Binding.conditional true !! end
     dest Binding.origin dup ?? other Binding.origin ?? merge_origin !!
 end
 
-func join_bindings ptr@Branch ptr@Binding int64 int64 : in
-    let branch bindings left right
+func join_bindings branch ptr@Branch bindings ptr@Binding left int64 right int64 : in
     branch Branch.outer ?? let outer
     next_check ?? NULL != let checking
 
@@ -617,8 +593,7 @@ func join_bindings ptr@Branch ptr@Binding int64 int64 : in
     end
 end
 
-func finish_bindings ptr@Branch ptr@Binding int64 : int64 in
-    let branch bindings head
+func finish_bindings branch ptr@Branch bindings ptr@Binding head int64 : int64 in
     while join_count ?? branch Branch.first_join ?? > do
         join_count dup ?? 1 - !!
         join_indices join_count ?? + ?? let i
@@ -632,15 +607,13 @@ func finish_bindings ptr@Branch ptr@Binding int64 : int64 in
     head
 end
 
-func loop_path ptr@Branch ptr@Binding int64 int64 ptr@Instruction char : in
-    let loop bindings head stack ins op
+func loop_path loop ptr@Branch bindings ptr@Binding head int64 stack int64 ins ptr@Instruction op char : in
     ins op stack loop Branch.before ?? record_types
     loop bindings loop Branch.outer ?? head join_bindings
     loop Branch.after dup ?? stack join_stack !!
 end
 
-func enclosing_loop ptr@Branch ptr@Branch ptr@Instruction : ptr@Branch in
-    let base branch ins
+func enclosing_loop base ptr@Branch branch ptr@Branch ins ptr@Instruction : ptr@Branch in
     while branch base != do
         if branch Branch.opening ?? Instruction.op ?? OP_WHILE = then branch return end
         branch 1 - let branch
@@ -651,8 +624,7 @@ func enclosing_loop ptr@Branch ptr@Branch ptr@Instruction : ptr@Branch in
     base
 end
 
-func finish_branch ptr@Branch int64 ptr@Binding int64 : int64 int64 in
-    let branch stack bindings head
+func finish_branch branch ptr@Branch stack int64 bindings ptr@Binding head int64 : int64 int64 in
     branch Branch.after ?? let after
     branch Branch.outer ?? let outer
     branch Branch.opening ?? let opening
@@ -688,8 +660,7 @@ func finish_branch ptr@Branch int64 ptr@Binding int64 : int64 int64 in
 end
 
 ; Conditions and array literals cannot hold a whole block, so they have no boundary to skip to
-func skip_arrays ptr@Branch ptr@Branch : ptr@Branch in
-    let base branch
+func skip_arrays base ptr@Branch branch ptr@Branch : ptr@Branch in
     while branch base != do
         if branch Branch.opening ?? Instruction.op ?? OP_NOP != then break end
         branch 1 - let branch
@@ -697,8 +668,7 @@ func skip_arrays ptr@Branch ptr@Branch : ptr@Branch in
     branch
 end
 
-func condition_end ptr@Instruction int64 : int64 in
-    let code i
+func condition_end code ptr@Instruction i int64 : int64 in
     0 let depth
     while true do
         i 1 + let i
@@ -710,8 +680,7 @@ func condition_end ptr@Instruction int64 : int64 in
     i
 end
 
-func lower_body int64 ptr@Instruction ptr@Branch ptr@Binding int64 : int64 in
-    let count code branches bindings fn_index
+func lower_body count int64 code ptr@Instruction branches ptr@Branch bindings ptr@Binding fn_index int64 : int64 in
     functions fn_index + let fn
     0 let head
     0 let stack
@@ -889,8 +858,7 @@ func lower_body int64 ptr@Instruction ptr@Branch ptr@Binding int64 : int64 in
     head
 end
 
-func function_name_error ptr@Instruction string : in
-    let ins message
+func function_name_error ins ptr@Instruction message string : in
     ins Instruction.pos "error" diagnostic message eprints ins write_name "" eputs add_error
 end
 
@@ -923,8 +891,7 @@ func check_function_names : in
     stop_on_errors
 end
 
-func lower_program int64 ptr@Instruction ptr@Branch ptr@Binding : int64 in
-    let count code branches bindings
+func lower_program count int64 code ptr@Instruction branches ptr@Branch bindings ptr@Binding : int64 in
     check_function_names
     program_size count !!
     global_names count code branches bindings 0 lower_body !!

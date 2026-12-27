@@ -6,8 +6,7 @@ define EINTR 4
 var descriptors ptr@char
 var descriptor_count int64
 
-func track_fd int64 : in
-    let fd
+func track_fd fd int64 : in
     descriptor_count ?? let old
     if fd old >= then
         fd 64 + let size
@@ -23,15 +22,13 @@ func track_fd int64 : in
     descriptors ?? fd + 1 char !!
 end
 
-func guest_fd? int64 : bool in
-    let fd
+func guest_fd? fd int64 : bool in
     if wasi_host ?? then fd STDOUT = return end
     if fd 0 < fd descriptor_count ?? >= || then false return end
     descriptors ?? fd + ?? int64
 end
 
-func guest_transfer int64 int64 int64 bool : int64 in
-    let fd address count reading
+func guest_transfer fd int64 address int64 count int64 reading bool : int64 in
     if fd guest_fd? ! then 0 EBADF - return end
     address count guest_range let data
     if count 0 != data NULL = && then 0 EFAULT - return end
@@ -40,8 +37,7 @@ func guest_transfer int64 int64 int64 bool : int64 in
     if reading then sys_read else sys_write end
 end
 
-func guest_open int64 int64 int64 int64 : int64 in
-    let dir address flags mode
+func guest_open dir int64 address int64 flags int64 mode int64 : int64 in
     address guest_string let path
     if path NULL = then 0 EFAULT - return end
     if dir AT_FDCWD != dir guest_fd? ! && path ?? '/' != && then 0 EBADF - return end
@@ -50,15 +46,13 @@ func guest_open int64 int64 int64 int64 : int64 in
     fd
 end
 
-func guest_close int64 : int64 in
-    let fd
+func guest_close fd int64 : int64 in
     if fd guest_fd? ! then 0 EBADF - return end
     descriptors ?? fd + 0 char !!
     fd sys_close
 end
 
-func guest_sleep int64 int64 : int64 in
-    let req remaining
+func guest_sleep req int64 remaining int64 : int64 in
     req 16 guest_range let input
     if input NULL = then 0 EFAULT - return end
     var rest Timespec
@@ -71,8 +65,7 @@ func guest_sleep int64 int64 : int64 in
     rc
 end
 
-func guest_wait int64 int64 int64 int64 : int64 in
-    let pid status options usage
+func guest_wait pid int64 status int64 options int64 usage int64 : int64 in
     status 4 guest_range let s
     usage 144 guest_range let u
     if status 0 != s NULL = && usage 0 != u NULL = && || then 0 EFAULT - return end
@@ -88,8 +81,7 @@ end
 
 define VECTOR_LIMIT 16384
 
-func guest_vector int64 ptr@ptr@char : bool in
-    let address dest
+func guest_vector address int64 dest ptr@ptr@char : bool in
     if address 0 = then dest NULL ptr@char !! true return end
 
     0 let i
@@ -108,8 +100,7 @@ func guest_vector int64 ptr@ptr@char : bool in
     false
 end
 
-func guest_exec int64 int64 int64 : int64 in
-    let address av ev
+func guest_exec address int64 av int64 ev int64 : int64 in
     address guest_string let path
     if path NULL = then 0 EFAULT - return end
     declare args string VECTOR_LIMIT

@@ -19,8 +19,7 @@ func type_depth int64 : int64 in nodes swap + TypeNode.depth ?? end
 
 func origin int64 : int64 in nodes swap + TypeNode.origin ?? end
 
-func push_value int64 int64 int64 : int64 in
-    let stack kind source
+func push_value stack int64 kind int64 source int64 : int64 in
     if node_count ?? LIMIT 3 * >= then "type stack capacity exceeded" eputs 1 exit end
 
     node_count dup ?? 1 + !!
@@ -35,14 +34,12 @@ end
 func push_type int64 int64 : int64 in 0 push_value end
 
 ; A positive origin names local storage. A negative origin can also be nonlocal.
-func merge_origin int64 int64 : int64 in
-    let a b
+func merge_origin a int64 b int64 : int64 in
     if a b = a 0 > b 0 > && || then a return end
     if a then a else b end absi64 negi64
 end
 
-func join_stack int64 int64 : int64 in
-    let stack other
+func join_stack stack int64 other int64 : int64 in
     if stack type_depth other type_depth != then stack return end
 
     stack let a
@@ -68,8 +65,7 @@ func join_stack int64 int64 : int64 in
     result
 end
 
-func drop_types int64 int64 : int64 in
-    let stack n
+func drop_types stack int64 n int64 : int64 in
     while n do
         stack pop_type let stack
         n 1 - let n
@@ -77,23 +73,19 @@ func drop_types int64 int64 : int64 in
     stack
 end
 
-func type_error ptr@Instruction string : in
-    let ins message
+func type_error ins ptr@Instruction message string : in
     ins Instruction.pos "type error" diagnostic message eputs add_error
 end
 
-func comparison? char : bool in
-    let op
+func comparison? op char : bool in
     "=<>" op strcontains? op OP_NE = || op OP_LE = || op OP_GE = ||
 end
 
-func overloaded? char : bool in
-    let op
+func overloaded? op char : bool in
     "+-*/" op strcontains? op comparison? ||
 end
 
-func stack_types int64 char int64 : int64 in
-    let stack op inputs
+func stack_types stack int64 op char inputs int64 : int64 in
     declare args int64 3
     args inputs + let sp
     sp let p
@@ -126,15 +118,12 @@ struct Binding in
     origin int64
 end
 
-func latest_slot ptr@Binding int64 : int64 in
-    let bindings head
+func latest_slot bindings ptr@Binding head int64 : int64 in
     bindings head + let entry
     if entry Binding.slot ?? head = then head else entry Binding.previous_slot ?? end
 end
 
-func lookup ptr@Binding int64 ptr@Instruction : int64 in
-    let bindings head word
-
+func lookup bindings ptr@Binding head int64 word ptr@Instruction : int64 in
     while head do
         bindings head + let entry
 
@@ -163,8 +152,7 @@ var next_check ptr@TypeCheck
 ; An operation took more values than the stack held, so no enclosing stack is reliable
 var underflowed bool
 
-func inputs_needed char int64 : int64 in
-    let op detail
+func inputs_needed op char detail int64 : int64 in
     if op OP_CALL = then functions detail + Function.arity ??
     elif op OP_CALL_PTR = then detail struct_function Function.arity ??
     elif op overloaded? then 2
@@ -174,8 +162,7 @@ func inputs_needed char int64 : int64 in
     else detail end
 end
 
-func record_types ptr@Instruction char int64 int64 : in
-    let ins op stack detail
+func record_types ins ptr@Instruction op char stack int64 detail int64 : in
     next_check ?? let check
     if check NULL = abandoned ?? || then return end
     if check checks LIMIT + >= then "type check capacity exceeded" eputs 1 exit end
