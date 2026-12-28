@@ -6,11 +6,16 @@ define OPERAND_STRING 2
 define OPERAND_SLOT 3
 define OPERAND_REGISTER 4
 define OPERAND_FUNCTION 5
+define OPERAND_FLOAT 6
 
 ; Two spare registers let an instruction load its operands without spilling
 define OPERAND_LIMIT 6
 define OPERAND_REGISTERS 8
-define REGISTER_COUNT 11
+
+; Registers from here on are xmm0 to xmm15, and the last eight hold bindings
+define FLOAT_REGISTERS 11
+define LOOP_FLOATS 19
+define REGISTER_COUNT 27
 
 struct Operand in
     kind int64
@@ -49,10 +54,16 @@ func register_name r int64 : string in
     elif r 7 = then "rdi"
     elif r 8 = then "rbx"
     elif r 9 = then "rcx"
-    else "rdx" end
+    elif r 10 = then "rdx"
+    else
+        "xmm0\0\0xmm1\0\0xmm2\0\0xmm3\0\0xmm4\0\0xmm5\0\0xmm6\0\0xmm7\0\0xmm8\0\0xmm9\0\0xmm10\0xmm11\0xmm12\0xmm13\0xmm14\0xmm15"
+        r FLOAT_REGISTERS - 6 * +
+    end
 end
 
-func loop_register? r int64 : bool in r OPERAND_REGISTERS taken_registers ?? - >= end
+func loop_register? r int64 : bool in
+    if r FLOAT_REGISTERS >= then r LOOP_FLOATS >= else r OPERAND_REGISTERS taken_registers ?? - >= end
+end
 
 ; Returns -1 for a binding in memory
 func binding_register slot int64 : int64 in
@@ -76,34 +87,41 @@ func set_operand entry ptr@Operand kind int64 value int64 : in
     entry Operand.value value !!
 end
 
+func in_register? entry ptr@Operand r int64 : bool in
+    entry OPERAND_REGISTER operand_is? entry OPERAND_FLOAT operand_is? || entry Operand.value ?? r = &&
+end
+
 func register_uses r int64 : int64 in
     0 let uses
     0 let i
 
     while i operand_count ?? < do
         operands i + let entry
-        if entry OPERAND_REGISTER operand_is? entry Operand.value ?? r = && then uses 1 + let uses end
+        if entry r in_register? then uses 1 + let uses end
         i 1 + let i
     end
 
     uses
 end
 
-func free_register : int64 in
+func unused_register first int64 last int64 : int64 in
     target_register ?? let target
-    if target then
+    if target first >= target last < && then
         if target register_uses 0 = then target return end
     end
 
-    0 let r
-    while r register_uses do r 1 + let r end
-    r
+    while first register_uses do first 1 + let first end
+    first
 end
+
+func free_register : int64 in 0 FLOAT_REGISTERS unused_register end
+
+func free_float : int64 in FLOAT_REGISTERS REGISTER_COUNT unused_register end
 
 func emit_operand entry ptr@Operand : in
     entry Operand.value ?? let value
 
-    if entry OPERAND_REGISTER operand_is? then value register_name emit
+    if entry value in_register? then value register_name emit
     elif entry OPERAND_SLOT operand_is? then bindings value emit_slot
     else
         if entry OPERAND_STRING operand_is? then "str_" emit
@@ -113,19 +131,40 @@ func emit_operand entry ptr@Operand : in
 end
 
 func load_operand entry ptr@Operand dest string : in
-    "    mov " emit dest emit ", " emit entry emit_operand "" line
+    if entry OPERAND_FLOAT operand_is? then "    movq " else "    mov " end emit
+    dest emit ", " emit entry emit_operand "" line
+end
+
+func load_float entry ptr@Operand r int64 : in
+    r register_name let dest
+
+    if entry OPERAND_INT operand_is? entry Operand.value ?? 0 = && then
+        "    pxor " emit dest emit ", " emit dest line
+
+    elif entry OPERAND_SLOT operand_is? entry entry Operand.value ?? in_register? || then
+        if entry OPERAND_SLOT operand_is? then "    movsd "
+        elif entry OPERAND_FLOAT operand_is? then "    movaps "
+        else "    movq " end emit
+        dest emit ", " emit entry emit_operand "" line
+
+    else
+        entry "rax" load_operand
+        "    movq " emit dest emit ", rax" line
+    end
 end
 
 ; Whether an instruction can overwrite the operand without losing a value
 func owned? entry ptr@Operand : bool in
-    if entry OPERAND_REGISTER operand_is? ! then false return end
-
     entry Operand.value ?? let r
+    if entry r in_register? ! then false return end
+
     r register_uses 1 = r loop_register? ! r target_register ?? = || &&
 end
 
 func own_operand entry ptr@Operand : in
-    if entry owned? then return end
+    if entry OPERAND_REGISTER operand_is? then
+        if entry owned? then return end
+    end
 
     free_register let r
     entry r register_name load_operand
@@ -149,9 +188,31 @@ func load_source entry ptr@Operand : in
     if entry storable? entry OPERAND_SLOT operand_is? || ! then entry own_operand end
 end
 
-func load_float entry ptr@Operand dest string : in
-    if entry OPERAND_SLOT operand_is? ! then entry load_register end
-    "    movq " emit dest emit ", " emit entry emit_operand "" line
+func own_float entry ptr@Operand : in
+    if entry OPERAND_FLOAT operand_is? then
+        if entry owned? then return end
+    end
+
+    free_float let r
+    entry r load_float
+    entry OPERAND_FLOAT r set_operand
+end
+
+func load_float_source entry ptr@Operand : in
+    if entry OPERAND_FLOAT operand_is? entry OPERAND_SLOT operand_is? || ! then entry own_float end
+end
+
+; The destination goes between begin_store and finish_store
+func begin_store entry ptr@Operand : in
+    if entry OPERAND_FLOAT operand_is? then "    movsd " emit return end
+    if entry storable? ! then entry "rax" load_operand end
+    "    mov " emit
+end
+
+func finish_store entry ptr@Operand : in
+    ", " emit
+    if entry storable? entry OPERAND_FLOAT operand_is? || then entry emit_operand else "rax" emit end
+    "" line
 end
 
 func flush_below kept int64 : in
@@ -161,12 +222,9 @@ func flush_below kept int64 : in
     0 let i
     while i n < do
         operands i + let entry
-        entry storable? let direct
-        if direct ! then entry "rax" load_operand end
-
-        "    mov qword [r12+" emit i 8 * number "], " emit
-        if direct then entry emit_operand else "rax" emit end
-        "" line
+        entry begin_store
+        "qword [r12+" emit i 8 * number "]" emit
+        entry finish_store
         i 1 + let i
     end
 
@@ -177,7 +235,11 @@ end
 
 func flush_operands : in 0 flush_below end
 
-func require_operands n int64 : in
+func register_move r int64 : string in
+    if r FLOAT_REGISTERS >= then "    movsd " else "    mov " end
+end
+
+func fill_operands n int64 floats bool : in
     n operand_count ?? - let missing
     if missing 0 <= then return end
 
@@ -196,12 +258,16 @@ func require_operands n int64 : in
     "    sub r12, " missing 8 * "" indexed
 
     while i missing < do
-        free_register let r
-        "    mov " emit r register_name emit ", [r12+" i 8 * "]" indexed
-        operands i + OPERAND_REGISTER r set_operand
+        if floats then OPERAND_FLOAT free_float else OPERAND_REGISTER free_register end let kind r
+        r register_move emit r register_name emit ", [r12+" i 8 * "]" indexed
+        operands i + kind r set_operand
         i 1 + let i
     end
 end
+
+func require_operands int64 : in false fill_operands end
+
+func require_floats int64 : in true fill_operands end
 
 func push_operand kind int64 value int64 : in
     OPERAND_LIMIT taken_registers ?? - let limit
@@ -214,7 +280,9 @@ end
 func push_binding slot int64 : in
     bindings slot resolve_slot let slot
     slot binding_register let r
-    if r 0 >= then OPERAND_REGISTER r else OPERAND_SLOT slot end push_operand
+    if r FLOAT_REGISTERS >= then OPERAND_FLOAT r
+    elif r 0 >= then OPERAND_REGISTER r
+    else OPERAND_SLOT slot end push_operand
 end
 
 func copy_operand depth int64 : in
@@ -248,24 +316,24 @@ func store_binding int64 : in
     2 let depth
     while depth operand_count ?? <= do
         depth operand let entry
-        entry Operand.value ?? let value
-        if entry OPERAND_SLOT operand_is? value slot = && entry OPERAND_REGISTER operand_is? value r = && || then entry own_operand end
+        if entry OPERAND_SLOT operand_is? entry Operand.value ?? slot = && entry r in_register? || then
+            if entry OPERAND_FLOAT operand_is? then entry own_float else entry own_operand end
+        end
         depth 1 + let depth
     end
 
     1 operand let entry
     if r 0 >= then
         loop_registers r + LoopRegister.stored true !!
-        if entry OPERAND_REGISTER operand_is? entry Operand.value ?? r = && ! then entry r register_name load_operand end
+        if entry r in_register? ! then
+            if r FLOAT_REGISTERS >= then entry r load_float else entry r register_name load_operand end
+        end
         1 drop_operands return
     end
 
-    entry storable? let direct
-    if direct ! then entry "rax" load_operand end
-
-    "    mov " emit bindings slot emit_slot ", " emit
-    if direct then entry emit_operand else "rax" emit end
-    "" line
+    entry begin_store
+    bindings slot emit_slot
+    entry finish_store
     1 drop_operands
 end
 
@@ -730,23 +798,24 @@ func weigh_loop i int64 finish int64 weight int64 : bool in
     true
 end
 
-func heaviest_slot : int64 in
+func heaviest_slot floats bool : int64 in
     0 let best
     0 let i
 
     while i loop_slot_count ?? < do
         loop_slots i + ?? let slot
-        if slot_weights slot + ?? slot_weights best + ?? > then slot let best end
+        bindings slot + Binding.kind ?? TYPE_FLOAT64 = floats = let suitable
+        if suitable slot_weights slot + ?? slot_weights best + ?? > && then slot let best end
         i 1 + let i
     end
     best
 end
 
 func load_loop_register r int64 : in
-    heaviest_slot let slot
+    r FLOAT_REGISTERS >= heaviest_slot let slot
     if slot 0 = then return end
 
-    "    mov " emit r register_name emit ", " emit bindings slot emit_slot "" line
+    r register_move emit r register_name emit ", " emit bindings slot emit_slot "" line
     loop_registers r + LoopRegister.slot slot !!
     slot_weights slot + 0 !!
     if r OPERAND_REGISTERS < then taken_registers dup ?? 1 + !! end
@@ -767,6 +836,7 @@ func enter_loop start int64 : in
         7 load_loop_register
         6 load_loop_register
         5 load_loop_register
+        for LOOP_FLOATS REGISTER_COUNT r do r load_loop_register end
         loop_finish finish !!
     end
 
@@ -805,7 +875,7 @@ func leave_loop : in
     while r REGISTER_COUNT < do
         loop_registers r + let entry
         if entry LoopRegister.stored ?? then
-            "    mov " emit bindings entry LoopRegister.slot ?? emit_memory_slot ", " emit r register_name line
+            r register_move emit bindings entry LoopRegister.slot ?? emit_memory_slot ", " emit r register_name line
         end
 
         entry LoopRegister.slot 0 !!

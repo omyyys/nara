@@ -404,7 +404,7 @@ func lower_instruction ins ptr@Instruction stack int64 bindings ptr@Binding head
         if abandoned ?? then stack return end
 
         ins Instruction.value kind type_size !!
-        if kind fixed_integer? then ins Instruction.integer kind char !! end
+        if kind fixed_integer? kind TYPE_FLOAT64 = || then ins Instruction.integer kind char !! end
         stack pop_type kind push_type return
 
     elif op OP_WRITE = then

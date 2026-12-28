@@ -117,7 +117,7 @@ define STORE_ARRAY 'S'
 struct Instruction in
     op char
     steps char
-    integer char    ; type ID for fixed-width operations, zero for ordinary stack words
+    integer char    ; type ID for fixed-width operations and float64 loads, zero for ordinary stack words
     hidden char     ; nonzero on the name of a private declaration
     value int64
     word ptr@char

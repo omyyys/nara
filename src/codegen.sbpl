@@ -118,34 +118,51 @@ func emit_syscall n int64 : in
     "    mov rax, [r12-8]\n    syscall\n    mov [r12-8], rax" line
 end
 
-func emit_float op char : in
-    2 require_operands
-    if op fold_float then return end
-
+func emit_float_comparison ins ptr@Instruction op char : in
+    op '=' = op OP_NE = || let equality
+    ins branch_follows? equality ! && let fused
+    if fused then 2 flush_below end
     2 operand 1 operand let a b
-    a "xmm0" load_float
-    b "xmm1" load_float
+
+    ; Only above and above-or-equal are false for NaN
+    if op '<' = op OP_LE = || then
+        a b swap_operands
+        op mirror_comparison let op
+    end
+
+    if a OPERAND_FLOAT operand_is? ! then a own_float end
+    b load_float_source
+    "ucomisd" a b emit_pair
     2 drop_operands
 
-    if op comparison? then
-        if op '<' = op OP_LE = || then "    ucomisd xmm1, xmm0"
-        else "    ucomisd xmm0, xmm1" end line
-
-        if op '=' = op OP_NE = || then
-            "    sete al\n    setnp dl\n    and al, dl" line
-            if op OP_NE = then "    xor al, 1" line end
-        elif op OP_LE = op OP_GE = || then "    setae al" line
-        else "    seta al" line end
-        push_flag
-
-    else
-        if op '+' = then "    addsd"
-        elif op '-' = then "    subsd"
-        elif op '*' = then "    mulsd"
-        else "    divsd" end emit
-        " xmm0, xmm1" line
-        "movq" "xmm0" push_result
+    if fused then
+        branch_condition op !!
+        branch_unsigned true !!
+        return
     end
+
+    if equality then
+        "    sete al\n    setnp dl\n    and al, dl" line
+        if op OP_NE = then "    xor al, 1" line end
+    else "    set" emit op true condition_code emit " al" line end
+    push_flag
+end
+
+func emit_float ins ptr@Instruction : in
+    ins Instruction.value ?? char let op
+    2 require_floats
+    if op fold_float then return end
+    if op comparison? then ins op emit_float_comparison return end
+
+    2 operand 1 operand let a b
+    a own_float
+    b load_float_source
+
+    if op '+' = then "addsd"
+    elif op '-' = then "subsd"
+    elif op '*' = then "mulsd"
+    else "divsd" end a b emit_pair
+    1 drop_operands
 end
 
 func emit_binary ins ptr@Instruction : in
@@ -175,15 +192,19 @@ func emit_unary ins ptr@Instruction : in
     if ins fold_cast then return end
 
     if op CAST_FLOAT = then
-        entry load_register
-        "    cvtsi2sd xmm0, " emit entry emit_operand "" line
+        if entry OPERAND_SLOT operand_is? ! then entry load_register end
+        free_float let r
+        "    pxor " emit r register_name emit ", " emit r register_name line
+        "    cvtsi2sd " emit r register_name emit ", " emit entry emit_operand "" line
         1 drop_operands
-        "movq" "xmm0" push_result
+        OPERAND_FLOAT r push_operand
 
     elif op FLOAT_TO_INT = then
-        "    movq xmm0, " emit entry emit_operand "\n    cvttsd2si rax, xmm0" line
+        entry load_float_source
+        free_register let r
+        "    cvttsd2si " emit r register_name emit ", " emit entry emit_operand "" line
         1 drop_operands
-        "mov" "rax" push_result
+        OPERAND_REGISTER r push_operand
 
     else
         if op '~' = then
@@ -195,12 +216,20 @@ func emit_unary ins ptr@Instruction : in
     end
 end
 
-func emit_read width int64 signed bool : in
+func emit_read width int64 kind int64 : in
     1 require_operands
     1 operand let entry
     entry load_register
     entry Operand.value ?? register_name let address
     1 drop_operands
+
+    if kind TYPE_FLOAT64 = then
+        free_float let r
+        "    movsd " emit r register_name emit ", [" emit address emit "]" line
+        OPERAND_FLOAT r push_operand return
+    end
+
+    kind signed_small? let signed
     free_register let result
     OPERAND_REGISTER result push_operand
     result register_name let r
@@ -231,11 +260,9 @@ func emit_write width int64 : in
         "    mov [" emit r emit
         if width 1 = then "], al" elif width 2 = then "], ax" else "], eax" end line
     else
-        source storable? let direct
-        if direct ! then source "rax" load_operand end
-        "    mov qword [" emit r emit "], " emit
-        if direct then source emit_operand else "rax" emit end
-        "" line
+        source begin_store
+        "qword [" emit r emit "]" emit
+        source finish_store
     end
     2 drop_operands
 end
@@ -275,7 +302,7 @@ func emit_operation ins ptr@Instruction : in
         1 require_operands
         1 flush_below
         1 operand let target
-        if target OPERAND_INT operand_is? then target load_register end
+        if target OPERAND_INT operand_is? target OPERAND_FLOAT operand_is? || then target load_register end
         "    call " emit target emit_operand "" line
         1 drop_operands
 
@@ -314,13 +341,13 @@ func emit_operation ins ptr@Instruction : in
         2 operand 1 operand swap_operands
 
     elif "~!" op strcontains? op CAST_FIXED = || op CAST_FLOAT = || op FLOAT_TO_INT = || then ins emit_unary
-    elif op FLOAT_BINARY = then value char emit_float
+    elif op FLOAT_BINARY = then ins emit_float
 
     elif op OP_FIELD = then
         1 require_operands
         OPERAND_INT value push_operand
         '+' emit_arithmetic
-    elif op OP_READ = then value ins integer_kind signed_small? emit_read
+    elif op OP_READ = then value ins integer_kind emit_read
     elif op OP_WRITE = then value emit_write
     elif op STORE_ARRAY = then value ins 1 + Instruction.value ?? emit_array
 
@@ -352,7 +379,8 @@ end
 func store_slot bindings ptr@Binding slot int64 : in
     bindings slot resolve_slot binding_register let r
     if r 0 >= then loop_registers r + LoopRegister.stored true !! end
-    "    mov " emit bindings slot emit_slot ", rax" line
+    if r FLOAT_REGISTERS >= then "    movq " else "    mov " end emit
+    bindings slot emit_slot ", rax" line
 end
 
 func emit_literal ins ptr@Instruction index int64 : in
@@ -469,7 +497,10 @@ func emit_branch_bindings bindings ptr@Binding head int64 i int64 : in
             if wasm_target ?? then
                 bindings head fallback wasm_init_slot
             else
-                if fallback then "    mov rax, " emit bindings fallback emit_slot "" line
+                if fallback then
+                    bindings fallback resolve_slot binding_register let r
+                    if r FLOAT_REGISTERS >= then "    movq rax, " else "    mov rax, " end emit
+                    bindings fallback emit_slot "" line
                 else "    xor eax, eax" line end
                 bindings head store_slot
             end
