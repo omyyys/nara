@@ -2,6 +2,7 @@ include "stdio.sbpl"
 include "lower.sbpl"
 include "typecheck.sbpl"
 include "interpreter.sbpl"
+include "constants.sbpl"
 
 declare program Instruction LIMIT
 declare branches Branch LIMIT

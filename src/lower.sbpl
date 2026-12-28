@@ -73,8 +73,8 @@ func find_function ins ptr@Instruction : int64 in
     0
 end
 
-; Tries the innermost namespace first, and returns a global's slot or a function's index
-func resolve_name bindings ptr@Binding head int64 ins ptr@Instruction : int64 int64 in
+; Tries the innermost namespace first. Only the slot, the constant or the function is nonzero.
+func resolve_name bindings ptr@Binding head int64 ins ptr@Instruction : int64 int64 int64 in
     current_namespace ?? let space
 
     while true do
@@ -84,14 +84,16 @@ func resolve_name bindings ptr@Binding head int64 ins ptr@Instruction : int64 in
         target Instruction.length len !!
 
         bindings head target lookup let slot
-        if slot then 0 else target find_function end let index
+        target find_constant let constant
+        target find_function let function
         if space NULL != then text free end
 
-        if slot index || space NULL = || then slot index return end
+        if slot then slot 0 0 return end
+        if constant function || space NULL = || then 0 constant function return end
         space outer_namespace let space
     end
 
-    0 0
+    0 0 0
 end
 
 func binds_name? name ptr@Instruction i int64 last int64 : bool in
@@ -144,7 +146,11 @@ end
 
 func resolve_function ins ptr@Instruction : int64 in
     ins field_owner let owner prefix
-    if owner then ins owner prefix find_member else NULL 0 ins resolve_name swap drop end let index
+    if owner then ins owner prefix find_member
+    else
+        NULL 0 ins resolve_name let slot constant function
+        function
+    end let index
 
     if index 0 = then
         if ins skipped_name? then abandoned true !! else ins "undefined symbol or function: " unresolved end
@@ -297,7 +303,10 @@ func lower_instruction ins ptr@Instruction stack int64 bindings ptr@Binding head
 
         bindings head ins lookup let slot
 
-        if slot 0 = then bindings global_names ?? ins resolve_name drop let slot end
+        if slot 0 = then
+            bindings global_names ?? ins resolve_name drop let slot constant
+            if constant then ins stack constant lower_constant return end
+        end
 
         if slot 0 = then ins stack lower_call return end
 
@@ -429,7 +438,7 @@ func bind_name bindings ptr@Binding head int64 name ptr@Instruction index int64 
     bindings index + let entry
 
     if previous then entry Binding.fallback bindings previous + Binding.fallback ?? !!
-    elif fn functions != then entry Binding.fallback bindings global_names ?? name resolve_name drop !! end
+    elif fn functions != then entry Binding.fallback bindings global_names ?? name resolve_name drop drop !! end
 
     if previous 0 = fn functions != && then
         fn Function.locals dup ?? 1 + !!
@@ -491,12 +500,21 @@ func count_error ins ptr@Instruction message string : in
     "invalid declare object_count expression: " eprints message eputs abandon
 end
 
-func declare_count ins ptr@Instruction : int64 in
+func declare_count bindings ptr@Binding head int64 ins ptr@Instruction : int64 in
     ins 2 + let start
     ins ins Instruction.value ?? + let last
     start let expr
 
     while expr last <= do
+        if expr Instruction.op ?? IDENT = bindings head expr lookup 0 = && then
+            bindings global_names ?? expr resolve_name drop let slot constant
+            if constant then
+                expr 0 constant lower_constant top_type let kind
+                if abandoned ?? then 1 return end
+                if kind TYPE_INT64 != then expr "declare object_count requires an int64 constant: " unresolved 1 return end
+            end
+        end
+
         expr Instruction.op ?? let op
         if op IDENT = then expr "declare object_count referencing identifier is not implemented: " unresolved 1 return end
         if op PUSH_FLOAT = then expr "declare object_count cannot use float literals" lowering_error 1 return end
@@ -558,13 +576,14 @@ end
 
 func lower_storage bindings ptr@Binding head int64 ins ptr@Instruction index int64 fn ptr@Function : int64 in
     ins 1 + let name
+    if fn functions = then name check_not_constant end
     if bindings head name lookup then
         ins lowering_diagnostic
         "redeclaration of " eprints name write_name "" eputs abandon
     end
 
     name Instruction.value ?? let kind
-    if ins Instruction.op ?? OP_VAR = then 1 else ins declare_count end let n
+    if ins Instruction.op ?? OP_VAR = then 1 else bindings head ins declare_count end let n
     bindings head name index kind pointer_to fn bind_name let head
     if fn functions != next_check ?? NULL != && then bindings head + Binding.origin index !! end
 
@@ -894,6 +913,7 @@ func lower_body count int64 code ptr@Instruction branches ptr@Branch bindings pt
 
             i n + let last
             while n do
+                if fn_index 0 = bindings head ins n + lookup 0 = && then ins n + check_not_constant end
                 bindings head ins n + i n + stack top_type fn bind_name let head
                 bindings head + Binding.origin stack origin !!
                 stack pop_type let stack
@@ -1017,6 +1037,7 @@ end
 func lower_program count int64 code ptr@Instruction branches ptr@Branch bindings ptr@Binding : int64 in
     check_function_names
     program_size count !!
+    evaluate_constants
     global_names count code branches bindings 0 lower_body !!
     validate_pending
     1 let i

@@ -1,0 +1,79 @@
+include "stdio.sbpl"
+
+const SIZE 4
+const DOUBLE SIZE 2 *
+const RATIO 1.5 SIZE float64 *
+const LETTER 'x'
+const GREETING "hello"
+const ALIAS GREETING
+const SMALL 300 uint8
+const MASK 1 uint64 63 << 1 uint64 -
+const NEGATIVE -7 2 /
+const EITHER SIZE 3 > SIZE 5 > &&
+const NOBODY 0 ptr@Point
+const POINT_SIZE sizeof@Point sizeof(int32) +
+
+struct Point in
+    x int64
+    y int64
+end
+
+DOUBLE print
+RATIO putf64
+LETTER putchar '\n' putchar
+GREETING puts
+ALIAS ?? putchar '\n' putchar
+SMALL 1 uint8 + print
+MASK print
+NEGATIVE print
+EITHER print
+NOBODY NULL = print
+POINT_SIZE print
+
+; Constants give the sizes of arrays, and a function can use one declared after it.
+declare cells int64 DOUBLE 1 +
+cells DOUBLE + cells - print
+
+func last_index : int64 in
+    declare room int64 LATER SIZE *
+    room LATER SIZE * 1 - + room - 8 /
+end
+
+const LATER 5
+last_index print
+
+func shadowed SIZE int64 : int64 in SIZE DOUBLE + end
+100 shadowed print
+
+func scaled@T x T : T in x LATER T * end
+3 int32 scaled print
+
+for 0 2 SIZE do SIZE print end
+SIZE print
+
+namespace geo in
+    const SIZE SIZE 10 *
+    const LIMIT SIZE 1 +
+    declare grid int64 LIMIT
+
+    func limit : int64 in
+        declare local int64 SIZE
+        local SIZE + local - LIMIT +
+    end
+
+    namespace inner in
+        const NAME "inner"
+        func both : int64 string in LIMIT NAME end
+    end
+end
+
+geo::SIZE print
+geo::limit print
+geo::inner::both puts print
+geo::inner::NAME puts
+
+; A macro is still text, and can use a constant or be used by one.
+define TWICE 2 *
+define AREA SIZE SIZE *
+const WIDE SIZE TWICE
+WIDE AREA + print

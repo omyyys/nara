@@ -1,0 +1,8 @@
+const SIZE 4
+const RATIO 1.5
+const MIXED SIZE RATIO +
+const PAIR SIZE SIZE
+const TEXT "a" 1 +
+
+declare cells int64 RATIO
+5 let SIZE

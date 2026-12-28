@@ -70,6 +70,7 @@ define OP_FUNC 'f'
 define OP_FUNCTYPE '3'
 define OP_TYPEALIAS '6'
 define OP_NAMESPACE '9'
+define OP_CONST '#'
 define OP_IN 'n'
 define OP_RETURN 'q'
 define OP_CALL 'k'
@@ -248,6 +249,7 @@ func reserved_word tok ptr@Token : char in
     if tok "let" word_is? then OP_LET return end
     if tok "var" word_is? then OP_VAR return end
     if tok "declare" word_is? then OP_DECLARE return end
+    if tok "const" word_is? then OP_CONST return end
     if tok "if" word_is? then OP_IF return end
     if tok "then" word_is? then OP_THEN return end
     if tok "elif" word_is? then OP_ELIF return end
@@ -696,6 +698,17 @@ func parse_types lexer ptr@Lexer fn ptr@Function closer char names ptr@Instructi
     0
 end
 
+func check_duplicate pos ptr@Position name ptr@Instruction message string : in
+    name find_function let function
+    name find_constant let constant
+    if function constant || ! then return end
+
+    pos "error" diagnostic message eprints name write_name "" eputs
+    if function then functions function + Function.declaration ?? else constants constant + Constant.name ?? end
+    Instruction.pos "note" diagnostic "first defined here" eputs
+    1 exit
+end
+
 ; Named parameters become a let at the start of the body
 func parse_signature lexer ptr@Lexer ins ptr@Instruction start int64 : int64 in
     var tok Token
@@ -705,12 +718,7 @@ func parse_signature lexer ptr@Lexer ins ptr@Instruction start int64 : int64 in
     ins Instruction.word name Token.start ?? !!
     ins Instruction.length name Token.length ?? !!
 
-    ins find_function let previous
-    if previous then
-        name Token.pos "error" diagnostic "duplicate function: " eprints ins write_name "" eputs
-        functions previous + Function.declaration ?? Instruction.pos "note" diagnostic "first defined here" eputs
-        1 exit
-    end
+    name Token.pos ins "duplicate function: " check_duplicate
 
     function_count dup ?? 1 + !!
     ins Instruction.value function_count ?? !!
@@ -853,7 +861,7 @@ end
 
 func declaration? op char : bool in
     op OP_FUNC = op OP_STRUCT = || op OP_FUNCTYPE = || op OP_TYPEALIAS = || op OP_NAMESPACE = ||
-    op OP_VAR = || op OP_DECLARE = ||
+    op OP_VAR = || op OP_DECLARE = || op OP_CONST = ||
 end
 
 func keyword_token op char : string in
@@ -877,6 +885,7 @@ func keyword_token op char : string in
     elif op OP_LET = then "TokLet"
     elif op OP_VAR = then "TokVar"
     elif op OP_DECLARE = then "TokDeclare"
+    elif op OP_CONST = then "TokConst"
     elif op ':' = then "TokColon"
     elif op '[' = then "TokLBracket"
     elif op ']' = then "TokRBracket"
@@ -1056,6 +1065,7 @@ func parse_storage lexer ptr@Lexer ins ptr@Instruction global bool : int64 in
             ins n + let expr
             tok expr read_instruction
             if expr Instruction.op ?? keyword_token NULL != then expr unexpected_keyword end
+            if global expr Instruction.op ?? IDENT = && then expr use_constant drop end
         end
     end
 
@@ -1178,7 +1188,7 @@ func parse lexer ptr@Lexer code ptr@Instruction : int64 in
         end
 
         op OP_STRUCT = op OP_FUNCTYPE = || op OP_TYPEALIAS = || let type_declaration
-        if type_declaration op OP_FUNC = || op OP_NAMESPACE = || active top 0 >= || && then ins unexpected_keyword end
+        if type_declaration op OP_FUNC = || op OP_NAMESPACE = || op OP_CONST = || active top 0 >= || && then ins unexpected_keyword end
         if arrays op statement? op starts_loop? || && then ins unexpected_keyword end
 
         current_namespace ?? NULL != active 0 = && let in_namespace
@@ -1205,6 +1215,9 @@ func parse lexer ptr@Lexer code ptr@Instruction : int64 in
         elif op OP_FUNC = then
             lexer ins count parse_signature count + let count
             function_count ?? let active
+
+        elif op OP_CONST = then
+            count lexer ins parse_constant + let count
 
         elif op OP_VAR = op OP_DECLARE = || then
             code count top tok Token.newline ?? link_branch let top
