@@ -1,9 +1,11 @@
 include "prelude.sbpl"
 
-define __STRINGSBPL_DECIMAL_BASE__ 10
-define __STRINGSBPL_HEX_BASE__ 16
+namespace string in
+    const DECIMAL_BASE 10
+    const HEX_BASE 16
 
-define __STRINGSBPL_BYTE_ONES__ 0x0101010101010101
+    const BYTE_ONES 0x0101010101010101
+end
 
 ; ASCII only, prelude.sbpl has the basic character predicates
 func isalnum? c char : bool in
@@ -75,7 +77,7 @@ end
 func memset ptr@any byte int64 count int64 : in
     ptr@char let dest
     byte char let c
-    c int64 __STRINGSBPL_BYTE_ONES__ * let pattern
+    c int64 string::BYTE_ONES * let pattern
 
     0 let i
     while count i - sizeof(int64) >= do
@@ -387,13 +389,13 @@ func try_stoi string : int64 bool in
     if s ?? isdigit? ! then 0 false return end
 
     ; Accumulate below zero so the minimum int64 is representable
-    if negative then __PRELUDESBPL_INT64_MIN__ else 0 __PRELUDESBPL_INT64_MAX__ - end let limit
-    limit __STRINGSBPL_DECIMAL_BASE__ / let cutoff
+    if negative then i64::MIN else 0 i64::MAX - end let limit
+    limit string::DECIMAL_BASE / let cutoff
     0 let value
 
     while s ?? isdigit? do
         if value cutoff < then 0 false return end
-        value __STRINGSBPL_DECIMAL_BASE__ * let value
+        value string::DECIMAL_BASE * let value
         s ?? '0' - int64 let digit
         if value limit digit + < then 0 false return end
         value digit - let value
@@ -414,7 +416,7 @@ end
 
 func itos num int64 buf ptr@char base int64 : in
     0 let i
-    num 0 < base __STRINGSBPL_DECIMAL_BASE__ = && let is_negative
+    num 0 < base string::DECIMAL_BASE = && let is_negative
 
     if num 0 = then
         buf 0 '0'  char$$
@@ -423,8 +425,8 @@ func itos num int64 buf ptr@char base int64 : in
         while num 0 != do
             num base % let rem
             if is_negative then 0 rem - let rem end
-            if rem __STRINGSBPL_DECIMAL_BASE__ >= then
-                buf i rem __STRINGSBPL_DECIMAL_BASE__ - 'a' + char$$
+            if rem string::DECIMAL_BASE >= then
+                buf i rem string::DECIMAL_BASE - 'a' + char$$
             else
                 buf i rem '0' + char$$
             end
@@ -444,5 +446,5 @@ func itos num int64 buf ptr@char base int64 : in
 end
 
 func itos10 int64 ptr@char : in
-    __STRINGSBPL_DECIMAL_BASE__ itos
+    string::DECIMAL_BASE itos
 end

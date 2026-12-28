@@ -547,7 +547,7 @@ Definitions are not part of a namespace, even when they are written inside one. 
 
 The standard library is written in SBPL. `include` looks first in the directory of the including file, then in [std/](std/) next to the compiler executable. Modules include their own dependencies, so `include "stdio.sbpl"` also loads `string.sbpl` and `prelude.sbpl`. Most functions that work on a library struct [belong to it](#struct-functions), such as `Buffer.append` and `Array.push`.
 
-The names in `math.sbpl`, `net.sbpl`, and `random.sbpl` are in the [namespaces](#namespaces) `math`, `net`, and `random`. The other modules declare global names.
+The names in `math.sbpl`, `net.sbpl`, and `random.sbpl` are in the [namespaces](#namespaces) `math`, `net`, and `random`. The other modules declare global names, except for some constants. `prelude.sbpl` puts the limits of `int64` in `i64`, and the limits and bit layout of `float64` in `f64`, as in `i64::MIN` and `f64::MAX`. Some modules also keep constants of their own in a namespace named after the module, such as `stdio::INT64_TEXT_SIZE`.
 
 ```sbpl
 include "math.sbpl"

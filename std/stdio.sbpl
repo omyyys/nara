@@ -1,25 +1,35 @@
 include "string.sbpl"
 include "linux.sbpl"
 
-define AT_FDCWD -100
-define O_RDONLY  0
-define O_WRONLY  1
-define O_RDWR    2 
+const AT_FDCWD -100
+const O_RDONLY  0
+const O_WRONLY  1
+const O_RDWR    2 
 
-define O_CREAT  0x40
-define O_TRUNC  0x200
-define O_APPEND 0x400
-define O_PATH 0x200000
+const O_CREAT  0x40
+const O_TRUNC  0x200
+const O_APPEND 0x400
+const O_PATH 0x200000
 
-; octal 666, readable and writable by everyone before the umask applies
-define __STDIOSBPL_DEFAULT_FILE_MODE__ 438
+namespace stdio in
+    ; octal 666, readable and writable by everyone before the umask applies
+    const DEFAULT_FILE_MODE 438
 
-; a sign, 19 digits and the terminator
-define __STDIOSBPL_INT64_TEXT_SIZE__ 21
-define __STDIOSBPL_INT64_HEX_DIGITS__ 16
+    ; a sign, 19 digits and the terminator
+    const INT64_TEXT_SIZE 21
+    const INT64_HEX_DIGITS 16
 
-define __STDIOSBPL_FLOAT_DECIMALS__ 10
-define __STDIOSBPL_FLOAT_DECIMAL_SCALE__ 10000000000
+    const FLOAT_DECIMALS 10
+    const FLOAT_DECIMAL_SCALE 10000000000
+
+    ; 35 limbs of nine digits hold the 309 digits of the largest float64
+    const FLOAT_LIMB_DIGITS 9
+    const FLOAT_LIMB 1000000000
+    const FLOAT_LIMBS 35
+
+    ; the largest shift for which a limb plus carry still fits in an int64
+    const FLOAT_LIMB_SHIFT 30
+end
 
 func fprints int64 string : in 
     dup strlen sys_write drop 
@@ -109,7 +119,7 @@ func getchar : char in
 end
 
 func printi64 int64 : in
-    declare print_buf char __STDIOSBPL_INT64_TEXT_SIZE__
+    declare print_buf char stdio::INT64_TEXT_SIZE
     print_buf itos10
     print_buf prints
 end
@@ -119,47 +129,39 @@ func puti64 int64 : in print end
 func __print_padded_int64__ v int64 width int64 : in
     1 1 let pow_10 i
     while i width < do
-        pow_10 __STRINGSBPL_DECIMAL_BASE__ * let pow_10
+        pow_10 string::DECIMAL_BASE * let pow_10
         i 1 + let i
     end
 
     while pow_10 0 > do
-        v pow_10 / __STRINGSBPL_DECIMAL_BASE__ % let digit
+        v pow_10 / string::DECIMAL_BASE % let digit
         '0' digit + putchar
-        pow_10 __STRINGSBPL_DECIMAL_BASE__ / let pow_10
+        pow_10 string::DECIMAL_BASE / let pow_10
     end
 end
-
-; 35 limbs of nine digits hold the 309 digits of the largest float64
-define __STDIOSBPL_FLOAT_LIMB_DIGITS__ 9
-define __STDIOSBPL_FLOAT_LIMB__ 1000000000
-define __STDIOSBPL_FLOAT_LIMBS__ 35
-
-; the largest shift for which a limb plus carry still fits in an int64
-define __STDIOSBPL_FLOAT_LIMB_SHIFT__ 30
 
 ; for values from 2^63 upwards, which are always whole
 func __print_large_float64__ x float64 : in
     x bitcast@float64@int64 let raw
-    raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ + - let shift
-    raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ | let mantissa
+    raw f64::MANTISSA_BITS >> f64::EXPONENT_BIAS f64::MANTISSA_BITS + - let shift
+    raw f64::MANTISSA_MASK & f64::HIDDEN_BIT | let mantissa
 
     ; the mantissa fits in two limbs
-    declare limbs int64 __STDIOSBPL_FLOAT_LIMBS__
-    limbs 0 mantissa __STDIOSBPL_FLOAT_LIMB__ % int64$$
-    limbs 1 mantissa __STDIOSBPL_FLOAT_LIMB__ / int64$$
+    declare limbs int64 stdio::FLOAT_LIMBS
+    limbs 0 mantissa stdio::FLOAT_LIMB % int64$$
+    limbs 1 mantissa stdio::FLOAT_LIMB / int64$$
     2 let count
 
     while shift 0 > do
-        if shift __STDIOSBPL_FLOAT_LIMB_SHIFT__ > then __STDIOSBPL_FLOAT_LIMB_SHIFT__ else shift end let step
+        if shift stdio::FLOAT_LIMB_SHIFT > then stdio::FLOAT_LIMB_SHIFT else shift end let step
         shift step - let shift
 
         0 let carry
         0 let i
         while i count < do
             limbs i int64?? step << carry + let n
-            limbs i n __STDIOSBPL_FLOAT_LIMB__ % int64$$
-            n __STDIOSBPL_FLOAT_LIMB__ / let carry
+            limbs i n stdio::FLOAT_LIMB % int64$$
+            n stdio::FLOAT_LIMB / let carry
             i 1 + let i
         end
 
@@ -174,20 +176,20 @@ func __print_large_float64__ x float64 : in
 
     while i 0 > do
         i 1 - let i
-        limbs i int64?? __STDIOSBPL_FLOAT_LIMB_DIGITS__ __print_padded_int64__
+        limbs i int64?? stdio::FLOAT_LIMB_DIGITS __print_padded_int64__
     end
 end
 
 func printuf64 x float64 : in
-    __STDIOSBPL_FLOAT_DECIMAL_SCALE__ let scale
+    stdio::FLOAT_DECIMAL_SCALE let scale
 
     if x x != then "nan" prints return end
-    if x __PRELUDESBPL_FLOAT64_MAX__ > then "inf" prints return end
+    if x f64::MAX > then "inf" prints return end
 
-    ; __PRELUDESBPL_INT64_MAX__ rounds up to 2^63 as a float64
-    if x __PRELUDESBPL_INT64_MAX__ float64 >= then
+    ; i64::MAX rounds up to 2^63 as a float64
+    if x i64::MAX float64 >= then
         x __print_large_float64__
-        "." prints 0 __STDIOSBPL_FLOAT_DECIMALS__ __print_padded_int64__ return
+        "." prints 0 stdio::FLOAT_DECIMALS __print_padded_int64__ return
     end
 
     x int64 let whole_part
@@ -200,7 +202,7 @@ func printuf64 x float64 : in
 
     whole_part printi64
     "." prints
-    frac_part __STDIOSBPL_FLOAT_DECIMALS__ __print_padded_int64__
+    frac_part stdio::FLOAT_DECIMALS __print_padded_int64__
 end
 
 func printf64 x float64 : in
@@ -218,8 +220,8 @@ end
 
 func putptr ptr@any : in
     int64 let as_int
-    declare hex_buf char __STDIOSBPL_INT64_HEX_DIGITS__ 1 +
-    as_int hex_buf __STRINGSBPL_HEX_BASE__ itos
+    declare hex_buf char stdio::INT64_HEX_DIGITS 1 +
+    as_int hex_buf string::HEX_BASE itos
     "0x" prints hex_buf puts
 end
 
@@ -229,5 +231,5 @@ end
 
 func fopenw string : int64 in
     O_WRONLY O_CREAT | O_TRUNC | let flags
-    AT_FDCWD swap flags __STDIOSBPL_DEFAULT_FILE_MODE__ sys_openat
+    AT_FDCWD swap flags stdio::DEFAULT_FILE_MODE sys_openat
 end

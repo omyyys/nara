@@ -445,7 +445,7 @@ def test_bootstrap(compiler, tmp_path):
             if 0 then 1 drop
             elif 1 then item 0 + Item.value ?? drop end
         end
-    """, 1, b"", b"guest.sbpl:7:13: runtime error: step limit exceeded\n", id="steps"),
+    """, 1, b"", b"guest.sbpl:7:48: runtime error: step limit exceeded\n", id="steps"),
 ])
 def test_interpreter_runtime(program, status, stdout, stderr, compiler, tmp_path):
     source = tmp_path / "guest.sbpl"

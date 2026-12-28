@@ -4,7 +4,7 @@ include "assert.sbpl"
 
 namespace math in
     const TAYLOR_SERIES_MAX_TERM 20
-    const MAX_FLOAT64 __PRELUDESBPL_FLOAT64_MAX__
+    const MAX_FLOAT64 f64::MAX
 
     const PI 3.14159265358979323846
     const PI_2 1.5707963267948966
@@ -186,10 +186,10 @@ namespace math in
         while i r <= do
             n r - i + let factor
             result i / let whole
-            whole __PRELUDESBPL_INT64_MAX__ factor / <= "ncr: result does not fit in int64" assert_msg
+            whole i64::MAX factor / <= "ncr: result does not fit in int64" assert_msg
 
             result i % factor * i / let rest
-            whole factor * __PRELUDESBPL_INT64_MAX__ rest - <= "ncr: result does not fit in int64" assert_msg
+            whole factor * i64::MAX rest - <= "ncr: result does not fit in int64" assert_msg
 
             whole factor * rest + let result
             i 1 + let i
@@ -249,8 +249,8 @@ namespace math in
 
         ; x = (high * 2^32 + low) * 2^exponent
         x bitcast@float64@int64 let raw
-        raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ - __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ - let exponent
-        raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ | let mantissa
+        raw f64::MANTISSA_BITS >> f64::EXPONENT_BIAS - f64::MANTISSA_BITS - let exponent
+        raw f64::MANTISSA_MASK & f64::HIDDEN_BIT | let mantissa
         mantissa __LIMB_BITS__ >> let high
         mantissa __LIMB_MASK__ & let low
 
@@ -523,15 +523,15 @@ namespace math in
         0 let exponent
 
         ; Subnormals lack the implicit leading bit
-        if x __PRELUDESBPL_FLOAT64_MIN_NORMAL__ < then
+        if x f64::MIN_NORMAL < then
             x 1 __SUBNORMAL_SHIFT__ << float64 * let x
             0 __SUBNORMAL_SHIFT__ - let exponent
         end
 
         ; x = m * 2^exponent with m in [sqrt(2) / 2, sqrt(2)]
         x bitcast@float64@int64 let raw
-        raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ - exponent + let exponent
-        raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << | bitcast@int64@float64 let m
+        raw f64::MANTISSA_BITS >> f64::EXPONENT_BIAS - exponent + let exponent
+        raw f64::MANTISSA_MASK & f64::EXPONENT_BIAS f64::MANTISSA_BITS << | bitcast@int64@float64 let m
 
         if m __SQRT_2__ > then
             m 2.0 / let m
@@ -624,21 +624,21 @@ namespace math in
         end
 
         ; Subnormals lack the implicit leading bit
-        if s __PRELUDESBPL_FLOAT64_MIN_NORMAL__ < then
+        if s f64::MIN_NORMAL < then
             s 1 __SUBNORMAL_SHIFT__ << float64 * sqrt 1 __SUBNORMAL_SHIFT__ 2 / << float64 / return
         end
 
         ; s = mantissa / 2^52 * 2^exponent, an odd exponent moves one factor of two into the mantissa
         s bitcast@float64@int64 let raw
-        raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ - let exponent
-        raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ | let mantissa
+        raw f64::MANTISSA_BITS >> f64::EXPONENT_BIAS - let exponent
+        raw f64::MANTISSA_MASK & f64::HIDDEN_BIT | let mantissa
 
         if exponent 1 & then
             mantissa 1 << let mantissa
         end
 
         ; Newton steps on m in [1, 4)
-        mantissa float64 __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ float64 / let m
+        mantissa float64 f64::HIDDEN_BIT float64 / let m
         m __SQRT_ESTIMATE_SLOPE__ * __SQRT_ESTIMATE_OFFSET__ + let x_n
 
         0 while dup __ROOT_NEWTON_STEPS__ < do
@@ -647,8 +647,8 @@ namespace math in
         end drop
 
         ; The products wrap, but the difference is small enough to be exact
-        x_n __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ float64 * int64 let root
-        mantissa __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << root root * - let rest
+        x_n f64::HIDDEN_BIT float64 * int64 let root
+        mantissa f64::MANTISSA_BITS << root root * - let rest
 
         ; neighbouring squares differ by 2 * root + 1
         while rest 0 < do
@@ -664,7 +664,7 @@ namespace math in
         if rest root > then root 1 + let root end
 
         ; root still has its leading one, which adds one to the exponent
-        exponent 1 >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ 1 - + __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << root + bitcast@int64@float64
+        exponent 1 >> f64::EXPONENT_BIAS 1 - + f64::MANTISSA_BITS << root + bitcast@int64@float64
     end
 
     func cbrt s float64 : float64 in
@@ -672,15 +672,15 @@ namespace math in
         if s 0.0 < then s neg cbrt neg return end
 
         ; Subnormals lack the implicit leading bit
-        if s __PRELUDESBPL_FLOAT64_MIN_NORMAL__ < then
+        if s f64::MIN_NORMAL < then
             s 1 __SUBNORMAL_SHIFT__ << float64 * cbrt 1 __SUBNORMAL_SHIFT__ 3 / << float64 / return
         end
 
         ; s = m * 2^(3k) with m in [1, 8), the exponent bias is a multiple of three
         s bitcast@float64@int64 let raw
-        raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> let exponent
+        raw f64::MANTISSA_BITS >> let exponent
 
-        raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & exponent 3 % __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ + __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << | bitcast@int64@float64 let m
+        raw f64::MANTISSA_MASK & exponent 3 % f64::EXPONENT_BIAS + f64::MANTISSA_BITS << | bitcast@int64@float64 let m
 
         m __CBRT_ESTIMATE_OFFSET__ + __CBRT_ESTIMATE_DIVISOR__ / let x_n
 
@@ -694,7 +694,7 @@ namespace math in
         m t t * / let r
         t t r t - * t 2.0 * r + / + let root
 
-        root exponent 3 / __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ 3 / - + __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << bitcast@int64@float64 *
+        root exponent 3 / f64::EXPONENT_BIAS f64::EXPONENT_BIAS 3 / - + f64::MANTISSA_BITS << bitcast@int64@float64 *
     end
 
     func cosh x float64 : float64 in

@@ -77,7 +77,7 @@ func BigInt.parse text string result ptr@BigInt : in
 end
 
 func BigInt.set value int64 result ptr@BigInt : in
-    declare text char __STDIOSBPL_INT64_TEXT_SIZE__
+    declare text char stdio::INT64_TEXT_SIZE
     value text itos10
     text result BigInt.parse
 end

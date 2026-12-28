@@ -1,8 +1,15 @@
 include "math.sbpl"
 include "malloc.sbpl"
 
-; relative size below which a pivot counts as rounding noise, scaled by the matrix dimension
-define __LINALGSBPL_TOLERANCE__ 1e-12
+namespace linalg in
+    ; relative size below which a pivot counts as rounding noise, scaled by the matrix dimension
+    const TOLERANCE 1e-12
+
+    const JACOBI_ROUNDS 64
+
+    ; off-diagonal entries this small relative to the largest entry cannot affect the eigenvalues
+    const JACOBI_THRESHOLD 1e-17
+end
 
 ; entries are stored row by row
 struct Matrix in
@@ -362,7 +369,7 @@ end
 
 func Matrix.__tolerance__ m ptr@Matrix : float64 in
     m Matrix.rows ?? m Matrix.cols ?? let rows cols
-    if rows cols > then rows else cols end float64 __LINALGSBPL_TOLERANCE__ *
+    if rows cols > then rows else cols end float64 linalg::TOLERANCE *
 end
 
 func Matrix.rank m ptr@Matrix : int64 in
@@ -600,7 +607,7 @@ func Matrix.__symmetric?__ m ptr@Matrix : bool in
         0 let j
         while j i < do
             m i j Matrix.?? m j i Matrix.?? let x y
-            if x y - abs x abs y abs + __LINALGSBPL_TOLERANCE__ * <= ! then false return end
+            if x y - abs x abs y abs + linalg::TOLERANCE * <= ! then false return end
             j 1 + let j
         end
 
@@ -661,11 +668,6 @@ func Matrix.__jacobi__ m ptr@Matrix vectors ptr@Matrix threshold float64 : bool 
     rotated
 end
 
-define __LINALGSBPL_JACOBI_ROUNDS__ 64
-
-; off-diagonal entries this small relative to the largest entry cannot affect the eigenvalues
-define __LINALGSBPL_JACOBI_THRESHOLD__ 1e-17
-
 ; eigenvalues of a symmetric matrix in increasing order
 ; values has one column, and column i of vectors is the unit eigenvector of value i
 func Matrix.eig m ptr@Matrix values ptr@Matrix vectors ptr@Matrix : in
@@ -689,9 +691,9 @@ func Matrix.eig m ptr@Matrix values ptr@Matrix vectors ptr@Matrix : in
     end
 
     0 let round
-    while work vectors largest __LINALGSBPL_JACOBI_THRESHOLD__ * Matrix.__jacobi__ do
+    while work vectors largest linalg::JACOBI_THRESHOLD * Matrix.__jacobi__ do
         round 1 + let round
-        round __LINALGSBPL_JACOBI_ROUNDS__ < "Matrix.eig: no convergence" assert_msg
+        round linalg::JACOBI_ROUNDS < "Matrix.eig: no convergence" assert_msg
     end
 
     0 let i
