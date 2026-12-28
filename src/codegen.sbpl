@@ -294,7 +294,7 @@ func emit_operation ins ptr@Instruction : in
         1 drop_operands
         if ins integer_kind TYPE_UINT64 = then "    call __print_uint__" else "    call __print_int__" end line
 
-    elif op OP_THEN = op OP_DO = || then value 1 + emit_condition
+    elif op OP_THEN = op OP_DO = || then value 1 + false emit_condition
 
     elif op unconditional_jump? then
         flush_operands
@@ -508,7 +508,12 @@ func emit_body i int64 count int64 code ptr@Instruction bindings ptr@Binding : i
                 end
                 i value + let i
 
-            elif op OP_WHILE = loop_finish ?? 0 = && then i enter_loop
+            elif op OP_WHILE = then
+                if loop_finish ?? 0 = then i enter_loop end
+                if loop_finish ?? then reachable program i condition_end 1 + + JUMP_TARGET !! end
+
+            elif op OP_LOOP = then
+                if value repeat_condition ! then ins emit_operation end
 
             elif op IDENT = then value push_binding
 
@@ -516,7 +521,11 @@ func emit_body i int64 count int64 code ptr@Instruction bindings ptr@Binding : i
                 if op OP_GLOBAL != then bindings i emit_object end
                 i value + let i
 
-            else ins emit_operation end
+            else
+                i find_target
+                ins emit_operation
+                target_register 0 !!
+            end
         end
         i 1 + let i
     end

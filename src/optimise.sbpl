@@ -35,6 +35,9 @@ declare loop_registers LoopRegister REGISTER_COUNT
 var loop_finish int64
 var taken_registers int64
 
+; The loop register that the next let overwrites, or zero
+var target_register int64
+
 func register_name r int64 : string in
     if r 0 = then "r8"
     elif r 1 = then "r9"
@@ -87,6 +90,11 @@ func register_uses r int64 : int64 in
 end
 
 func free_register : int64 in
+    target_register ?? let target
+    if target then
+        if target register_uses 0 = then target return end
+    end
+
     0 let r
     while r register_uses do r 1 + let r end
     r
@@ -108,11 +116,16 @@ func load_operand entry ptr@Operand dest string : in
     "    mov " emit dest emit ", " emit entry emit_operand "" line
 end
 
+; Whether an instruction can overwrite the operand without losing a value
+func owned? entry ptr@Operand : bool in
+    if entry OPERAND_REGISTER operand_is? ! then false return end
+
+    entry Operand.value ?? let r
+    r register_uses 1 = r loop_register? ! r target_register ?? = || &&
+end
+
 func own_operand entry ptr@Operand : in
-    if entry OPERAND_REGISTER operand_is? then
-        entry Operand.value ?? let r
-        if r register_uses 1 = r loop_register? ! && then return end
-    end
+    if entry owned? then return end
 
     free_register let r
     entry r register_name load_operand
@@ -243,7 +256,7 @@ func store_binding int64 : in
     1 operand let entry
     if r 0 >= then
         loop_registers r + LoopRegister.stored true !!
-        entry r register_name load_operand
+        if entry OPERAND_REGISTER operand_is? entry Operand.value ?? r = && ! then entry r register_name load_operand end
         1 drop_operands return
     end
 
@@ -347,8 +360,9 @@ end
 func emit_arithmetic op char : in
     2 operand 1 operand let a b
 
-    if op '-' != a OPERAND_REGISTER operand_is? ! && then
-        if a OPERAND_INT operand_is? b OPERAND_REGISTER operand_is? || then a b swap_operands end
+    if op '-' != then
+        b owned? b Operand.value ?? loop_register? && let targeted
+        if a owned? ! a OPERAND_INT operand_is? b owned? || && targeted || then a b swap_operands end
     end
 
     if b OPERAND_INT operand_is? then
@@ -545,7 +559,8 @@ func emit_logical ins ptr@Instruction : in
     if fused then branch_condition OP_NE !! else push_flag end
 end
 
-func emit_condition target int64 : in
+; Jumps when the condition matches the wanted result
+func emit_condition target int64 wanted bool : in
     branch_condition ?? let op
 
     if op '\0' = then
@@ -555,7 +570,7 @@ func emit_condition target int64 : in
 
         if entry OPERAND_INT operand_is? then
             1 drop_operands
-            if entry Operand.value ?? 0 = then "    jmp L" target "" indexed end
+            if entry Operand.value ?? 0 != wanted = then "    jmp L" target "" indexed end
             return
         end
 
@@ -564,8 +579,9 @@ func emit_condition target int64 : in
         OP_NE let op
     end
 
+    if wanted ! then op invert_comparison let op end
     branch_condition '\0' !!
-    "    j" emit op invert_comparison branch_unsigned ?? condition_code emit " L" target "" indexed
+    "    j" emit op branch_unsigned ?? condition_code emit " L" target "" indexed
     branch_unsigned false !!
 end
 
@@ -737,9 +753,7 @@ func load_loop_register r int64 : in
 end
 
 func enter_loop start int64 : in
-    start let i
-    while program i + Instruction.op ?? OP_DO != do i 1 + let i end
-    program i + Instruction.value ?? 1 + let finish
+    program program start condition_end + Instruction.value ?? 1 + let finish
     if reachable finish + ?? JUMP_TARGET != then return end
 
     loop_uses_rcx false !!
@@ -760,6 +774,30 @@ func enter_loop start int64 : in
         loop_slot_count dup ?? 1 - !!
         slot_weights loop_slots loop_slot_count ?? + ?? + 0 !!
     end
+end
+
+func find_target i int64 : in
+    program i + let ins
+    if loop_finish ?? 0 = ins Instruction.op ?? OP_CALL = || then return end
+
+    i 1 + let i
+    while program i + Instruction.op ?? OP_NOP = do i 1 + let i end
+    if program i + Instruction.op ?? OP_LET != then return end
+
+    bindings i program i + Instruction.value ?? + resolve_slot binding_register let r
+    if r 0 > then target_register r !! end
+end
+
+; Tests the condition again after the body, so an iteration takes one jump
+func repeat_condition start int64 : bool in
+    program start condition_end let last
+    if reachable last 1 + + ?? JUMP_TARGET != then false return end
+
+    flush_operands
+    reachable start 1 + + LIVE !!
+    start 1 + last program bindings emit_body
+    last 1 + true emit_condition
+    true
 end
 
 func leave_loop : in

@@ -88,3 +88,52 @@ while steps 3 > do
     if steps shared 8 = then break end
 end
 steps shared print
+
+; A condition repeated at the end of a loop must behave like the first one.
+func below? int64 int64 : int64 in < end
+func climb limit int64 : int64 in
+    0
+    while dup 3 * limit < limit 10 below? && do
+        if dup 1 = then 2 + continue end
+        1 +
+    end
+
+    while 1 do
+        limit 1 - let limit
+        if limit 0 <= then break end
+    end
+
+    while 0 do 1 + end
+    while dup limit - 7 % do 1 + end
+end
+
+0 climb print
+2 climb print
+9 climb print
+12 climb print
+
+; An update in place must not change operands that still need the old value.
+func update data ptr@int64 count int64 : int64 in
+    1 let x
+    0 int8 let small
+    data let p
+
+    while p data count + < do
+        x x 3 + let x
+        x swap - x * let x
+
+        100 x - let x
+        x x + 1 x << 7 & + let x
+        x p ?? x * + let x
+
+        small 100 int8 + let small
+        x small int64 + 1023 & let x
+
+        p p 1 + let p
+        p swap - x + let x
+    end
+
+    x small int64 +
+end
+
+[ 3 -5 8 13 21 ] update print
