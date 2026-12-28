@@ -27,6 +27,7 @@ Once `./sbpl` exists, `make` skips the first two steps. After editing the compil
 | Command | Effect |
 | --- | --- |
 | `make verify` | Use stage 2 to build stage 3 and compare their assembly byte for byte. |
+| `make bench` | Compare the speed of programs compiled by `./sbpl` and stage 2. See [Benchmarks](#benchmarks). |
 | `make install` | Run verification, then replace `./sbpl` with stage 2. |
 | `make rollback` | Restore the previous compiler from `build/previous` if available. |
 | `make bootstrap` | Rebuild `./sbpl` from the assembly seed and save any existing compiler as `build/previous`. |
@@ -722,3 +723,21 @@ Use `python3 -m pytest -m native`, `python3 -m pytest -m interpreter`, or `pytho
 To add a case, place a `.sbpl` program and its expected result in the same directory with the same base name. For checks that produce no output, use assertions and an empty `.txt` file as in [the allocator test](tests/shared/allocator.sbpl). In `.err` files, omit the filename and start with the line and column. Include any additional diagnostic lines.
 
 Run `python3 -m pytest --update-golden` to regenerate shared `.txt` files from the interpreter. The native tests compare their output against those files. The command leaves `.err` files unchanged. Review the changes before committing.
+
+## Benchmarks
+
+After editing the compiler, run `make bench` to see how the change affects the speed of compiled programs. It builds each benchmark with `./sbpl` and `build/stage2`, then prints the median run times and the speedup. It needs Python 3 and takes about half a minute.
+
+Set `OLD` and `NEW` to compare any two compilers. Each needs the standard library in a `std` directory beside it, as in the repository root and `build/`.
+
+```sh
+make bench OLD=build/previous NEW=./sbpl
+```
+
+To run only some of the benchmarks or change the number of timed runs, call the script directly.
+
+```sh
+python3 benchmarks/compare.py ./sbpl build/stage2 sort strings --rounds 3
+```
+
+To add a benchmark, place a `.sbpl` program in [benchmarks/programs/](benchmarks/programs/) and describe it in a comment on the first line.
