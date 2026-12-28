@@ -61,13 +61,38 @@ func integer_bits int64 : int64 in
     if dup 0 = then drop 64 else type_size 8 * end
 end
 
-func find_struct text string len int64 : int64 in
+; The opening instruction of a namespace holds its prefix, such as net::, and the namespace around it
+var current_namespace ptr@Instruction
+
+func outer_namespace ptr@Instruction : ptr@Instruction in Instruction.value ?? ptr@Instruction end
+
+func qualify text string len int64 space ptr@Instruction : string int64 in
+    if space NULL = then text len return end
+
+    space Instruction.length ?? let prefix
+    prefix len + 1 + malloc ptr@char let name
+    if name NULL = then "sbpl: cannot allocate qualified name" eputs 1 exit end
+
+    name space Instruction.word ?? prefix memcpy
+    name prefix + text len memcpy
+    name prefix len + + '\0' !!
+    name prefix len +
+end
+
+func qualified_as? name string text string len int64 space ptr@Instruction : bool in
+    if space NULL = then 0 else space Instruction.length ?? end let prefix
+    if name strlen prefix len + != then false return end
+
+    if prefix then
+        if name space Instruction.word ?? prefix memeq? ! then false return end
+    end
+    name prefix + text len memeq?
+end
+
+func find_struct text string len int64 space ptr@Instruction : int64 in
     0 let i
     while i layout_count ?? < do
-        layouts i + Layout.name ?? let name
-        if len name strlen = then
-            if text name len memeq? then TYPE_STRUCT i + return end
-        end
+        if layouts i + Layout.name ?? text len space qualified_as? then TYPE_STRUCT i + return end
         i 1 + let i
     end
     0
@@ -75,31 +100,76 @@ end
 
 struct TypeAlias in
     name string
-    length int64
     kind int64
 end
 
 declare aliases TypeAlias LIMIT
 var alias_count int64
 
-func find_alias text string len int64 : int64 in
+func find_alias text string len int64 space ptr@Instruction : int64 in
     0 let i
     while i alias_count ?? < do
         aliases i + let entry
-        if entry TypeAlias.length ?? len = then
-            if text entry TypeAlias.name ?? len memeq? then entry TypeAlias.kind ?? return end
-        end
+        if entry TypeAlias.name ?? text len space qualified_as? then entry TypeAlias.kind ?? return end
         i 1 + let i
     end
     0
 end
 
-; References and definitions share one type ID, even before the layout is known.
-func struct_id tok ptr@Token start int64 len int64 : int64 in
-    tok Token.start ?? start + let text
-    text len find_struct let kind
-    if kind then kind return end
+; Tries the innermost namespace first, and returns the namespace that has the type
+func find_type text string len int64 : int64 ptr@Instruction in
+    current_namespace ?? let space
 
+    while true do
+        text len space find_alias let kind
+
+        if kind 0 = then
+            text len space find_struct let kind
+
+            ; A type that is not declared yet can only belong to the current namespace
+            if kind undeclared? space current_namespace ?? != && then 0 let kind end
+        end
+
+        if kind space NULL = || then kind space return end
+        space outer_namespace let space
+    end
+
+    0 NULL ptr@Instruction
+end
+
+; Names that a namespace has already used for a type outside it
+declare outer_types string LIMIT
+var outer_type_count int64
+
+func outer_type? text string len int64 space ptr@Instruction : bool in
+    0 let i
+    while i outer_type_count ?? < do
+        if outer_types i + ?? text len space qualified_as? then true return end
+        i 1 + let i
+    end
+    false
+end
+
+func use_type text string len int64 : int64 in
+    text len find_type let kind found
+    current_namespace ?? let space
+
+    while kind 0 != space found != && do
+        if text len space outer_type? ! then
+            outer_type_count ?? let i
+            if i LIMIT = then "too many types used in namespaces" eputs 1 exit end
+
+            outer_types i + text len space qualify drop !!
+            outer_type_count i 1 + !!
+        end
+        space outer_namespace let space
+    end
+
+    kind
+end
+
+; References and definitions share one type ID, even before the layout is known.
+func add_struct tok ptr@Token text string len int64 : int64 in
     layout_count ?? let i
     layouts i + let layout
     layout Layout.name text len copy_text !!
@@ -126,35 +196,44 @@ func struct_error pos ptr@Position message string name string : in
     pos "error" diagnostic message eprints name eputs 1 exit
 end
 
+func check_outer_type pos ptr@Position name string : in
+    if name name strlen NULL outer_type? then
+        pos "earlier code in this namespace uses an outer type with this name: " name struct_error
+    end
+end
+
 func function_size_error pos ptr@Position kind int64 : in
     pos "error" diagnostic
     "function type has no size (use ptr@" eprints kind print_type ")" eputs 1 exit
 end
 
 func declare_layout lexer ptr@Lexer tok ptr@Token invalid string duplicate string : ptr@Layout in
-    lexer tok expect_name
-    tok Token.start ?? tok name_length let text len
-    if text len find_alias then tok Token.pos duplicate text len copy_text struct_error end
+    var declared Token
+    lexer tok declared expect_declaration
+    declared Token.start ?? declared Token.length ?? let text len
+    if text len NULL find_alias then tok Token.pos duplicate text len copy_text struct_error end
 
-    text len find_struct let used
-    tok 0 len struct_id let kind
+    text len NULL find_struct let used
+    if used then used else tok text len add_struct end let kind
     kind layout_for let layout
     layout Layout.name ?? let name
 
-    if name "any" streq? name '.' strcontains? || then
+    tok name_length let plain_len
+    if plain_len 3 = tok Token.start ?? "any" 3 memeq? && name '.' strcontains? || then
         tok Token.pos invalid name struct_error
     end
     if layout Layout.fields ?? NULL != kind function_type? || then
         tok Token.pos duplicate name struct_error
     end
+    tok Token.pos name check_outer_type
 
     layout Layout.pos tok Token.pos sizeof@Position memcpy
-    if len tok Token.length ?? < then
+    if plain_len tok Token.length ?? < then
         if used then tok Token.pos "generic type must come before its first use: " name struct_error end
         kind TYPE_STRUCT - LIMIT + let index
         layout Layout.function Function.template index !!
         layout Layout.function Function.instances index !!
-        tok len index parse_type_params
+        tok plain_len index parse_type_params
     end
     layout
 end

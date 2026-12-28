@@ -1,0 +1,1 @@
+4:5: error: function must be in the same namespace as its struct: geo::Point.sum

@@ -154,7 +154,10 @@ func load_binding bindings ptr@Binding ins ptr@Instruction frame ptr@Frame : int
     if entry Value.initialized ?? then entry Value.value ?? return end
 
     if frame frames != then
-        bindings global_names ?? ins lookup let global
+        bindings ins Instruction.value ?? + let binding
+        if binding Binding.local ?? 0 = then 0 return end
+
+        binding Binding.fallback ?? let global
 
         if global then
             bindings global frame binding_slot let fallback

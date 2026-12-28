@@ -1,0 +1,1 @@
+6:12: error: earlier code in this namespace uses an outer type with this name: geo::Node

@@ -392,6 +392,7 @@ func create_instance ins ptr@Instruction template int64 : int64 in
     program_size start size + !!
 
     instance Function.declaration program start + !!
+    instance Function.space fn Function.space ?? !!
     instance Function.start start !!
     instance Function.finish start size + 1 - !!
     instance Function.template template !!

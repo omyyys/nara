@@ -1,0 +1,4 @@
+namespace geo in
+    var count int64
+    count 0 !!
+end

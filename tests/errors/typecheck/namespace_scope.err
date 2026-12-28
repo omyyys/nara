@@ -1,0 +1,6 @@
+8:1: type error: undefined symbol or function: size
+namespace_scope.sbpl:4:5: type error: function geo::bad has incorrect output types
+  expected: [int64]
+  actual:   [ptr@geo::Point, int64]
+namespace_scope.sbpl:5:23: type error: undefined symbol or function: area
+3 errors

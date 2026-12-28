@@ -100,6 +100,21 @@ func word_char? c char : bool in
     c word_start? c isdigit? || "&?!$()@.+-/*" c strcontains? ||
 end
 
+func word_end lexer ptr@Lexer : in
+    while true do
+        if lexer current word_char? then
+            lexer advance
+
+        elif lexer Lexer.cursor ?? "::" 2 memeq? then
+            if lexer Lexer.cursor ?? 2 + ?? word_start? ! then return end
+            lexer advance lexer advance
+
+        else
+            return
+        end
+    end
+end
+
 func line_end lexer ptr@Lexer : in
     while lexer current '\n' != lexer current 0 != && do lexer advance end
 end
@@ -345,7 +360,7 @@ func lex_token lexer ptr@Lexer tok ptr@Token : bool in
     elif c word_start? then
         tok Token.kind TOK_WORD !!
 
-        while lexer current word_char? do lexer advance end
+        lexer word_end
 
     elif ":+-*/%=!<>&|^~[]" c strcontains? then
         tok Token.kind TOK_OP !!
@@ -407,6 +422,7 @@ func next_token lexer ptr@Lexer tok ptr@Token : bool in
     while true do
         if lexer tok lex_token ! then
             if include_depth ?? 0 = then false return end
+            check_namespace_closed
 
             include_depth dup ?? 1 - !!
             lexer parents include_depth ?? + sizeof@Lexer memcpy

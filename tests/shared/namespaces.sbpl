@@ -1,0 +1,140 @@
+include "random.sbpl"
+include "includes/shapes.sbpl"
+
+; Names in a namespace can repeat global functions, types and bindings.
+typealias Count uint8
+var total int64
+total 100 !!
+
+func size : int64 in 1 end
+
+struct Point in
+    x int64
+end
+
+namespace geo in
+    typealias Count int16
+    var total int64
+    declare cells Count 3
+
+    struct Point in
+        x Count
+        next ptr@Point
+        owner ptr@Owner
+    end
+
+    struct Owner in
+        points int64
+    end
+
+    struct Pair@A@B in
+        left A
+        right B
+    end
+
+    functype Unary int64 : int64 end
+
+    func size : int64 in sizeof@Point end
+
+    func Point.set x int64 p ptr@Point : in
+        p Point.x x Count !!
+        total total ?? size + !!
+    end
+
+    func Pair.sum@A@B p ptr@Pair@A@B : int64 in
+        p Pair.left ?? int64 p Pair.right ?? int64 +
+    end
+
+    func twice x int64 f ptr@Unary : int64 in x f () f () end
+
+    func add_size int64 : int64 in size + end
+
+    func grow int64 : int64 in Unary.add_size twice end
+
+    func largest@T a T b T : T in
+        if a b > then a else b end
+    end
+
+    namespace inner in
+        func size : int64 in 1000 end
+
+        func sizes : int64 int64 in size geo::size end
+
+        func outer_total : int64 in total ?? end
+    end
+end
+
+namespace geo in
+    func inner_size : int64 in inner::size end
+end
+
+size print
+geo::size print
+sizeof@Point print
+sizeof@geo::Point print
+300 geo::Count print
+300 Count print
+
+var p geo::Point
+7 p geo::Point.set
+p geo::Point.x ?? print
+total ?? print
+geo::total ?? print
+geo::cells 1 + geo::cells - print
+
+geo::inner::sizes print print
+geo::inner::outer_total print
+geo::inner_size print
+1 geo::grow print
+1 geo::Unary.geo::add_size geo::twice print
+
+var pair geo::Pair@geo::Count@int64
+pair geo::Pair.left 5 geo::Count !!
+pair geo::Pair.right 6 !!
+pair geo::Pair.sum print
+2 9 geo::largest print
+2 9 geo::largest@int64 print
+
+typealias Bytes geo::Pair@uint8@uint8
+var bytes Bytes
+bytes Bytes.left 1 uint8 !!
+bytes Bytes.right 2 uint8 !!
+bytes Bytes.sum print
+
+; A namespace can continue one from another file.
+namespace shapes in
+    func Circle.grow c ptr@Circle : in
+        c Circle.radius dup ?? 1 + !!
+    end
+end
+
+func square x int64 : int64 in x x * end
+
+var circle shapes::Circle
+circle shapes::Circle.radius 1 !!
+circle shapes::Circle.grow
+circle shapes::area print
+
+; A global cannot replace what a namespace declares, and a skipped local falls back to it.
+namespace lib in
+    var level int64
+
+    func rand : int64 in 4 end
+
+    func roll : int64 in rand end
+
+    func choose flag int64 : int64 in
+        if flag then level let level else 0 drop end
+        level ??
+    end
+end
+
+5 let rand
+5 let level
+lib::level 8 !!
+lib::roll print
+1 lib::choose print
+0 lib::choose print
+
+define lib::LIMIT 12
+lib::LIMIT print

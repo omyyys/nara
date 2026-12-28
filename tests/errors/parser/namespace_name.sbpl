@@ -1,0 +1,1 @@
+func geo::area int64 : int64 in dup * end

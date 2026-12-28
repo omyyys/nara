@@ -157,6 +157,8 @@ func open_include parent string name string path string : int64 in
 end
 
 func process_include lexer ptr@Lexer : in
+    if current_namespace ?? NULL != then lexer Lexer.pos "include must be outside a namespace" lexer_error end
+
     lexer skip_inline
     if lexer current '"' != then lexer Lexer.pos "expected string literal after 'include'" lexer_error end
 
@@ -256,7 +258,7 @@ func process_define lexer ptr@Lexer : in
     definition_count dup ?? 1 + !!
 
     lexer Lexer.cursor ?? let name
-    while lexer current word_char? do lexer advance end
+    lexer word_end
     lexer comparison_suffix let suffix
     while suffix do lexer advance suffix 1 - let suffix end
     lexer Lexer.cursor ?? name - let len

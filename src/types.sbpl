@@ -120,6 +120,7 @@ struct Binding in
     previous int64
     previous_slot int64
     slot int64
+    fallback int64
     kind int64
     local int64
     conditional bool

@@ -1,0 +1,5 @@
+struct Point in x int64 end
+
+namespace geo in
+    func Point.sum ptr@Point : int64 in Point.x ?? end
+end

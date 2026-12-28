@@ -1,0 +1,8 @@
+namespace geo in
+    struct Point in x int64 end
+    func size : int64 in 1 end
+    func bad p ptr@Point : int64 in p size end
+    func missing : in area end
+end
+
+size print

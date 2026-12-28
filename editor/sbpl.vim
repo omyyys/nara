@@ -2,10 +2,10 @@ if exists("b:current_syntax")
   finish
 endif
 
-syntax iskeyword @,48-57,_,&,?,!,$,(,),@-@,.,+,-,/,*
+syntax iskeyword @,48-57,_,&,?,!,$,(,),@-@,.,+,-,/,*,:
 
 syntax keyword SBPLKeywords if then elif else while for do break continue
-syntax keyword SBPLKeywords func functype typealias return struct include define declare let var end in
+syntax keyword SBPLKeywords func functype typealias namespace return struct include define declare let var end in
 syntax keyword SBPLStdOps print swap dup drop over reach argc argv envp ?? !! ()
 syntax match SBPLStdOps /\<__syscall[0-6]__\>/
 syntax keyword SBPLOperator b+ b- b* b/ c+ c- c* c/ c*s
@@ -19,8 +19,8 @@ syntax keyword SBPLTypeNames float64 char ptr string bool any
 syntax keyword SBPLTypeNames sizeof(int8) sizeof(int16) sizeof(int32) sizeof(int64)
 syntax keyword SBPLTypeNames sizeof(uint8) sizeof(uint16) sizeof(uint32) sizeof(uint64)
 syntax keyword SBPLTypeNames sizeof(float64) sizeof(ptr) sizeof(char)
-syntax match SBPLTypeNames #\<\%(\%(ptr@\)\+\|sizeof@\)[[:alpha:]_][[:alnum:]_&?!$()+/*@-]*\>#
-syntax match SBPLTypeNames #[^[:space:]@]\@1<=@[[:alpha:]_][[:alnum:]_&?!$()+/*@-]*\>#
+syntax match SBPLTypeNames #\<\%(\%(ptr@\)\+\|sizeof@\)[[:alpha:]_][[:alnum:]_&?!$()+/*@:-]*\>#
+syntax match SBPLTypeNames #[^[:space:]@]\@1<=@[[:alpha:]_][[:alnum:]_&?!$()+/*@:-]*\>#
 
 syntax match SBPLCommentLine /;.*/
 

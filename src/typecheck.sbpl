@@ -62,7 +62,7 @@ func check_binding earlier ptr@Binding later ptr@Binding : in
 end
 
 func check_initialized bindings ptr@Binding entry ptr@Binding ins ptr@Instruction : in
-    bindings global_names ?? ins lookup let global
+    entry Binding.fallback ?? let global
     if global then
         bindings global + let fallback
         if fallback Binding.conditional ?? ! then

@@ -1,0 +1,9 @@
+namespace shapes in
+    struct Circle in
+        radius int64
+    end
+
+    func area c ptr@Circle : int64 in
+        c Circle.radius ?? square 3 *
+    end
+end

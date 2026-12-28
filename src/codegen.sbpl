@@ -453,7 +453,7 @@ func emit_branch_bindings bindings ptr@Binding head int64 i int64 : in
     while head i > do
         bindings head + let entry
         if entry Binding.slot ?? i > then
-            bindings global_names ?? entry Binding.name ?? lookup let fallback
+            entry Binding.fallback ?? let fallback
             if entry Binding.local ?? 0 = then 0 let fallback end
             if wasm_target ?? then
                 bindings head fallback wasm_init_slot

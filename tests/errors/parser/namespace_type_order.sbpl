@@ -1,0 +1,7 @@
+struct Node in value int64 end
+
+namespace geo in
+    func value ptr@Node : int64 in Node.value ?? end
+
+    struct Node in value char end
+end

@@ -1,0 +1,4 @@
+namespace geo in
+    namespace inner in
+        func size : int64 in 1 end
+    end

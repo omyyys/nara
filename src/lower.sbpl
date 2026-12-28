@@ -73,6 +73,27 @@ func find_function ins ptr@Instruction : int64 in
     0
 end
 
+; Tries the innermost namespace first, and returns a global's slot or a function's index
+func resolve_name bindings ptr@Binding head int64 ins ptr@Instruction : int64 int64 in
+    current_namespace ?? let space
+
+    while true do
+        var target Instruction
+        ins Instruction.word ?? ins Instruction.length ?? space qualify let text len
+        target Instruction.word text !!
+        target Instruction.length len !!
+
+        bindings head target lookup let slot
+        if slot then 0 else target find_function end let index
+        if space NULL != then text free end
+
+        if slot index || space NULL = || then slot index return end
+        space outer_namespace let space
+    end
+
+    0 0
+end
+
 func binds_name? name ptr@Instruction i int64 last int64 : bool in
     while i last < do
         program i + let ins
@@ -92,9 +113,28 @@ func binds_name? name ptr@Instruction i int64 last int64 : bool in
 end
 
 ; An error can skip the code that binds a name, which would make its uses look undefined
+func skipped_global? ins ptr@Instruction : bool in
+    current_namespace ?? let space
+
+    while true do
+        var target Instruction
+        ins Instruction.word ?? ins Instruction.length ?? space qualify let text len
+        target Instruction.word text !!
+        target Instruction.length len !!
+
+        target 0 program_size ?? binds_name? let found
+        if space NULL != then text free end
+
+        if found space NULL = || then found return end
+        space outer_namespace let space
+    end
+
+    false
+end
+
 func skipped_name? ins ptr@Instruction : bool in
     if functions Function.failed ?? then
-        if ins 0 program_size ?? binds_name? then true return end
+        if ins skipped_global? then true return end
     end
 
     functions current_function ?? + let fn
@@ -104,7 +144,7 @@ end
 
 func resolve_function ins ptr@Instruction : int64 in
     ins field_owner let owner prefix
-    if owner then ins owner prefix find_member else ins find_function end let index
+    if owner then ins owner prefix find_member else NULL 0 ins resolve_name swap drop end let index
 
     if index 0 = then
         if ins skipped_name? then abandoned true !! else ins "undefined symbol or function: " unresolved end
@@ -168,9 +208,8 @@ func field_owner ins ptr@Instruction : int64 int64 in
 
     while i ins Instruction.length ?? < do
         if word i + ?? '.' = then
-            word i find_alias let kind
-            if kind struct_type? ! then word i find_struct let kind end
-            kind i 1 + return
+            word i find_type drop let kind
+            if kind struct_type? then kind else 0 end i 1 + return
         end
         i 1 + let i
     end
@@ -258,7 +297,7 @@ func lower_instruction ins ptr@Instruction stack int64 bindings ptr@Binding head
 
         bindings head ins lookup let slot
 
-        if slot 0 = then bindings global_names ?? ins lookup let slot end
+        if slot 0 = then bindings global_names ?? ins resolve_name drop let slot end
 
         if slot 0 = then ins stack lower_call return end
 
@@ -388,6 +427,9 @@ func bind_name bindings ptr@Binding head int64 name ptr@Instruction index int64 
     if previous then bindings previous + Binding.slot ?? let slot end
 
     bindings index + let entry
+
+    if previous then entry Binding.fallback bindings previous + Binding.fallback ?? !!
+    elif fn functions != then entry Binding.fallback bindings global_names ?? name resolve_name drop !! end
 
     if previous 0 = fn functions != && then
         fn Function.locals dup ?? 1 + !!
@@ -925,6 +967,21 @@ func function_name_error ins ptr@Instruction message string : in
     ins Instruction.pos "error" diagnostic message eprints ins write_name "" eputs add_error
 end
 
+func outer_owner? fn ptr@Function : bool in
+    fn Function.space ?? let space
+    if space NULL = then false return end
+
+    var name Instruction
+    space Instruction.length ?? let prefix
+    name Instruction.word fn Function.declaration ?? Instruction.word ?? prefix + !!
+    name Instruction.length fn Function.declaration ?? Instruction.length ?? prefix - !!
+
+    current_namespace space !!
+    name field_owner drop let owner
+    current_namespace NULL ptr@Instruction !!
+    owner 0 !=
+end
+
 func check_function_names : in
     1 let i
 
@@ -939,13 +996,16 @@ func check_function_names : in
         elif owner then
             owner layout_for word prefix + ins Instruction.length ?? prefix - find_field let field
 
-            if word prefix 1 - find_alias then
+            if word prefix 1 - NULL find_alias then
                 ins "function name must use the struct, not its alias: " function_name_error
             elif field NULL != then
                 ins "function has the same name as a struct field: " function_name_error
             elif functions i + Function.type_param_count ?? owner struct_function Function.type_param_count ?? < then
                 ins "function must start with its struct's type parameters: " function_name_error
             end
+
+        elif functions i + outer_owner? then
+            ins "function must be in the same namespace as its struct: " function_name_error
         end
 
         i 1 + let i
@@ -969,6 +1029,7 @@ func lower_program count int64 code ptr@Instruction branches ptr@Branch bindings
         ; One failed instance speaks for its template
         if skip ! then
             current_function i !!
+            current_namespace fn Function.space ?? !!
             error_count ?? let errors
             count code branches bindings i lower_body drop
             validate_pending
