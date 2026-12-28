@@ -9,6 +9,8 @@ define OPERAND_FUNCTION 5
 
 ; Two spare registers let an instruction load its operands without spilling
 define OPERAND_LIMIT 6
+define OPERAND_REGISTERS 8
+define REGISTER_COUNT 11
 
 struct Operand in
     kind int64
@@ -23,6 +25,16 @@ var operand_count int64
 var branch_condition char
 var branch_unsigned bool
 
+struct LoopRegister in
+    slot int64
+    stored bool
+end
+
+; Registers that hold bindings until the loop ends, some taken from the operands
+declare loop_registers LoopRegister REGISTER_COUNT
+var loop_finish int64
+var taken_registers int64
+
 func register_name r int64 : string in
     if r 0 = then "r8"
     elif r 1 = then "r9"
@@ -31,7 +43,24 @@ func register_name r int64 : string in
     elif r 4 = then "r14"
     elif r 5 = then "r15"
     elif r 6 = then "rsi"
-    else "rdi" end
+    elif r 7 = then "rdi"
+    elif r 8 = then "rbx"
+    elif r 9 = then "rcx"
+    else "rdx" end
+end
+
+func loop_register? r int64 : bool in r OPERAND_REGISTERS taken_registers ?? - >= end
+
+; Returns -1 for a binding in memory
+func binding_register slot int64 : int64 in
+    if loop_finish ?? 0 = then -1 return end
+
+    0 let r
+    while r REGISTER_COUNT < do
+        if loop_registers r + LoopRegister.slot ?? slot = then r return end
+        r 1 + let r
+    end
+    -1
 end
 
 ; depth 1 is the top of the stack
@@ -67,7 +96,7 @@ func emit_operand entry ptr@Operand : in
     entry Operand.value ?? let value
 
     if entry OPERAND_REGISTER operand_is? then value register_name emit
-    elif entry OPERAND_SLOT operand_is? then "qword " emit bindings value emit_slot
+    elif entry OPERAND_SLOT operand_is? then bindings value emit_slot
     else
         if entry OPERAND_STRING operand_is? then "str_" emit
         elif entry OPERAND_FUNCTION operand_is? then "fn_" emit end
@@ -81,7 +110,8 @@ end
 
 func own_operand entry ptr@Operand : in
     if entry OPERAND_REGISTER operand_is? then
-        if entry Operand.value ?? register_uses 1 = then return end
+        entry Operand.value ?? let r
+        if r register_uses 1 = r loop_register? ! && then return end
     end
 
     free_register let r
@@ -161,10 +191,17 @@ func require_operands n int64 : in
 end
 
 func push_operand kind int64 value int64 : in
-    if operand_count ?? OPERAND_LIMIT = then OPERAND_LIMIT 1 - flush_below end
+    OPERAND_LIMIT taken_registers ?? - let limit
+    if operand_count ?? limit = then limit 1 - flush_below end
 
     operand_count dup ?? 1 + !!
     1 operand kind value set_operand
+end
+
+func push_binding slot int64 : in
+    bindings slot resolve_slot let slot
+    slot binding_register let r
+    if r 0 >= then OPERAND_REGISTER r else OPERAND_SLOT slot end push_operand
 end
 
 func copy_operand depth int64 : in
@@ -191,21 +228,29 @@ end
 
 func store_binding int64 : in
     bindings swap resolve_slot let slot
+    slot binding_register let r
     1 require_operands
 
     ; Pending copies still refer to the value before this binding
     2 let depth
     while depth operand_count ?? <= do
         depth operand let entry
-        if entry OPERAND_SLOT operand_is? entry Operand.value ?? slot = && then entry own_operand end
+        entry Operand.value ?? let value
+        if entry OPERAND_SLOT operand_is? value slot = && entry OPERAND_REGISTER operand_is? value r = && || then entry own_operand end
         depth 1 + let depth
     end
 
     1 operand let entry
+    if r 0 >= then
+        loop_registers r + LoopRegister.stored true !!
+        entry r register_name load_operand
+        1 drop_operands return
+    end
+
     entry storable? let direct
     if direct ! then entry "rax" load_operand end
 
-    "    mov qword " emit bindings slot emit_slot ", " emit
+    "    mov " emit bindings slot emit_slot ", " emit
     if direct then entry emit_operand else "rax" emit end
     "" line
     1 drop_operands
@@ -493,8 +538,8 @@ func emit_logical ins ptr@Instruction : in
     2 operand emit_zero_test
     "    setne al" line
     1 operand emit_zero_test
-    "    setne bl" line
-    if ins Instruction.op ?? OP_AND = then "    and al, bl" else "    or al, bl" end line
+    "    setne dl" line
+    if ins Instruction.op ?? OP_AND = then "    and al, dl" else "    or al, dl" end line
     2 drop_operands
 
     if fused then branch_condition OP_NE !! else push_flag end
@@ -599,4 +644,136 @@ func emit_inline ins ptr@Instruction : in
     inline_call ins !!
     functions index + Function.start ?? 1 + inline_ends index + ?? program bindings emit_body
     inline_call previous !!
+end
+
+declare slot_weights int64 LIMIT
+declare loop_slots int64 LIMIT
+var loop_slot_count int64
+var loop_uses_rcx bool
+var loop_uses_rdx bool
+
+func weigh_slot slot int64 weight int64 : in
+    bindings slot resolve_slot let slot
+    slot_weights slot + let total
+
+    if total ?? 0 = then
+        loop_slots loop_slot_count ?? + slot !!
+        loop_slot_count dup ?? 1 + !!
+    end
+    total dup ?? weight + !!
+end
+
+func overwrites_rdx? ins ptr@Instruction : bool in
+    ins Instruction.op ?? let op
+    if op FLOAT_BINARY = then
+        ins Instruction.value ?? char let op
+        op '=' = op OP_NE = || return
+    end
+    op '/' = op '%' = || op OP_AND = || op OP_OR = ||
+end
+
+; Weighs each binding by its uses, or returns false if the loop makes a call
+func weigh_loop i int64 finish int64 weight int64 : bool in
+    while i finish < do
+        program i + let ins
+        ins Instruction.op ?? let op
+        ins Instruction.value ?? let value
+
+        if op OP_WHILE = then weight 8 * let weight
+        elif op OP_LOOP = then weight 8 / let weight
+
+        elif op OP_LET = then
+            while value do
+                i 1 + let i
+                i weight weigh_slot
+                value 1 - let value
+            end
+
+        elif op storage_op? then
+            i 1 + weight weigh_slot
+            i value + let i
+
+        elif reachable i + ?? then
+            if op IDENT = then value weight weigh_slot
+
+            elif op OP_CALL = then
+                inline_ends value + ?? let last
+                if last 0 = then false return end
+                if functions value + Function.start ?? 1 + last weight weigh_loop ! then false return end
+
+            elif op OP_CALL_PTR = op OP_SYSCALL = || op PRINT_INT = || op STORE_ARRAY = || then
+                false return
+
+            elif op OP_SHL = op OP_SHR = || then
+                if ins 1 - Instruction.op ?? PUSH_INT != then loop_uses_rcx true !! end
+
+            elif ins overwrites_rdx? then loop_uses_rdx true !! end
+        end
+        i 1 + let i
+    end
+    true
+end
+
+func heaviest_slot : int64 in
+    0 let best
+    0 let i
+
+    while i loop_slot_count ?? < do
+        loop_slots i + ?? let slot
+        if slot_weights slot + ?? slot_weights best + ?? > then slot let best end
+        i 1 + let i
+    end
+    best
+end
+
+func load_loop_register r int64 : in
+    heaviest_slot let slot
+    if slot 0 = then return end
+
+    "    mov " emit r register_name emit ", " emit bindings slot emit_slot "" line
+    loop_registers r + LoopRegister.slot slot !!
+    slot_weights slot + 0 !!
+    if r OPERAND_REGISTERS < then taken_registers dup ?? 1 + !! end
+end
+
+func enter_loop start int64 : in
+    start let i
+    while program i + Instruction.op ?? OP_DO != do i 1 + let i end
+    program i + Instruction.value ?? 1 + let finish
+    if reachable finish + ?? JUMP_TARGET != then return end
+
+    loop_uses_rcx false !!
+    loop_uses_rdx false !!
+
+    if start 1 + finish 1 - 1 weigh_loop then
+        flush_operands
+        8 load_loop_register
+        if loop_uses_rcx ?? ! then 9 load_loop_register end
+        if loop_uses_rdx ?? ! then 10 load_loop_register end
+        7 load_loop_register
+        6 load_loop_register
+        5 load_loop_register
+        loop_finish finish !!
+    end
+
+    while loop_slot_count ?? do
+        loop_slot_count dup ?? 1 - !!
+        slot_weights loop_slots loop_slot_count ?? + ?? + 0 !!
+    end
+end
+
+func leave_loop : in
+    0 let r
+    while r REGISTER_COUNT < do
+        loop_registers r + let entry
+        if entry LoopRegister.stored ?? then
+            "    mov " emit bindings entry LoopRegister.slot ?? emit_memory_slot ", " emit r register_name line
+        end
+
+        entry LoopRegister.slot 0 !!
+        entry LoopRegister.stored false !!
+        r 1 + let r
+    end
+    loop_finish 0 !!
+    taken_registers 0 !!
 end

@@ -132,7 +132,7 @@ func emit_float op char : in
         else "    ucomisd xmm0, xmm1" end line
 
         if op '=' = op OP_NE = || then
-            "    sete al\n    setnp bl\n    and al, bl" line
+            "    sete al\n    setnp dl\n    and al, dl" line
             if op OP_NE = then "    xor al, 1" line end
         elif op OP_LE = op OP_GE = || then "    setae al" line
         else "    seta al" line end
@@ -198,11 +198,15 @@ end
 func emit_read width int64 signed bool : in
     1 require_operands
     1 operand let entry
-    entry own_operand
-    entry Operand.value ?? register_name let r
+    entry load_register
+    entry Operand.value ?? register_name let address
+    1 drop_operands
+    free_register let result
+    OPERAND_REGISTER result push_operand
+    result register_name let r
 
     if width 4 = signed ! && then
-        "    mov eax, [" emit r emit "]" line
+        "    mov eax, [" emit address emit "]" line
         "    mov " emit r emit ", rax" line
         return
     end
@@ -213,7 +217,7 @@ func emit_read width int64 signed bool : in
     if width 1 = then ", byte ["
     elif width 2 = then ", word ["
     elif width 4 = then ", dword ["
-    else ", [" end emit r emit "]" line
+    else ", [" end emit address emit "]" line
 end
 
 func emit_write width int64 : in
@@ -332,16 +336,23 @@ func resolve_slot bindings ptr@Binding slot int64 : int64 in
     slot
 end
 
-func emit_slot bindings ptr@Binding slot int64 : in
-    bindings slot resolve_slot let slot
+func emit_memory_slot bindings ptr@Binding slot int64 : in
     bindings slot + Binding.local ?? let local
-    if local then "[rbp-" emit local 8 * number
-    else "[r13+" emit slot 8 * number end
+    if local then "qword [rbp-" emit local 8 * number
+    else "qword [r13+" emit slot 8 * number end
     "]" emit
 end
 
-func store_slot ptr@Binding int64 : in
-    "    mov " emit emit_slot ", rax" line
+func emit_slot bindings ptr@Binding slot int64 : in
+    bindings slot resolve_slot let slot
+    slot binding_register let r
+    if r 0 >= then r register_name emit else bindings slot emit_memory_slot end
+end
+
+func store_slot bindings ptr@Binding slot int64 : in
+    bindings slot resolve_slot binding_register let r
+    if r 0 >= then loop_registers r + LoopRegister.stored true !! end
+    "    mov " emit bindings slot emit_slot ", rax" line
 end
 
 func emit_literal ins ptr@Instruction index int64 : in
@@ -467,6 +478,12 @@ func emit_branch_bindings bindings ptr@Binding head int64 i int64 : in
     end
 end
 
+func emit_label i int64 : in
+    flush_operands
+    "L" i ":" indexed
+    if i loop_finish ?? = then leave_loop end
+end
+
 func emit_body i int64 count int64 code ptr@Instruction bindings ptr@Binding : in
     while i count < do
         reachable i + ?? let state
@@ -474,10 +491,7 @@ func emit_body i int64 count int64 code ptr@Instruction bindings ptr@Binding : i
             code i + let ins
             ins Instruction.op ?? let op
             ins Instruction.value ?? let value
-            if state JUMP_TARGET = then
-                flush_operands
-                "L" i ":" indexed
-            end
+            if state JUMP_TARGET = then i emit_label end
 
             if op OP_FUNC = then
                 functions value + Function.finish ?? let i
@@ -494,7 +508,9 @@ func emit_body i int64 count int64 code ptr@Instruction bindings ptr@Binding : i
                 end
                 i value + let i
 
-            elif op IDENT = then OPERAND_SLOT bindings value resolve_slot push_operand
+            elif op OP_WHILE = loop_finish ?? 0 = && then i enter_loop
+
+            elif op IDENT = then value push_binding
 
             elif op storage_op? then
                 if op OP_GLOBAL != then bindings i emit_object end
@@ -521,7 +537,7 @@ func generate_nasm count int64 code ptr@Instruction bindings ptr@Binding : in
 
     0 count code bindings emit_body
     flush_operands
-    if reachable count + ?? JUMP_TARGET = then "L" count ":" indexed end
+    if reachable count + ?? JUMP_TARGET = then count emit_label end
     "    mov eax, 60\n    xor edi, edi\n    syscall" line
 
     1 let index

@@ -46,3 +46,45 @@ f 2.0 * 1.0 2.0 / + 3.5 = print
 7 float64 2.0 / int64 print
 -2.9 int64 print
 321 char int64 print n char int64 print
+
+; Bindings held in registers must survive copies, nested loops and every way out.
+func crowded limit int64 : int64 in
+    1 2 3 4 5 6 let a b c d e f
+    0 let i
+
+    while i limit < do
+        i 1 + let i
+        a b c 7 let a
+        + + a - let b
+
+        for 0 i j do
+            if j 5 = then break end
+            c j 3 & << d j 1 + / + 1023 & let c
+            if c 3 % 0 = j 1 > && then continue end
+            d c ^ e + let d
+        end
+
+        if d 900 > then a b + c + return end
+        e f swap let e f
+    end
+
+    a b c d e f + + + + + i -
+end
+
+0 crowded print
+2 crowded print
+40 crowded print
+
+0 1.0 let steps half
+while half 0.001 > half 0.01 != && do
+    steps 1 + let steps
+    half 2.0 / let half
+end
+steps print
+
+func shared int64 : int64 in steps + end
+while steps 3 > do
+    steps 1 - let steps
+    if steps shared 8 = then break end
+end
+steps shared print
