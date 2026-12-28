@@ -36,7 +36,7 @@ func push_type int64 int64 : int64 in 0 push_value end
 ; A positive origin names local storage. A negative origin can also be nonlocal.
 func merge_origin a int64 b int64 : int64 in
     if a b = a 0 > b 0 > && || then a return end
-    if a then a else b end absi64 negi64
+    if a then a else b end abs neg
 end
 
 func join_stack stack int64 other int64 : int64 in

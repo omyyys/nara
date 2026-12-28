@@ -47,36 +47,28 @@ define __PRELUDESBPL_WAIT_EXIT_MASK__ 0xff
 define __PRELUDESBPL_EXIT_NOT_FOUND__ 127
 define __PRELUDESBPL_EXIT_SIGNAL_BASE__ 128
 
-func char?? ptr@char int64 : char in 
-    + ??
+func char?? ptr@char int64 : char in + ?? end
+func char$$ ptr@char int64 c char : in + c !! end
+func int64?? ptr@int64 int64 : int64 in + ?? end
+func int64$$ ptr@int64 int64 i int64 : in + i !! end
+func float64?? ptr@float64 int64 : float64 in + ?? end
+func float64$$ ptr@float64 int64 fl float64 : in + fl !! end
+func ptr?? ptr@ptr@any int64 : ptr@any in + ?? end
+func ptr$$ ptr@ptr@any int64 p ptr@any : in + p !! end
+
+func neg@T T : T in
+    0 T swap -
 end
 
-func char$$ ptr@char int64 c char : in
-    + c !!
+func abs@T x T : T in
+    if x 0 T < then x neg else x end
 end
 
-func int64?? ptr@int64 int64 : int64 in
-    + ??
-end
-
-func int64$$ ptr@int64 int64 i int64 : in
-    + i !!
-end
-
-func float64?? ptr@float64 int64 : float64 in
-    + ??
-end
-
-func float64$$ ptr@float64 int64 fl float64 : in
-    + fl !!
-end
-
-func ptr?? ptr@ptr@any int64 : ptr@any in
-    + ??
-end
-
-func ptr$$ ptr@ptr@any int64 p ptr@any : in
-    + p !!
+; reads the bytes of a value as another type of the same size
+func bitcast@From@To From : To in
+    var value From
+    value swap !!
+    value ptr@To ??
 end
 
 func isspace? c char : bool in

@@ -45,7 +45,7 @@ row row 1.0 Matrix.scale_new 0.0 Matrix.eq? "zero tolerance" assert_msg
   2.0 0.0 3.0 ] 3 3 Matrix.from_array let M
 [ 7.0 3.0 11.0 ] 3 1 Matrix.from_array let y
 
-M Matrix.det -8.0 - absf64 EPS <= "determinant with row swaps" assert_msg
+M Matrix.det -8.0 - abs EPS <= "determinant with row swaps" assert_msg
 M Matrix.rank 3 = "full rank" assert_msg
 M M Matrix.inverse_new Matrix.mul_new 3 Matrix.identity "inverse" check
 M y Matrix.solve_new [ 1.0 2.0 3.0 ] 3 1 Matrix.from_array "solution" check
@@ -110,9 +110,9 @@ values [ 2.0 2.0 math::sqrt - 2.0 2.0 2.0 math::sqrt + ] 3 1 Matrix.from_array "
 T vectors Matrix.mul_new let TV
 vectors Matrix.transpose_new let Vt
 Vt TV Matrix.mul_new let diagonal
-diagonal Matrix.trace 6.0 - absf64 EPS <= "eigenvector scaling" assert_msg
-diagonal 0 2 Matrix.?? absf64 EPS <= "eigenvectors diagonalise" assert_msg
-diagonal 2 2 Matrix.?? 2.0 2.0 math::sqrt + - absf64 EPS <= "eigenvector order" assert_msg
+diagonal Matrix.trace 6.0 - abs EPS <= "eigenvector scaling" assert_msg
+diagonal 0 2 Matrix.?? abs EPS <= "eigenvectors diagonalise" assert_msg
+diagonal 2 2 Matrix.?? 2.0 2.0 math::sqrt + - abs EPS <= "eigenvector order" assert_msg
 
 ; The literal reuses its storage, each matrix keeps its own copy
 declare saved ptr@Matrix 3

@@ -116,7 +116,7 @@ func BigInt.cmp a ptr@BigInt b ptr@BigInt : int64 in
 
     a BigInt.digits ?? a BigInt.length ??
     b BigInt.digits ?? b BigInt.length ?? __big_cmp__
-    if negative then negi64 end
+    if negative then neg end
 end
 
 ; Subtract the smaller magnitude y from x in place.

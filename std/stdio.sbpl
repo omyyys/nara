@@ -21,30 +21,6 @@ define __STDIOSBPL_INT64_HEX_DIGITS__ 16
 define __STDIOSBPL_FLOAT_DECIMALS__ 10
 define __STDIOSBPL_FLOAT_DECIMAL_SCALE__ 10000000000
 
-func negi64 int64 : int64 in
-    0 swap -
-end
-
-func negf64 float64 : float64 in
-    0.0 swap -
-end
-
-func absi64 x int64 : int64 in
-    if x 0 < then 
-        x negi64 return
-    end 
-
-    x
-end
-
-func absf64 x float64 : float64 in
-    if x 0.0 < then 
-        x negf64 return
-    end
-
-    x
-end
-
 func fprints int64 string : in 
     dup strlen sys_write drop 
 end
@@ -164,9 +140,7 @@ define __STDIOSBPL_FLOAT_LIMB_SHIFT__ 30
 
 ; for values from 2^63 upwards, which are always whole
 func __print_large_float64__ x float64 : in
-    var bits float64
-    bits x !!
-    bits ptr@int64 ?? let raw
+    x bitcast@float64@int64 let raw
     raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ + - let shift
     raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ | let mantissa
 
@@ -232,7 +206,7 @@ end
 func printf64 x float64 : in
     if x 0.0 < then
         "-" prints
-        x absf64 printuf64
+        x abs printuf64
     else 
         x printuf64
     end 

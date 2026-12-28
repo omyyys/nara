@@ -273,7 +273,7 @@ func Matrix.__col_scales__ m ptr@Matrix : ptr@Matrix in
     while i m Matrix.rows ?? < do
         0 let j
         while j m Matrix.cols ?? < do
-            m i j Matrix.?? absf64 let entry
+            m i j Matrix.?? abs let entry
             if entry scales 0 j Matrix.?? > then scales 0 j entry Matrix.$$ end
             j 1 + let j
         end
@@ -312,7 +312,7 @@ func Matrix.__pivot__ m ptr@Matrix start int64 col int64 : int64 in
 
     start 1 + let i
     while i m Matrix.rows ?? < do
-        if m i col Matrix.?? absf64 m pivot col Matrix.?? absf64 > then i let pivot end
+        if m i col Matrix.?? abs m pivot col Matrix.?? abs > then i let pivot end
         i 1 + let i
     end
 
@@ -333,16 +333,16 @@ func Matrix.__echelon__ m ptr@Matrix rhs ptr@Matrix tolerance float64 : int64 fl
     while col cols < rank rows < && do
         m rank col Matrix.__pivot__ let pivot
 
-        if m pivot col Matrix.?? absf64 scales 0 col Matrix.?? tolerance * > then
+        if m pivot col Matrix.?? abs scales 0 col Matrix.?? tolerance * > then
             if pivot rank != then
                 m pivot rank Matrix.__row_swap__
                 if rhs NULL != then rhs pivot rank Matrix.__row_swap__ end
-                sign negf64 let sign
+                sign neg let sign
             end
 
             rank 1 + let i
             while i rows < do
-                m i col Matrix.?? m rank col Matrix.?? / negf64 let factor
+                m i col Matrix.?? m rank col Matrix.?? / neg let factor
                 m i rank factor Matrix.__row_add__
                 if rhs NULL != then rhs i rank factor Matrix.__row_add__ end
 
@@ -409,7 +409,7 @@ func Matrix.__solve__ m ptr@Matrix rhs ptr@Matrix : bool in
 
         i 1 + let k
         while k n < do
-            rhs i k m i k Matrix.?? negf64 Matrix.__row_add__
+            rhs i k m i k Matrix.?? neg Matrix.__row_add__
             k 1 + let k
         end
 
@@ -535,13 +535,13 @@ func Matrix.qr m ptr@Matrix q ptr@Matrix r ptr@Matrix : in
         0.0 let largest
         1 let i
         while i count < do
-            column i cols * float64?? absf64 let entry
+            column i cols * float64?? abs let entry
             if entry largest > then entry let largest end
             i 1 + let i
         end
 
         if largest 0.0 != then
-            if column ?? absf64 largest > then column ?? absf64 let largest end
+            if column ?? abs largest > then column ?? abs let largest end
 
             ; scaling by the largest entry avoids overflow
             0.0 let sum
@@ -554,7 +554,7 @@ func Matrix.qr m ptr@Matrix q ptr@Matrix r ptr@Matrix : in
             end
 
             sum math::sqrt let length
-            if v ?? 0.0 > then length negf64 let length end
+            if v ?? 0.0 > then length neg let length end
             1.0 sum v ?? length * - / let beta
             v v ?? length - !!
 
@@ -600,7 +600,7 @@ func Matrix.__symmetric?__ m ptr@Matrix : bool in
         0 let j
         while j i < do
             m i j Matrix.?? m j i Matrix.?? let x y
-            if x y - absf64 x absf64 y absf64 + __LINALGSBPL_TOLERANCE__ * <= ! then false return end
+            if x y - abs x abs y abs + __LINALGSBPL_TOLERANCE__ * <= ! then false return end
             j 1 + let j
         end
 
@@ -635,10 +635,10 @@ func Matrix.__jacobi__ m ptr@Matrix vectors ptr@Matrix threshold float64 : bool 
         while q n < do
             m p q Matrix.?? let entry
 
-            if entry absf64 threshold > then
+            if entry abs threshold > then
                 m q q Matrix.?? m p p Matrix.?? - 2.0 entry * / let theta
-                1.0 theta absf64 theta theta * 1.0 + math::sqrt + / let t
-                if theta 0.0 < then t negf64 let t end
+                1.0 theta abs theta theta * 1.0 + math::sqrt + / let t
+                if theta 0.0 < then t neg let t end
 
                 1.0 t t * 1.0 + math::sqrt / let c
                 t c * let s
@@ -683,7 +683,7 @@ func Matrix.eig m ptr@Matrix values ptr@Matrix vectors ptr@Matrix : in
     0.0 let largest
     0 let i
     while i work Matrix.size < do
-        work Matrix.data ?? i float64?? absf64 let entry
+        work Matrix.data ?? i float64?? abs let entry
         if entry largest > then entry let largest end
         i 1 + let i
     end
@@ -735,7 +735,7 @@ func Matrix.eq? a ptr@Matrix b ptr@Matrix tolerance float64 : bool in
 
     0 let i
     while i size < do
-        if x i float64?? y i float64?? - absf64 tolerance <= ! then false return end
+        if x i float64?? y i float64?? - abs tolerance <= ! then false return end
         i 1 + let i
     end
 

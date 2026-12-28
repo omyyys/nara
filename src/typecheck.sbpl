@@ -213,7 +213,7 @@ end
 
 func check_escape ins ptr@Instruction stack int64 : in
     if stack origin 0 = stack top_type pointer_type? ! || then return end
-    program stack origin absi64 + let name
+    program stack origin abs + let name
 
     ins Instruction.pos "type error" diagnostic
     "pointer to local storage escapes function: " eprints name write_name "" eputs

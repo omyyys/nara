@@ -94,7 +94,7 @@ end
 func Complex.conj ptr@Complex result ptr@Complex : in
     Complex.parts let x y
 
-    x y negf64 result Complex.set
+    x y neg result Complex.set
 end
 
 func Complex.exp ptr@Complex result ptr@Complex : in
@@ -112,7 +112,7 @@ func Complex.print ptr@Complex : in
     if y 0.0 >= then
         x printf64 " + " prints y printf64 'i' putchar
     else
-        x printf64 " - " prints y negf64 printf64 'i' putchar
+        x printf64 " - " prints y neg printf64 'i' putchar
     end
 end
 

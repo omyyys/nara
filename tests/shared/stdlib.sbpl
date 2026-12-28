@@ -14,15 +14,15 @@ z Complex.abs 5.0 = "magnitude of 3 + 4i" assert_msg
 5e-324 math::sqrt 2.2227587494850775e-162 = "sqrt of a subnormal" assert_msg
 27.0 math::cbrt 3.0 = "cube root" assert_msg
 -1e300 math::cbrt -1e100 = "cube root of a large negative number" assert_msg
-8e-321 math::cbrt 2e-107 - absf64 1e-109 < "cube root of a subnormal" assert_msg
+8e-321 math::cbrt 2e-107 - abs 1e-109 < "cube root of a subnormal" assert_msg
 1.0 math::ln 0.0 = "ln of one" assert_msg
 1.0 0.0 / let inf
 inf math::ln inf = "ln of infinity" assert_msg
 inf math::sqrt inf = "sqrt of infinity" assert_msg
-math::PI_2 negf64 math::sin -1.0 = "sine of -pi/2" assert_msg
+math::PI_2 neg math::sin -1.0 = "sine of -pi/2" assert_msg
 
 func near? actual float64 expected float64 : bool in
-    actual expected - absf64 expected absf64 1e-14 * <=
+    actual expected - abs expected abs 1e-14 * <=
 end
 
 1e5 math::sin 0.03574879797201651 near? "sine of a large number" assert_msg
@@ -60,7 +60,7 @@ inf -2.0 math::powf 0.0 = 0.5 inf math::powf 0.0 = && inf 0.0 math::powf 1.0 = &
 -1.0 math::atan -0.7853981633974483 near? "atan of -1.0" assert_msg
 2.0 math::atan 1.1071487177940904 near? "atan of 2.0" assert_msg
 10000000000.0 math::atan 1.5707963266948965 near? "atan of 10000000000.0" assert_msg
-inf negf64 math::atan math::PI_2 negf64 = "atan of negative infinity" assert_msg
+inf neg math::atan math::PI_2 neg = "atan of negative infinity" assert_msg
 
 0.999999999999 math::asin 1.5707949125969767 near? "asin near one" assert_msg
 0.999999999999 math::acos 1.4141979198683931e-06 near? "acos near one" assert_msg
@@ -71,6 +71,10 @@ inf negf64 math::atan math::PI_2 negf64 = "atan of negative infinity" assert_msg
 1e-5 math::sinh 1.0000000000166668e-05 near? "sinh of a small number" assert_msg
 -0.01 math::tanh -0.00999966667999946 near? "tanh of a small number" assert_msg
 710.0 math::tanh 1.0 = -710.0 math::tanh -1.0 = && "tanh of large numbers" assert_msg
+
+-7 abs 7 = 7 neg -7 = && -2.5 abs 2.5 = && -5 int8 abs 5 int8 = && "neg and abs" assert_msg
+-3 math::sign -1 = 0 math::sign 0 = && 0.5 math::sign 1 = && inf inf - math::sign 0 = && "sign" assert_msg
+-2.0 bitcast@float64@int64 0xc000000000000000 = 0x3ff0000000000000 bitcast@int64@float64 1.0 = && "bitcast" assert_msg
 
 20 math::factorial 2432902008176640000 = "largest factorial" assert_msg
 2 30 math::ncr 435 = 33 66 math::ncr 7219428434016265740 = && 5 3 math::ncr 0 = && "ncr" assert_msg
@@ -103,5 +107,5 @@ end
 5000000000.0 putf64
 -1.99999999999 putf64
 1e22 putf64
-inf negf64 putf64
+inf neg putf64
 inf inf - putf64

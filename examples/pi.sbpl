@@ -22,7 +22,7 @@ func pi places int64 result ptr@Decimal : in
         k 1 + let k
 
         ; term(k) = -term(k - 1) * (6k - 5) * (2k - 1) * (6k - 1) / (k^3 * constant)
-        k 6 * 5 - k 2 * 1 - * k 6 * 1 - * negi64 factor Decimal.set
+        k 6 * 5 - k 2 * 1 - * k 6 * 1 - * neg factor Decimal.set
         term factor term d*
 
         k k * k * factor Decimal.set

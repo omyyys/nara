@@ -99,7 +99,7 @@ func Decimal.round x ptr@Decimal places int64 result ptr@Decimal : in
     end
 
     result Decimal.coefficient let rounded
-    source dropped negi64 rounded __dec_shift__
+    source dropped neg rounded __dec_shift__
     result Decimal.scale places !!
 
     if round_up then
