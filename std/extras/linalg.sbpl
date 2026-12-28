@@ -553,7 +553,7 @@ func Matrix.qr m ptr@Matrix q ptr@Matrix r ptr@Matrix : in
                 i 1 + let i
             end
 
-            sum sqrt let length
+            sum math::sqrt let length
             if v ?? 0.0 > then length negf64 let length end
             1.0 sum v ?? length * - / let beta
             v v ?? length - !!
@@ -637,10 +637,10 @@ func Matrix.__jacobi__ m ptr@Matrix vectors ptr@Matrix threshold float64 : bool 
 
             if entry absf64 threshold > then
                 m q q Matrix.?? m p p Matrix.?? - 2.0 entry * / let theta
-                1.0 theta absf64 theta theta * 1.0 + sqrt + / let t
+                1.0 theta absf64 theta theta * 1.0 + math::sqrt + / let t
                 if theta 0.0 < then t negf64 let t end
 
-                1.0 t t * 1.0 + sqrt / let c
+                1.0 t t * 1.0 + math::sqrt / let c
                 t c * let s
 
                 m 0 p Matrix.& m 0 q Matrix.& n n c s __mat_rotate__

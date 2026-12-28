@@ -1,44 +1,45 @@
-define RAND_MAX 1000000000 
+namespace random in
+    const RAND_MAX 1000000000
 
-; linear congruential generator, x = (multiplier * x + increment) mod modulus
-define __RANDOMSBPL_RAND_MODULUS__ 2147483647
-define __RANDOMSBPL_RAND_MULTIPLIER__ 1103515245
-define __RANDOMSBPL_RAND_INCREMENT__ 12345
-define __RANDOMSBPL_RAND_ROUNDS__ 10
+    ; linear congruential generator, x = (multiplier * x + increment) mod modulus
+    const __MODULUS__ 2147483647
+    const __MULTIPLIER__ 1103515245
+    const __INCREMENT__ 12345
+    const __ROUNDS__ 10
 
-var __std_random_seed__ int64
-__std_random_seed__ 0 !!
+    var __seed__ int64
 
-func srand int64 : in
-    __std_random_seed__ swap !!
-end
+    func srand int64 : in
+        __seed__ swap !!
+    end
 
-func rand : int64 in
-    __RANDOMSBPL_RAND_MODULUS__ let m
-    __RANDOMSBPL_RAND_MULTIPLIER__ let a
-    __RANDOMSBPL_RAND_INCREMENT__ let c
-    __std_random_seed__ ?? let xn
+    func rand : int64 in
+        __MODULUS__ let m
+        __MULTIPLIER__ let a
+        __INCREMENT__ let c
+        __seed__ ?? let xn
 
-    0 while dup __RANDOMSBPL_RAND_ROUNDS__ < do
-        a xn * c + 
-        m % 
-        let xn
+        0 while dup __ROUNDS__ < do
+            a xn * c +
+            m %
+            let xn
 
-        1 +
-    end drop
+            1 +
+        end drop
 
-    __std_random_seed__ xn !!
-    xn
-end
+        __seed__ xn !!
+        xn
+    end
 
-func random : float64 in
-    rand RAND_MAX % float64 RAND_MAX float64 /
-end
+    func random : float64 in
+        rand RAND_MAX % float64 RAND_MAX float64 /
+    end
 
-func randint min int64 max int64 : int64 in
-    if min max = then min else
-        rand 
-        max min - 1 + % 
-        min +
+    func randint min int64 max int64 : int64 in
+        if min max = then min else
+            rand
+            max min - 1 + %
+            min +
+        end
     end
 end

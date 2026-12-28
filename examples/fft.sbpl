@@ -55,7 +55,7 @@ func fft_inplace_sign a ptr@Complex size int64 sign int64 : bool in
 
     2 let len
     while len size <= do
-        sign float64 _2_PI * len float64 / let angle_step
+        sign float64 math::_2_PI * len float64 / let angle_step
 
         0 let i
         while i size < do
@@ -106,11 +106,11 @@ define N 16
 
 declare x Complex N
 
-10 srand ; deterministic but still random input
+10 random::srand ; deterministic but still random input
 
 ; populate with random entries [0, 1]
 for x x N + z do
-    random random z Complex.set
+    random::random random::random z Complex.set
 end
 
 "x : " puts

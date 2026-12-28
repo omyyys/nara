@@ -2,760 +2,766 @@ include "prelude.sbpl"
 include "stdio.sbpl"
 include "assert.sbpl"
 
-define MATH_TAYLOR_SERIES_MAX_TERM 20
-define MATH_MAX_FLOAT64 __PRELUDESBPL_FLOAT64_MAX__
+namespace math in
+    const TAYLOR_SERIES_MAX_TERM 20
+    const MAX_FLOAT64 __PRELUDESBPL_FLOAT64_MAX__
 
-define PI 3.14159265358979323846
-define PI_2 1.5707963267948966
-define _2_PI 6.283185307179586
-define LN_2 0.6931471805599453
-define E 2.718281828459045
+    const PI 3.14159265358979323846
+    const PI_2 1.5707963267948966
+    const _2_PI 6.283185307179586
+    const LN_2 0.6931471805599453
+    const E 2.718281828459045
 
-define __MATHSBPL_PIO2_1__ 1.5707963267948966
-define __MATHSBPL_PIO2_2__ 6.1232339957367660e-17
-define __MATHSBPL_PIO2_3__ 2.0222662487959506e-21
+    const __PIO2_1__ 1.5707963267948966
+    const __PIO2_2__ 6.1232339957367660e-17
+    const __PIO2_3__ 2.0222662487959506e-21
 
-define __MATHSBPL_INV_PIO2__ 0.63661977236758134308
-define __MATHSBPL_QUADRANTS__ 4
+    const __INV_PIO2__ 0.63661977236758134308
+    const __QUADRANTS__ 4
 
-; from here on the products with pi/2 round too much, so the reduction uses the bits of 2/pi
-define __MATHSBPL_PIO2_LARGE__ 1024.0
-define __MATHSBPL_LIMB_BITS__ 32
-define __MATHSBPL_LIMB_MASK__ 0xffffffff
-define __MATHSBPL_LIMB_SCALE__ 4294967296.0
-define __MATHSBPL_PRODUCT_LIMBS__ 7
-define __MATHSBPL_FRACTION_LIMBS__ 4
+    ; from here on the products with pi/2 round too much, so the reduction uses the bits of 2/pi
+    const __PIO2_LARGE__ 1024.0
+    const __LIMB_BITS__ 32
+    const __LIMB_MASK__ 0xffffffff
+    const __LIMB_SCALE__ 4294967296.0
+    const __PRODUCT_LIMBS__ 7
+    const __FRACTION_LIMBS__ 4
 
-define __MATHSBPL_HALF_TURN_DEGREES__ 180.0
+    const __HALF_TURN_DEGREES__ 180.0
 
-define __MATHSBPL_INFINITY__ 1.0 0.0 /
-define __MATHSBPL_NAN__ 0.0 0.0 /
+    const __INFINITY__ 1.0 0.0 /
+    const __NAN__ 0.0 0.0 /
 
-; 2^63, the first float64 past the int64 range
-define __MATHSBPL_INT64_LIMIT__ 9223372036854775808.0
+    ; 2^63, the first float64 past the int64 range
+    const __INT64_LIMIT__ 9223372036854775808.0
 
-define __MATHSBPL_FACTORIAL_MAX__ 20
+    const __FACTORIAL_MAX__ 20
 
-; exp overflows above the maximum and rounds to zero below the minimum
-define __MATHSBPL_EXP_MAX__ 709.782712893384
-define __MATHSBPL_EXP_MIN__ -745.1332191019411
+    ; exp overflows above the maximum and rounds to zero below the minimum
+    const __EXP_MAX__ 709.782712893384
+    const __EXP_MIN__ -745.1332191019411
 
-; the high part has trailing zeros, so its products with the exponent are exact
-define __MATHSBPL_LN_2_HIGH__ 6.93147180369123816490e-01
-define __MATHSBPL_LN_2_LOW__ 1.90821492927058770002e-10
+    ; the high part has trailing zeros, so its products with the exponent are exact
+    const __LN_2_HIGH__ 6.93147180369123816490e-01
+    const __LN_2_LOW__ 1.90821492927058770002e-10
 
-define __MATHSBPL_SQRT_2__ 1.4142135623730951
-define __MATHSBPL_LN_EXTENDED_TERMS__ 12
+    const __SQRT_2__ 1.4142135623730951
+    const __LN_EXTENDED_TERMS__ 12
 
-; 2^27 + 1, splits a float64 into two halves of at most 26 bits
-define __MATHSBPL_SPLIT_FACTOR__ 134217729.0
+    ; 2^27 + 1, splits a float64 into two halves of at most 26 bits
+    const __SPLIT_FACTOR__ 134217729.0
 
-define __MATHSBPL_TANH_MAX__ 20.0
+    const __TANH_MAX__ 20.0
 
-; atan of 0.5, 1, 1.5 and infinity, each followed by its rounding error
-define __MATHSBPL_ATAN_HALF__ 4.63647609000806093515e-01 2.26987774529616870924e-17
-define __MATHSBPL_ATAN_ONE__ 7.85398163397448278999e-01 3.06161699786838301793e-17
-define __MATHSBPL_ATAN_THREE_HALVES__ 9.82793723247329054082e-01 1.39033110312309984516e-17
-define __MATHSBPL_ATAN_INFINITY__ 1.57079632679489655800e+00 6.12323399573676603587e-17
+    ; atan of 0.5, 1, 1.5 and infinity, each followed by its rounding error
+    const __ATAN_HALF__ 4.63647609000806093515e-01
+    const __ATAN_HALF_LOW__ 2.26987774529616870924e-17
+    const __ATAN_ONE__ 7.85398163397448278999e-01
+    const __ATAN_ONE_LOW__ 3.06161699786838301793e-17
+    const __ATAN_THREE_HALVES__ 9.82793723247329054082e-01
+    const __ATAN_THREE_HALVES_LOW__ 1.39033110312309984516e-17
+    const __ATAN_INFINITY__ 1.57079632679489655800e+00
+    const __ATAN_INFINITY_LOW__ 6.12323399573676603587e-17
 
-; roots start from a linear estimate, each step doubles the number of correct digits
-define __MATHSBPL_ROOT_NEWTON_STEPS__ 4
-define __MATHSBPL_SQRT_ESTIMATE_SLOPE__ 0.3333333333333333
-define __MATHSBPL_SQRT_ESTIMATE_OFFSET__ 0.68
+    ; roots start from a linear estimate, each step doubles the number of correct digits
+    const __ROOT_NEWTON_STEPS__ 4
+    const __SQRT_ESTIMATE_SLOPE__ 0.3333333333333333
+    const __SQRT_ESTIMATE_OFFSET__ 0.68
 
-; (m + 6) / 7 is exact at both ends of [1, 8]
-define __MATHSBPL_CBRT_ESTIMATE_OFFSET__ 6.0
-define __MATHSBPL_CBRT_ESTIMATE_DIVISOR__ 7.0
-define __MATHSBPL_CBRT_FRACTION_BITS__ 25
+    ; (m + 6) / 7 is exact at both ends of [1, 8]
+    const __CBRT_ESTIMATE_OFFSET__ 6.0
+    const __CBRT_ESTIMATE_DIVISOR__ 7.0
+    const __CBRT_FRACTION_BITS__ 25
 
-; a multiple of two and three, so the roots of the scale are powers of two
-define __MATHSBPL_SUBNORMAL_SHIFT__ 54
+    ; a multiple of two and three, so the roots of the scale are powers of two
+    const __SUBNORMAL_SHIFT__ 54
 
-func __fits_int64__ x float64 : bool in
-    x __MATHSBPL_INT64_LIMIT__ negf64 >= x __MATHSBPL_INT64_LIMIT__ < &&
-end
-
-; halves round away from zero
-func roundtoi64 x float64 : int64 in
-    x __fits_int64__ "roundtoi64: result does not fit in int64" assert_msg
-
-    x int64 let whole
-    x whole float64 - let fraction
-
-    if fraction 0.5 >= then whole 1 + return end
-    if fraction -0.5 <= then whole 1 - return end
-    whole
-end
-
-func iswhole x float64 : int64 in
-    if x __fits_int64__ then x x int64 float64 = return end
-
-    ; every finite number this large is whole
-    x absf64 MATH_MAX_FLOAT64 <=
-end
-
-func signi64 x int64 : int64 in
-    0
-
-    if x 0 < then
-        drop -1
-
-    else if x 0 > then
-        drop 1
-
-    end end
-end
-
-func signf64 x float64 : int64 in
-    0
-
-    if x 0.0 < then
-        drop -1
-
-    else if x 0.0 > then
-        drop 1
-
-    end end
-end
-
-func moduf64 a float64 b float64 : float64 in
-    if a a - 0.0 != b b != || b 0.0 = || then __MATHSBPL_NAN__ return end
-
-    a absf64 let rest
-    b absf64 let divisor
-    if rest divisor < then a return end
-
-    divisor let step
-    while step 2.0 * rest <= do
-        step 2.0 * let step
+    func __fits_int64__ x float64 : bool in
+        x __INT64_LIMIT__ negf64 >= x __INT64_LIMIT__ < &&
     end
 
-    while step divisor >= do
-        if rest step >= then rest step - let rest end
-        step 2.0 / let step
+    ; halves round away from zero
+    func roundtoi64 x float64 : int64 in
+        x __fits_int64__ "roundtoi64: result does not fit in int64" assert_msg
+
+        x int64 let whole
+        x whole float64 - let fraction
+
+        if fraction 0.5 >= then whole 1 + return end
+        if fraction -0.5 <= then whole 1 - return end
+        whole
     end
 
-    if a 0.0 < then rest negf64 else rest end
-end
+    func iswhole x float64 : int64 in
+        if x __fits_int64__ then x x int64 float64 = return end
 
-func floor x float64 : int64 in
-    x __fits_int64__ "floor: result does not fit in int64" assert_msg
-
-    if x 0.0 < x iswhole ! && then
-        x int64 1 - return
+        ; every finite number this large is whole
+        x absf64 MAX_FLOAT64 <=
     end
 
-    x int64
-end
+    func signi64 x int64 : int64 in
+        0
 
-func ceil x float64 : int64 in
-    x __fits_int64__ "ceil: result does not fit in int64" assert_msg
+        if x 0 < then
+            drop -1
 
-    if x 0.0 < x iswhole || then
-        x int64 return
+        else if x 0 > then
+            drop 1
+
+        end end
     end
 
-    x int64 1 +
-end
+    func signf64 x float64 : int64 in
+        0
 
-; a negative exponent gives 1 / result, which truncates for integers
-func pow@T base T exponent int64 : T in
-    exponent 0 < let is_negative
-    1 T let result
+        if x 0.0 < then
+            drop -1
 
-    while exponent 0 != do
-        if exponent 1 & then result base * let result end
-        base base * let base
-        exponent 2 / let exponent
+        else if x 0.0 > then
+            drop 1
+
+        end end
     end
 
-    if is_negative then 1 T result / else result end
-end
+    func moduf64 a float64 b float64 : float64 in
+        if a a - 0.0 != b b != || b 0.0 = || then __NAN__ return end
 
-func rad_to_deg float64 : float64 in
-    __MATHSBPL_HALF_TURN_DEGREES__ * PI /
-end
+        a absf64 let rest
+        b absf64 let divisor
+        if rest divisor < then a return end
 
-func deg_to_rad float64 : float64 in
-    PI __MATHSBPL_HALF_TURN_DEGREES__ / *
-end
+        divisor let step
+        while step 2.0 * rest <= do
+            step 2.0 * let step
+        end
 
-func factorial n int64 : int64 in
-    n 0 >= n __MATHSBPL_FACTORIAL_MAX__ <= && "factorial: argument must be between 0 and 20" assert_msg
+        while step divisor >= do
+            if rest step >= then rest step - let rest end
+            step 2.0 / let step
+        end
 
-    1 2 while dup n <= do
-        dup reach * swap
-        1 +
-    end drop
-end
-
-func ncr r int64 n int64 : int64 in
-    if n 0 < r 0 < || then "error: ncr only takes positive numbers as arguments" eputs 1 exit end
-
-    if r n > then 0 return end
-    if r n r - > then n r - let r end
-
-    1 let result
-    1 let i
-
-    while i r <= do
-        n r - i + let factor
-        result i / let whole
-        whole __PRELUDESBPL_INT64_MAX__ factor / <= "ncr: result does not fit in int64" assert_msg
-
-        result i % factor * i / let rest
-        whole factor * __PRELUDESBPL_INT64_MAX__ rest - <= "ncr: result does not fit in int64" assert_msg
-
-        whole factor * rest + let result
-        i 1 + let i
+        if a 0.0 < then rest negf64 else rest end
     end
 
-    result
-end
+    func floor x float64 : int64 in
+        x __fits_int64__ "floor: result does not fit in int64" assert_msg
 
-; minimax coefficients for cos and sin on [-pi/4, pi/4], from fdlibm
-func __kernel_cos__ x float64 : float64 in
-    4.16666666666666019037e-02 let C1
-    -1.38888888888741095749e-03 let C2
-    2.48015872894767294178e-05 let C3
-    -2.75573143513906633035e-07 let C4
-    2.08757232129817482790e-09 let C5
-    -1.13596475577881948265e-11 let C6
+        if x 0.0 < x iswhole ! && then
+            x int64 1 - return
+        end
 
-    x x * let z
-    z z * let z2
-
-    z C6 * C5 + z * C4 + z * C3 + z * C2 + z * C1 + let poly
-    1.0 0.5 z * - poly z2 * +  
-end
-
-func __kernel_sin__ x float64 : float64 in
-    -1.66666666666666324348e-01 let S1
-    8.33333333332248946124e-03 let S2
-    -1.98412698298579493134e-04 let S3
-    2.75573137070700676789e-06 let S4
-    -2.50507602534068634195e-08 let S5
-    1.58969099521155010221e-10 let S6
- 
-    x x * let z 
-    z x * let v
-    z S6 * S5 + z * S4 + z * S3 + z * S2 + let poly
-    z poly * S1 + v * x + 
-end
-
-func __limb_at__ limbs ptr@int64 position int64 : int64 in
-    limbs position __MATHSBPL_LIMB_BITS__ / + let limb
-
-    limb ?? __MATHSBPL_LIMB_BITS__ << limb 1 + ?? |
-    __MATHSBPL_LIMB_BITS__ position __MATHSBPL_LIMB_BITS__ % - >> __MATHSBPL_LIMB_MASK__ &
-end
-
-; Payne-Hanek reduction, multiplies x by only those bits of 2/pi that affect the result mod 4
-func __rempio2_large__ x float64 : float64 int64 in
-    [
-        0xa2f9836e 0x4e441529 0xfc2757d1 0xf534ddc0 0xdb629599 0x3c439041
-        0xfe5163ab 0xdebbc561 0xb7246e3a 0x424dd2e0 0x06492eea 0x09d1921c
-        0xfe1deb1c 0xb129a73e 0xe88235f5 0x2ebb4484 0xe99c7026 0xb45f7e41
-        0x3991d639 0x835339f4 0x9c845f8b 0xbdf9283b 0x1ff897ff 0xde05980f
-        0xef2f118b 0x5a0a6d1f 0x6d367ecf 0x27cb09b7 0x4f463f66 0x9e5fea2d
-        0x7527bac7 0xebe5f17b 0x3d0739f7 0x8a5292ea 0x6bfb5fb1 0x1f8d5d08
-        0x56033046
-    ] drop let two_over_pi
-
-    ; x = (high * 2^32 + low) * 2^exponent
-    var bits float64
-    bits x !!
-    bits ptr@int64 ?? let raw
-    raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ - __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ - let exponent
-    raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ | let mantissa
-    mantissa __MATHSBPL_LIMB_BITS__ >> let high
-    mantissa __MATHSBPL_LIMB_MASK__ & let low
-
-    0 let first
-    if exponent 2 > then exponent 2 - __MATHSBPL_LIMB_BITS__ / let first end
-
-    ; two integer limbs, then the fraction
-    declare product int64 __MATHSBPL_PRODUCT_LIMBS__ 2 +
-    0 let carry
-    __MATHSBPL_PRODUCT_LIMBS__ let i
-
-    while i 0 > do
-        i 1 - let i
-        two_over_pi first i + int64?? let limb
-
-        low limb * carry __MATHSBPL_LIMB_MASK__ & + let sum
-        product i 2 + sum __MATHSBPL_LIMB_MASK__ & int64$$
-        sum uint64 __MATHSBPL_LIMB_BITS__ >> int64 carry __MATHSBPL_LIMB_BITS__ >> + high limb * + let carry
+        x int64
     end
 
-    product 1 carry __MATHSBPL_LIMB_MASK__ & int64$$
-    product 0 carry __MATHSBPL_LIMB_BITS__ >> int64$$
+    func ceil x float64 : int64 in
+        x __fits_int64__ "ceil: result does not fit in int64" assert_msg
 
-    ; the two bits of the quadrant, then the fraction of a quarter turn
-    exponent first __MATHSBPL_LIMB_BITS__ * - __MATHSBPL_LIMB_BITS__ 2 * 2 - + let position
-    product position __limb_at__ __MATHSBPL_LIMB_BITS__ 2 - >> let quadrant
-    position 2 + let position
-    product position __limb_at__ __MATHSBPL_LIMB_BITS__ 1 - >> let round_up
+        if x 0.0 < x iswhole || then
+            x int64 return
+        end
 
-    0.0 let fraction
-    __MATHSBPL_FRACTION_LIMBS__ let i
-
-    while i 0 > do
-        i 1 - let i
-        product position i __MATHSBPL_LIMB_BITS__ * + __limb_at__ let limb
-        if round_up then limb __MATHSBPL_LIMB_MASK__ ^ let limb end
-        fraction limb float64 + __MATHSBPL_LIMB_SCALE__ / let fraction
+        x int64 1 +
     end
 
-    fraction PI_2 * let r
-    if round_up then r negf64 let r end
+    ; a negative exponent gives 1 / result, which truncates for integers
+    func pow@T base T exponent int64 : T in
+        exponent 0 < let is_negative
+        1 T let result
 
-    r quadrant round_up + __MATHSBPL_QUADRANTS__ 1 - &
-end
+        while exponent 0 != do
+            if exponent 1 & then result base * let result end
+            base base * let base
+            exponent 2 / let exponent
+        end
 
-; (k mod 4, remainder)
-func __rempio2_quadrant__ x float64 : float64 int64 in
-    if x x - 0.0 != then __MATHSBPL_NAN__ 0 return end
-
-    if x absf64 __MATHSBPL_PIO2_LARGE__ >= then
-        x absf64 __rempio2_large__ let r k
-        if x 0.0 < then r negf64 k negi64 __MATHSBPL_QUADRANTS__ 1 - & else r k end return
+        if is_negative then 1 T result / else result end
     end
 
-    x __MATHSBPL_INV_PIO2__ * roundtoi64 float64 let k
-
-    x k __MATHSBPL_PIO2_1__ * - k __MATHSBPL_PIO2_2__ * - k __MATHSBPL_PIO2_3__ * - let r
-
-    r k int64 __MATHSBPL_QUADRANTS__ 1 - &
-end
-
-; (sin(x), cos(x))
-func __sincos_approx__ x float64 : float64 float64 in
-    x __rempio2_quadrant__ let r q
-
-    r __kernel_sin__ let s
-    r __kernel_cos__ let c
-
-    if q 0 = then s c return end
-    if q 1 = then c s negf64 return end
-    if q 2 = then s negf64 c negf64 return end
-
-    q 3 = "invalid trigonometric quadrant" assert_msg
-    c negf64 s
-end
-
-func sin float64 : float64 in
-    __sincos_approx__ drop
-end
-
-func cos float64 : float64 in
-    __sincos_approx__ swap drop
-end
-
-func tan float64 : float64 in
-    __sincos_approx__ /
-end
-
-func sec x float64 : float64 in
-    1.0 x cos /
-end
-
-func csc x float64 : float64 in
-    1.0 x sin /
-end
-
-func cot x float64 : float64 in
-    1.0 x tan /
-end
-
-; x - atan(x) on [-7/16, 7/16], coefficients from fdlibm
-func __kernel_atan__ x float64 : float64 in
-    3.33333333333329318027e-01 let A1
-    -1.99999999998764832476e-01 let A2
-    1.42857142725034663711e-01 let A3
-    -1.11111104054623557880e-01 let A4
-    9.09088713343650656196e-02 let A5
-    -7.69187620504482999495e-02 let A6
-    6.66107313738753120669e-02 let A7
-    -5.83357013379057348645e-02 let A8
-    4.97687799461593236017e-02 let A9
-    -3.65315727442169155270e-02 let A10
-    1.62858201153657823623e-02 let A11
-
-    x x * let z
-    z z * let z2
-
-    z2 A11 * A9 + z2 * A7 + z2 * A5 + z2 * A3 + z2 * A1 + z * let odd
-    z2 A10 * A8 + z2 * A6 + z2 * A4 + z2 * A2 + z2 * let even
-    x odd even + *
-end
-
-func atan x float64 : float64 in
-    if x 0.0 = then x return end
-    if x 0.0 < then x negf64 atan negf64 return end
-    if x 0.4375 < then x x __kernel_atan__ - return end
-
-    ; atan(x) = atan(c) + atan((x - c) / (1 + c * x))
-    if x 0.6875 < then
-        __MATHSBPL_ATAN_HALF__ 2.0 x * 1.0 - 2.0 x + /
-    elif x 1.1875 < then
-        __MATHSBPL_ATAN_ONE__ x 1.0 - x 1.0 + /
-    elif x 2.4375 < then
-        __MATHSBPL_ATAN_THREE_HALVES__ x 1.5 - 1.0 1.5 x * + /
-    else
-        __MATHSBPL_ATAN_INFINITY__ -1.0 x /
-
-    end let high low r
-
-    high r __kernel_atan__ low - r - -
-end
-
-func asin x float64 : float64 in
-    if x absf64 1.0 > then
-        "error: the domain of asin is [-1, 1]" eputs
-        1 exit
+    func rad_to_deg float64 : float64 in
+        __HALF_TURN_DEGREES__ * PI /
     end
 
-    x 1.0 x - 1.0 x + * sqrt / 
-    atan 
-end
-
-func acos x float64 : float64 in
-    if x absf64 1.0 > then
-        "error: the domain of acos is [-1, 1]" eputs
-        1 exit
+    func deg_to_rad float64 : float64 in
+        PI __HALF_TURN_DEGREES__ / *
     end
 
-    1.0 x - 1.0 x + / sqrt 
-    atan 2.0 *
-end
+    func factorial n int64 : int64 in
+        n 0 >= n __FACTORIAL_MAX__ <= && "factorial: argument must be between 0 and 20" assert_msg
 
-; exp(high - low) on [-ln(2)/2, ln(2)/2], coefficients from fdlibm
-func __kernel_exp__ high float64 low float64 : float64 in
-    1.66666666666666019037e-01 let P1
-    -2.77777777770155933842e-03 let P2
-    6.61375632143793436117e-05 let P3
-    -1.65339022054652515390e-06 let P4
-    4.13813679705723846039e-08 let P5
-
-    high low - let r
-    r r * let z
-
-    r z P5 * P4 + z * P3 + z * P2 + z * P1 + z * - let c
-    1.0 low r c * 2.0 c - / - high - -
-end
-
-; exp(x + rest) for a rest that is tiny compared to x
-func __exp_extended__ x float64 rest float64 : float64 in
-    ; x + rest = k * ln(2) + high - low
-    x LN_2 / roundtoi64 let k
-    x k float64 __MATHSBPL_LN_2_HIGH__ * - let high
-    k float64 __MATHSBPL_LN_2_LOW__ * rest - let low
-
-    ; 2^k can be out of range even when the result is not, its two halves never are
-    k 2 / let half
-    high low __kernel_exp__ 2.0 half pow * 2.0 k half - pow *
-end
-
-func exp x float64 : float64 in 
-    if x x != then x return end
-    if x __MATHSBPL_EXP_MAX__ > then __MATHSBPL_INFINITY__ return end
-    if x __MATHSBPL_EXP_MIN__ < then 0.0 return end
-
-    x 0.0 __exp_extended__
-end
-
-func __artanh_taylor__ x float64 terms int64 : float64 in
-    0.0 
-    0 while dup terms < do
-        let ind
-
-        ind 2 * 1 + let common_odd
-
-        x common_odd pow 
-        common_odd float64 
-        / +
-
-        ind 1 +
-    end drop
-end
-
-func ln x float64 : float64 in
-    if x 0.0 <= then
-        "error: ln requires a positive number" eputs
-        1 exit
-    end
-    if x MATH_MAX_FLOAT64 > then x return end
-
-    0 let a
-    x let b
-
-    while b 2.0 > do
-        b 2.0 / let b
-        a 1 + let a
+        1 2 while dup n <= do
+            dup reach * swap
+            1 +
+        end drop
     end
 
-    while b 0.5 < do
-        b 2.0 * let b
-        a 1 - let a
+    func ncr r int64 n int64 : int64 in
+        if n 0 < r 0 < || then "error: ncr only takes positive numbers as arguments" eputs 1 exit end
+
+        if r n > then 0 return end
+        if r n r - > then n r - let r end
+
+        1 let result
+        1 let i
+
+        while i r <= do
+            n r - i + let factor
+            result i / let whole
+            whole __PRELUDESBPL_INT64_MAX__ factor / <= "ncr: result does not fit in int64" assert_msg
+
+            result i % factor * i / let rest
+            whole factor * __PRELUDESBPL_INT64_MAX__ rest - <= "ncr: result does not fit in int64" assert_msg
+
+            whole factor * rest + let result
+            i 1 + let i
+        end
+
+        result
     end
 
-    b 1.0 - b 1.0 + / 
-    MATH_TAYLOR_SERIES_MAX_TERM __artanh_taylor__ 
-    2.0 * let ln_b
+    ; minimax coefficients for cos and sin on [-pi/4, pi/4], from fdlibm
+    func __kernel_cos__ x float64 : float64 in
+        4.16666666666666019037e-02 let C1
+        -1.38888888888741095749e-03 let C2
+        2.48015872894767294178e-05 let C3
+        -2.75573143513906633035e-07 let C4
+        2.08757232129817482790e-09 let C5
+        -1.13596475577881948265e-11 let C6
 
-    a float64 LN_2 * ln_b +
-end
+        x x * let z
+        z z * let z2
 
-; x b log -> log_b(x)
-func log float64 float64 : float64 in
-    ln swap ln swap /
-end
-
-func log2 float64 : float64 in
-    2.0 log
-end
-
-func log10 float64 : float64 in
-    10.0 log
-end
-
-; the rounded product, then its rounding error, by Dekker
-func __exact_product__ a float64 b float64 : float64 float64 in
-    a __MATHSBPL_SPLIT_FACTOR__ * let t
-    t t a - - let a_high
-    a a_high - let a_low
-
-    b __MATHSBPL_SPLIT_FACTOR__ * let t
-    t t b - - let b_high
-    b b_high - let b_low
-
-    a b * let product
-    product
-    a_high b_high * product - a_high b_low * + a_low b_high * + a_low b_low * +
-end
-
-; ln(x) as a float64 and a correction, for positive finite x
-func __ln_extended__ x float64 : float64 float64 in
-    0 let exponent
-
-    ; Subnormals lack the implicit leading bit
-    if x __PRELUDESBPL_FLOAT64_MIN_NORMAL__ < then
-        x 1 __MATHSBPL_SUBNORMAL_SHIFT__ << float64 * let x
-        0 __MATHSBPL_SUBNORMAL_SHIFT__ - let exponent
+        z C6 * C5 + z * C4 + z * C3 + z * C2 + z * C1 + let poly
+        1.0 0.5 z * - poly z2 * +
     end
 
-    ; x = m * 2^exponent with m in [sqrt(2) / 2, sqrt(2)]
-    var bits float64
-    bits x !!
-    bits ptr@int64 ?? let raw
-    raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ - exponent + let exponent
-    bits ptr@int64 raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << | !!
-    bits ?? let m
+    func __kernel_sin__ x float64 : float64 in
+        -1.66666666666666324348e-01 let S1
+        8.33333333332248946124e-03 let S2
+        -1.98412698298579493134e-04 let S3
+        2.75573137070700676789e-06 let S4
+        -2.50507602534068634195e-08 let S5
+        1.58969099521155010221e-10 let S6
 
-    if m __MATHSBPL_SQRT_2__ > then
-        m 2.0 / let m
-        exponent 1 + let exponent
+        x x * let z
+        z x * let v
+        z S6 * S5 + z * S4 + z * S3 + z * S2 + let poly
+        z poly * S1 + v * x +
     end
 
-    ; s = (m - 1) / (m + 1)
-    m 1.0 + let divisor
-    m divisor 1.0 - - let divisor_low
-    m 1.0 - divisor / let s
-    s divisor __exact_product__ let product product_low
-    m 1.0 - product - product_low - s divisor_low * - divisor / let s_low
+    func __limb_at__ limbs ptr@int64 position int64 : int64 in
+        limbs position __LIMB_BITS__ / + let limb
 
-    ; cube = s^3 / 3
-    s s __exact_product__ let z z_low
-    z_low 2.0 s * s_low * + let z_low
-    z s __exact_product__ let s3 s3_low
-    s3_low z_low s * + z s_low * + let s3_low
-
-    s3 3.0 / let cube
-    cube 3.0 __exact_product__ let product product_low
-    s3 product - product_low - s3_low + 3.0 / let cube_low
-
-    ; the remaining terms s^5 / 5 + s^7 / 7 + ... are small enough for a float64
-    0.0 let sum
-    __MATHSBPL_LN_EXTENDED_TERMS__ let i
-
-    while i 0 > do
-        i 1 - let i
-        sum z * 1.0 i 2 * 5 + float64 / + let sum
+        limb ?? __LIMB_BITS__ << limb 1 + ?? |
+        __LIMB_BITS__ position __LIMB_BITS__ % - >> __LIMB_MASK__ &
     end
 
-    sum z * z * s * let tail
+    ; Payne-Hanek reduction, multiplies x by only those bits of 2/pi that affect the result mod 4
+    func __rempio2_large__ x float64 : float64 int64 in
+        [
+            0xa2f9836e 0x4e441529 0xfc2757d1 0xf534ddc0 0xdb629599 0x3c439041
+            0xfe5163ab 0xdebbc561 0xb7246e3a 0x424dd2e0 0x06492eea 0x09d1921c
+            0xfe1deb1c 0xb129a73e 0xe88235f5 0x2ebb4484 0xe99c7026 0xb45f7e41
+            0x3991d639 0x835339f4 0x9c845f8b 0xbdf9283b 0x1ff897ff 0xde05980f
+            0xef2f118b 0x5a0a6d1f 0x6d367ecf 0x27cb09b7 0x4f463f66 0x9e5fea2d
+            0x7527bac7 0xebe5f17b 0x3d0739f7 0x8a5292ea 0x6bfb5fb1 0x1f8d5d08
+            0x56033046
+        ] drop let two_over_pi
 
-    ; exponent * ln(2) + 2 * (s + cube + tail), largest terms first
-    exponent float64 __MATHSBPL_LN_2_HIGH__ * let base
-    base 2.0 s * + let partial
-    2.0 s * partial base - - let partial_low
-    partial 2.0 cube * + let high
-    2.0 cube * high partial - - partial_low + let high_low
+        ; x = (high * 2^32 + low) * 2^exponent
+        var bits float64
+        bits x !!
+        bits ptr@int64 ?? let raw
+        raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ - __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ - let exponent
+        raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ | let mantissa
+        mantissa __LIMB_BITS__ >> let high
+        mantissa __LIMB_MASK__ & let low
 
-    s_low cube_low + tail + 2.0 * high_low + exponent float64 __MATHSBPL_LN_2_LOW__ * + let low
-    high low + let result
-    result low result high - -
-end
+        0 let first
+        if exponent 2 > then exponent 2 - __LIMB_BITS__ / let first end
 
-func powf base float64 exponent float64 : float64 in
-    if exponent 0.0 = base 1.0 = || then 1.0 return end
-    if base base != exponent exponent != || then __MATHSBPL_NAN__ return end
+        ; two integer limbs, then the fraction
+        declare product int64 __PRODUCT_LIMBS__ 2 +
+        0 let carry
+        __PRODUCT_LIMBS__ let i
 
-    ; beyond the int64 range every whole number is even, and so is the result of the cast
-    exponent iswhole exponent int64 1 & && let is_odd
+        while i 0 > do
+            i 1 - let i
+            two_over_pi first i + int64?? let limb
 
-    if base 0.0 = then
-        if is_odd then base else 0.0 end let zero
-        if exponent 0.0 < then 1.0 zero / else zero end return
+            low limb * carry __LIMB_MASK__ & + let sum
+            product i 2 + sum __LIMB_MASK__ & int64$$
+            sum uint64 __LIMB_BITS__ >> int64 carry __LIMB_BITS__ >> + high limb * + let carry
+        end
+
+        product 1 carry __LIMB_MASK__ & int64$$
+        product 0 carry __LIMB_BITS__ >> int64$$
+
+        ; the two bits of the quadrant, then the fraction of a quarter turn
+        exponent first __LIMB_BITS__ * - __LIMB_BITS__ 2 * 2 - + let position
+        product position __limb_at__ __LIMB_BITS__ 2 - >> let quadrant
+        position 2 + let position
+        product position __limb_at__ __LIMB_BITS__ 1 - >> let round_up
+
+        0.0 let fraction
+        __FRACTION_LIMBS__ let i
+
+        while i 0 > do
+            i 1 - let i
+            product position i __LIMB_BITS__ * + __limb_at__ let limb
+            if round_up then limb __LIMB_MASK__ ^ let limb end
+            fraction limb float64 + __LIMB_SCALE__ / let fraction
+        end
+
+        fraction PI_2 * let r
+        if round_up then r negf64 let r end
+
+        r quadrant round_up + __QUADRANTS__ 1 - &
     end
 
-    if base 0.0 < then
-        if exponent iswhole ! then
-            "error: powf cannot compute negative to the non-whole power" eputs
+    ; (k mod 4, remainder)
+    func __rempio2_quadrant__ x float64 : float64 int64 in
+        if x x - 0.0 != then __NAN__ 0 return end
+
+        if x absf64 __PIO2_LARGE__ >= then
+            x absf64 __rempio2_large__ let r k
+            if x 0.0 < then r negf64 k negi64 __QUADRANTS__ 1 - & else r k end return
+        end
+
+        x __INV_PIO2__ * roundtoi64 float64 let k
+
+        x k __PIO2_1__ * - k __PIO2_2__ * - k __PIO2_3__ * - let r
+
+        r k int64 __QUADRANTS__ 1 - &
+    end
+
+    ; (sin(x), cos(x))
+    func __sincos_approx__ x float64 : float64 float64 in
+        x __rempio2_quadrant__ let r q
+
+        r __kernel_sin__ let s
+        r __kernel_cos__ let c
+
+        if q 0 = then s c return end
+        if q 1 = then c s negf64 return end
+        if q 2 = then s negf64 c negf64 return end
+
+        q 3 = "invalid trigonometric quadrant" assert_msg
+        c negf64 s
+    end
+
+    func sin float64 : float64 in
+        __sincos_approx__ drop
+    end
+
+    func cos float64 : float64 in
+        __sincos_approx__ swap drop
+    end
+
+    func tan float64 : float64 in
+        __sincos_approx__ /
+    end
+
+    func sec x float64 : float64 in
+        1.0 x cos /
+    end
+
+    func csc x float64 : float64 in
+        1.0 x sin /
+    end
+
+    func cot x float64 : float64 in
+        1.0 x tan /
+    end
+
+    ; x - atan(x) on [-7/16, 7/16], coefficients from fdlibm
+    func __kernel_atan__ x float64 : float64 in
+        3.33333333333329318027e-01 let A1
+        -1.99999999998764832476e-01 let A2
+        1.42857142725034663711e-01 let A3
+        -1.11111104054623557880e-01 let A4
+        9.09088713343650656196e-02 let A5
+        -7.69187620504482999495e-02 let A6
+        6.66107313738753120669e-02 let A7
+        -5.83357013379057348645e-02 let A8
+        4.97687799461593236017e-02 let A9
+        -3.65315727442169155270e-02 let A10
+        1.62858201153657823623e-02 let A11
+
+        x x * let z
+        z z * let z2
+
+        z2 A11 * A9 + z2 * A7 + z2 * A5 + z2 * A3 + z2 * A1 + z * let odd
+        z2 A10 * A8 + z2 * A6 + z2 * A4 + z2 * A2 + z2 * let even
+        x odd even + *
+    end
+
+    func atan x float64 : float64 in
+        if x 0.0 = then x return end
+        if x 0.0 < then x negf64 atan negf64 return end
+        if x 0.4375 < then x x __kernel_atan__ - return end
+
+        ; atan(x) = atan(c) + atan((x - c) / (1 + c * x))
+        if x 0.6875 < then
+            __ATAN_HALF__ __ATAN_HALF_LOW__ 2.0 x * 1.0 - 2.0 x + /
+        elif x 1.1875 < then
+            __ATAN_ONE__ __ATAN_ONE_LOW__ x 1.0 - x 1.0 + /
+        elif x 2.4375 < then
+            __ATAN_THREE_HALVES__ __ATAN_THREE_HALVES_LOW__ x 1.5 - 1.0 1.5 x * + /
+        else
+            __ATAN_INFINITY__ __ATAN_INFINITY_LOW__ -1.0 x /
+
+        end let high low r
+
+        high r __kernel_atan__ low - r - -
+    end
+
+    func asin x float64 : float64 in
+        if x absf64 1.0 > then
+            "error: the domain of asin is [-1, 1]" eputs
             1 exit
         end
 
-        base negf64 exponent powf let power
-        if is_odd then power negf64 else power end return
+        x 1.0 x - 1.0 x + * sqrt /
+        atan
     end
 
-    if base MATH_MAX_FLOAT64 > then
-        if exponent 0.0 > then base else 0.0 end return
+    func acos x float64 : float64 in
+        if x absf64 1.0 > then
+            "error: the domain of acos is [-1, 1]" eputs
+            1 exit
+        end
+
+        1.0 x - 1.0 x + / sqrt
+        atan 2.0 *
     end
 
-    base __ln_extended__ let ln_base ln_low
-    exponent ln_base * let estimate
+    ; exp(high - low) on [-ln(2)/2, ln(2)/2], coefficients from fdlibm
+    func __kernel_exp__ high float64 low float64 : float64 in
+        1.66666666666666019037e-01 let P1
+        -2.77777777770155933842e-03 let P2
+        6.61375632143793436117e-05 let P3
+        -1.65339022054652515390e-06 let P4
+        4.13813679705723846039e-08 let P5
 
-    if estimate __MATHSBPL_EXP_MAX__ > estimate __MATHSBPL_EXP_MIN__ < || then
-        estimate exp return
+        high low - let r
+        r r * let z
+
+        r z P5 * P4 + z * P3 + z * P2 + z * P1 + z * - let c
+        1.0 low r c * 2.0 c - / - high - -
     end
 
-    exponent ln_base __exact_product__ let product product_low
-    product product_low exponent ln_low * + __exp_extended__
+    ; exp(x + rest) for a rest that is tiny compared to x
+    func __exp_extended__ x float64 rest float64 : float64 in
+        ; x + rest = k * ln(2) + high - low
+        x LN_2 / roundtoi64 let k
+        x k float64 __LN_2_HIGH__ * - let high
+        k float64 __LN_2_LOW__ * rest - let low
+
+        ; 2^k can be out of range even when the result is not, its two halves never are
+        k 2 / let half
+        high low __kernel_exp__ 2.0 half pow * 2.0 k half - pow *
+    end
+
+    func exp x float64 : float64 in
+        if x x != then x return end
+        if x __EXP_MAX__ > then __INFINITY__ return end
+        if x __EXP_MIN__ < then 0.0 return end
+
+        x 0.0 __exp_extended__
+    end
+
+    func __artanh_taylor__ x float64 terms int64 : float64 in
+        0.0
+        0 while dup terms < do
+            let ind
+
+            ind 2 * 1 + let common_odd
+
+            x common_odd pow
+            common_odd float64
+            / +
+
+            ind 1 +
+        end drop
+    end
+
+    func ln x float64 : float64 in
+        if x 0.0 <= then
+            "error: ln requires a positive number" eputs
+            1 exit
+        end
+        if x MAX_FLOAT64 > then x return end
+
+        0 let a
+        x let b
+
+        while b 2.0 > do
+            b 2.0 / let b
+            a 1 + let a
+        end
+
+        while b 0.5 < do
+            b 2.0 * let b
+            a 1 - let a
+        end
+
+        b 1.0 - b 1.0 + /
+        TAYLOR_SERIES_MAX_TERM __artanh_taylor__
+        2.0 * let ln_b
+
+        a float64 LN_2 * ln_b +
+    end
+
+    ; x b log -> log_b(x)
+    func log float64 float64 : float64 in
+        ln swap ln swap /
+    end
+
+    func log2 float64 : float64 in
+        2.0 log
+    end
+
+    func log10 float64 : float64 in
+        10.0 log
+    end
+
+    ; the rounded product, then its rounding error, by Dekker
+    func __exact_product__ a float64 b float64 : float64 float64 in
+        a __SPLIT_FACTOR__ * let t
+        t t a - - let a_high
+        a a_high - let a_low
+
+        b __SPLIT_FACTOR__ * let t
+        t t b - - let b_high
+        b b_high - let b_low
+
+        a b * let product
+        product
+        a_high b_high * product - a_high b_low * + a_low b_high * + a_low b_low * +
+    end
+
+    ; ln(x) as a float64 and a correction, for positive finite x
+    func __ln_extended__ x float64 : float64 float64 in
+        0 let exponent
+
+        ; Subnormals lack the implicit leading bit
+        if x __PRELUDESBPL_FLOAT64_MIN_NORMAL__ < then
+            x 1 __SUBNORMAL_SHIFT__ << float64 * let x
+            0 __SUBNORMAL_SHIFT__ - let exponent
+        end
+
+        ; x = m * 2^exponent with m in [sqrt(2) / 2, sqrt(2)]
+        var bits float64
+        bits x !!
+        bits ptr@int64 ?? let raw
+        raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ - exponent + let exponent
+        bits ptr@int64 raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << | !!
+        bits ?? let m
+
+        if m __SQRT_2__ > then
+            m 2.0 / let m
+            exponent 1 + let exponent
+        end
+
+        ; s = (m - 1) / (m + 1)
+        m 1.0 + let divisor
+        m divisor 1.0 - - let divisor_low
+        m 1.0 - divisor / let s
+        s divisor __exact_product__ let product product_low
+        m 1.0 - product - product_low - s divisor_low * - divisor / let s_low
+
+        ; cube = s^3 / 3
+        s s __exact_product__ let z z_low
+        z_low 2.0 s * s_low * + let z_low
+        z s __exact_product__ let s3 s3_low
+        s3_low z_low s * + z s_low * + let s3_low
+
+        s3 3.0 / let cube
+        cube 3.0 __exact_product__ let product product_low
+        s3 product - product_low - s3_low + 3.0 / let cube_low
+
+        ; the remaining terms s^5 / 5 + s^7 / 7 + ... are small enough for a float64
+        0.0 let sum
+        __LN_EXTENDED_TERMS__ let i
+
+        while i 0 > do
+            i 1 - let i
+            sum z * 1.0 i 2 * 5 + float64 / + let sum
+        end
+
+        sum z * z * s * let tail
+
+        ; exponent * ln(2) + 2 * (s + cube + tail), largest terms first
+        exponent float64 __LN_2_HIGH__ * let base
+        base 2.0 s * + let partial
+        2.0 s * partial base - - let partial_low
+        partial 2.0 cube * + let high
+        2.0 cube * high partial - - partial_low + let high_low
+
+        s_low cube_low + tail + 2.0 * high_low + exponent float64 __LN_2_LOW__ * + let low
+        high low + let result
+        result low result high - -
+    end
+
+    func powf base float64 exponent float64 : float64 in
+        if exponent 0.0 = base 1.0 = || then 1.0 return end
+        if base base != exponent exponent != || then __NAN__ return end
+
+        ; beyond the int64 range every whole number is even, and so is the result of the cast
+        exponent iswhole exponent int64 1 & && let is_odd
+
+        if base 0.0 = then
+            if is_odd then base else 0.0 end let zero
+            if exponent 0.0 < then 1.0 zero / else zero end return
+        end
+
+        if base 0.0 < then
+            if exponent iswhole ! then
+                "error: powf cannot compute negative to the non-whole power" eputs
+                1 exit
+            end
+
+            base negf64 exponent powf let power
+            if is_odd then power negf64 else power end return
+        end
+
+        if base MAX_FLOAT64 > then
+            if exponent 0.0 > then base else 0.0 end return
+        end
+
+        base __ln_extended__ let ln_base ln_low
+        exponent ln_base * let estimate
+
+        if estimate __EXP_MAX__ > estimate __EXP_MIN__ < || then
+            estimate exp return
+        end
+
+        exponent ln_base __exact_product__ let product product_low
+        product product_low exponent ln_low * + __exp_extended__
+    end
+
+    func sqrt s float64 : float64 in
+        if s 0.0 = s MAX_FLOAT64 > || s s != || then s return end
+
+        if s 0.0 < then
+            "error: cannot compute sqrt of negative number" eputs
+            1 exit
+        end
+
+        ; Subnormals lack the implicit leading bit
+        if s __PRELUDESBPL_FLOAT64_MIN_NORMAL__ < then
+            s 1 __SUBNORMAL_SHIFT__ << float64 * sqrt 1 __SUBNORMAL_SHIFT__ 2 / << float64 / return
+        end
+
+        ; s = mantissa / 2^52 * 2^exponent, an odd exponent moves one factor of two into the mantissa
+        var bits float64
+        bits s !!
+        bits ptr@int64 ?? let raw
+        raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ - let exponent
+        raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ | let mantissa
+
+        if exponent 1 & then
+            mantissa 1 << let mantissa
+        end
+
+        ; Newton steps on m in [1, 4)
+        mantissa float64 __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ float64 / let m
+        m __SQRT_ESTIMATE_SLOPE__ * __SQRT_ESTIMATE_OFFSET__ + let x_n
+
+        0 while dup __ROOT_NEWTON_STEPS__ < do
+            x_n m x_n / + 0.5 * let x_n
+            1 +
+        end drop
+
+        ; The products wrap, but the difference is small enough to be exact
+        x_n __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ float64 * int64 let root
+        mantissa __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << root root * - let rest
+
+        ; neighbouring squares differ by 2 * root + 1
+        while rest 0 < do
+            root 1 - let root
+            rest root 2 * + 1 + let rest
+        end
+
+        while rest root 2 * > do
+            rest root 2 * - 1 - let rest
+            root 1 + let root
+        end
+
+        if rest root > then root 1 + let root end
+
+        ; root still has its leading one, which adds one to the exponent
+        bits ptr@int64 exponent 1 >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ 1 - + __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << root + !!
+        bits ??
+    end
+
+    func cbrt s float64 : float64 in
+        if s 0.0 = s MAX_FLOAT64 > || s s != || then s return end
+        if s 0.0 < then s negf64 cbrt negf64 return end
+
+        ; Subnormals lack the implicit leading bit
+        if s __PRELUDESBPL_FLOAT64_MIN_NORMAL__ < then
+            s 1 __SUBNORMAL_SHIFT__ << float64 * cbrt 1 __SUBNORMAL_SHIFT__ 3 / << float64 / return
+        end
+
+        ; s = m * 2^(3k) with m in [1, 8), the exponent bias is a multiple of three
+        var bits float64
+        bits s !!
+        bits ptr@int64 ?? let raw
+        raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> let exponent
+
+        bits ptr@int64 raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & exponent 3 % __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ + __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << | !!
+        bits ?? let m
+
+        m __CBRT_ESTIMATE_OFFSET__ + __CBRT_ESTIMATE_DIVISOR__ / let x_n
+
+        0 while dup __ROOT_NEWTON_STEPS__ < do
+            x_n 2.0 * m x_n x_n * / + 3.0 / let x_n
+            1 +
+        end drop
+
+        ; Dropping the low bits makes the square exact for the final Halley step
+        x_n 1 __CBRT_FRACTION_BITS__ << float64 * roundtoi64 float64 1 __CBRT_FRACTION_BITS__ << float64 / let t
+        m t t * / let r
+        t t r t - * t 2.0 * r + / + let root
+
+        bits ptr@int64 exponent 3 / __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ 3 / - + __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << !!
+        root bits ?? *
+    end
+
+    func cosh x float64 : float64 in
+        x exp x negf64 exp + 2.0 /
+    end
+
+    ; x * (1 + x^2 / (2 * 3) * (1 + x^2 / (4 * 5) * ...))
+    func __sinh_taylor__ x float64 terms int64 : float64 in
+        x x * let z
+        1.0 let sum
+
+        while terms 0 > do
+            terms 2 * let even
+            z even even 1 + * float64 / sum * 1.0 + let sum
+
+            terms 1 - let terms
+        end
+
+        x sum *
+    end
+
+    func sinh x float64 : float64 in
+        ; the exponentials nearly cancel here
+        if x absf64 1.0 < then x TAYLOR_SERIES_MAX_TERM __sinh_taylor__ return end
+
+        x exp x negf64 exp - 2.0 /
+    end
+
+    func tanh x float64 : float64 in
+        if x absf64 __TANH_MAX__ > then x signf64 float64 return end
+
+        x sinh x cosh /
+    end
+
+    func sech float64 : float64 in 1.0 swap cosh / end
+    func csch float64 : float64 in 1.0 swap sinh / end
+    func coth float64 : float64 in 1.0 swap tanh / end
 end
-
-func sqrt s float64 : float64 in
-    if s 0.0 = s MATH_MAX_FLOAT64 > || s s != || then s return end
-
-    if s 0.0 < then
-        "error: cannot compute sqrt of negative number" eputs
-        1 exit
-    end
-
-    ; Subnormals lack the implicit leading bit
-    if s __PRELUDESBPL_FLOAT64_MIN_NORMAL__ < then
-        s 1 __MATHSBPL_SUBNORMAL_SHIFT__ << float64 * sqrt 1 __MATHSBPL_SUBNORMAL_SHIFT__ 2 / << float64 / return
-    end
-
-    ; s = mantissa / 2^52 * 2^exponent, an odd exponent moves one factor of two into the mantissa
-    var bits float64
-    bits s !!
-    bits ptr@int64 ?? let raw
-    raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ - let exponent
-    raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ | let mantissa
-
-    if exponent 1 & then
-        mantissa 1 << let mantissa
-    end
-
-    ; Newton steps on m in [1, 4)
-    mantissa float64 __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ float64 / let m
-    m __MATHSBPL_SQRT_ESTIMATE_SLOPE__ * __MATHSBPL_SQRT_ESTIMATE_OFFSET__ + let x_n
-
-    0 while dup __MATHSBPL_ROOT_NEWTON_STEPS__ < do
-        x_n m x_n / + 0.5 * let x_n
-        1 +
-    end drop
-
-    ; The products wrap, but the difference is small enough to be exact
-    x_n __PRELUDESBPL_FLOAT64_HIDDEN_BIT__ float64 * int64 let root
-    mantissa __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << root root * - let rest
-
-    ; neighbouring squares differ by 2 * root + 1
-    while rest 0 < do
-        root 1 - let root
-        rest root 2 * + 1 + let rest
-    end
-
-    while rest root 2 * > do
-        rest root 2 * - 1 - let rest
-        root 1 + let root
-    end
-
-    if rest root > then root 1 + let root end
-
-    ; root still has its leading one, which adds one to the exponent
-    bits ptr@int64 exponent 1 >> __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ 1 - + __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << root + !!
-    bits ??
-end
-
-func cbrt s float64 : float64 in
-    if s 0.0 = s MATH_MAX_FLOAT64 > || s s != || then s return end
-    if s 0.0 < then s negf64 cbrt negf64 return end
-
-    ; Subnormals lack the implicit leading bit
-    if s __PRELUDESBPL_FLOAT64_MIN_NORMAL__ < then
-        s 1 __MATHSBPL_SUBNORMAL_SHIFT__ << float64 * cbrt 1 __MATHSBPL_SUBNORMAL_SHIFT__ 3 / << float64 / return
-    end
-
-    ; s = m * 2^(3k) with m in [1, 8), the exponent bias is a multiple of three
-    var bits float64
-    bits s !!
-    bits ptr@int64 ?? let raw
-    raw __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ >> let exponent
-
-    bits ptr@int64 raw __PRELUDESBPL_FLOAT64_MANTISSA_MASK__ & exponent 3 % __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ + __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << | !!
-    bits ?? let m
-
-    m __MATHSBPL_CBRT_ESTIMATE_OFFSET__ + __MATHSBPL_CBRT_ESTIMATE_DIVISOR__ / let x_n
-
-    0 while dup __MATHSBPL_ROOT_NEWTON_STEPS__ < do
-        x_n 2.0 * m x_n x_n * / + 3.0 / let x_n
-        1 +
-    end drop
-
-    ; Dropping the low bits makes the square exact for the final Halley step
-    x_n 1 __MATHSBPL_CBRT_FRACTION_BITS__ << float64 * roundtoi64 float64 1 __MATHSBPL_CBRT_FRACTION_BITS__ << float64 / let t
-    m t t * / let r
-    t t r t - * t 2.0 * r + / + let root
-
-    bits ptr@int64 exponent 3 / __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ __PRELUDESBPL_FLOAT64_EXPONENT_BIAS__ 3 / - + __PRELUDESBPL_FLOAT64_MANTISSA_BITS__ << !!
-    root bits ?? *
-end
-
-func cosh x float64 : float64 in
-    x exp x negf64 exp + 2.0 /
-end
-
-; x * (1 + x^2 / (2 * 3) * (1 + x^2 / (4 * 5) * ...))
-func __sinh_taylor__ x float64 terms int64 : float64 in
-    x x * let z
-    1.0 let sum
-
-    while terms 0 > do
-        terms 2 * let even
-        z even even 1 + * float64 / sum * 1.0 + let sum
-
-        terms 1 - let terms
-    end
-
-    x sum *
-end
-
-func sinh x float64 : float64 in
-    ; the exponentials nearly cancel here
-    if x absf64 1.0 < then x MATH_TAYLOR_SERIES_MAX_TERM __sinh_taylor__ return end
-
-    x exp x negf64 exp - 2.0 /
-end
-
-func tanh x float64 : float64 in
-    if x absf64 __MATHSBPL_TANH_MAX__ > then x signf64 float64 return end
-
-    x sinh x cosh /
-end
-
-func sech float64 : float64 in 1.0 swap cosh / end
-func csch float64 : float64 in 1.0 swap sinh / end
-func coth float64 : float64 in 1.0 swap tanh / end

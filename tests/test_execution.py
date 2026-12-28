@@ -90,13 +90,13 @@ def test_system_status(compiler, tmp_path, backend):
     ("array", "var a Array@int64 a 0 Array.& drop", b"assertion failed: array: index out of bounds"),
     ("array", "var a Array@int64 a NULL 2305843009213693953 Array.append",
      b"assertion failed: Array.append: invalid count"),
-    ("math", "0.0 ln drop", b"ln requires a positive number"),
-    ("math", "-1.0 ln drop", b"ln requires a positive number"),
-    ("math", "1e300 floor drop", b"assertion failed: floor: result does not fit in int64"),
-    ("math", "0.0 0.0 / ceil drop", b"assertion failed: ceil: result does not fit in int64"),
-    ("math", "1e300 roundtoi64 drop", b"assertion failed: roundtoi64: result does not fit in int64"),
-    ("math", "21 factorial drop", b"assertion failed: factorial: argument must be between 0 and 20"),
-    ("math", "34 68 ncr drop", b"assertion failed: ncr: result does not fit in int64"),
+    ("math", "0.0 math::ln drop", b"ln requires a positive number"),
+    ("math", "-1.0 math::ln drop", b"ln requires a positive number"),
+    ("math", "1e300 math::floor drop", b"assertion failed: floor: result does not fit in int64"),
+    ("math", "0.0 0.0 / math::ceil drop", b"assertion failed: ceil: result does not fit in int64"),
+    ("math", "1e300 math::roundtoi64 drop", b"assertion failed: roundtoi64: result does not fit in int64"),
+    ("math", "21 math::factorial drop", b"assertion failed: factorial: argument must be between 0 and 20"),
+    ("math", "34 68 math::ncr drop", b"assertion failed: ncr: result does not fit in int64"),
     ("string", '"bad" stoi drop', b"stoi: invalid or out-of-range int64"),
     ("string", '"9223372036854775808" stoi drop', b"stoi: invalid or out-of-range int64"),
     ("extras/bigint", 'var n BigInt "12x" n BigInt.parse', b"assertion failed: bigint: expected decimal digits"),
@@ -229,51 +229,51 @@ def test_network_loopback(compiler, tmp_path):
     source.write_text(r'''include "net.sbpl"
 include "assert.sbpl"
 
-var addr IPv4Addr
-var local IPv4Addr
-var peer IPv4Addr
+var addr net::IPv4Addr
+var local net::IPv4Addr
+var peer net::IPv4Addr
 declare buf char 4
 
-"127.0.0.1" argv 1 + ?? stoi addr IPv4Addr.parse assert
-addr 1 tcp_listen -98 = "address already in use" assert_msg
+"127.0.0.1" argv 1 + ?? stoi addr net::IPv4Addr.parse assert
+addr 1 net::tcp_listen -98 = "address already in use" assert_msg
 
-"127.0.0.1" 0 addr IPv4Addr.parse assert
-addr 1 tcp_listen let listener
+"127.0.0.1" 0 addr net::IPv4Addr.parse assert
+addr 1 net::tcp_listen let listener
 listener 0 >= "listen" assert_msg
-listener local net_local_addr 0 = local IPv4Addr.port_number 0 > && assert
-local tcp_connect let client
+listener local net::local_addr 0 = local net::IPv4Addr.port_number 0 > && assert
+local net::tcp_connect let client
 client 0 >= "connect" assert_msg
-listener peer tcp_accept let server
+listener peer net::tcp_accept let server
 server 0 >= "accept" assert_msg
-client local net_local_addr 0 = assert
-peer local sizeof@IPv4Addr memeq? "accepted peer" assert_msg
+client local net::local_addr 0 = assert
+peer local sizeof@net::IPv4Addr memeq? "accepted peer" assert_msg
 listener sys_close 0 = assert
 
-client "A\0BC" 4 tcp_send_all 4 = assert
-client SHUT_WR sys_shutdown 0 = assert
-client "x" 1 tcp_send -32 = "broken pipe" assert_msg
+client "A\0BC" 4 net::tcp_send_all 4 = assert
+client net::SHUT_WR sys_shutdown 0 = assert
+client "x" 1 net::tcp_send -32 = "broken pipe" assert_msg
 0 let i
 while i 4 < do
-    server buf i + 1 tcp_recv 1 = assert
+    server buf i + 1 net::tcp_recv 1 = assert
     i 1 + let i
 end
 buf "A\0BC" 4 memeq? assert
-server buf 4 tcp_recv 0 = "end of stream" assert_msg
+server buf 4 net::tcp_recv 0 = "end of stream" assert_msg
 client sys_close 0 = assert
 server sys_close 0 = assert
 
-addr udp_bind let receiver
+addr net::udp_bind let receiver
 receiver 0 >= "bind" assert_msg
-receiver local net_local_addr 0 = assert
-udp_socket let sender
+receiver local net::local_addr 0 = assert
+net::udp_socket let sender
 sender 0 >= "udp socket" assert_msg
-sender NULL 0 local udp_sendto 0 = assert
-sender "D\0EF" 4 local udp_sendto 4 = assert
-receiver buf 4 NULL udp_recvfrom 0 = "empty datagram" assert_msg
-receiver buf 4 peer udp_recvfrom 4 = assert
+sender NULL 0 local net::udp_sendto 0 = assert
+sender "D\0EF" 4 local net::udp_sendto 4 = assert
+receiver buf 4 NULL net::udp_recvfrom 0 = "empty datagram" assert_msg
+receiver buf 4 peer net::udp_recvfrom 4 = assert
 buf "D\0EF" 4 memeq? assert
-receiver "ok" 2 peer udp_sendto 2 = assert
-sender buf 4 NULL udp_recvfrom 2 = assert
+receiver "ok" 2 peer net::udp_sendto 2 = assert
+sender buf 4 NULL net::udp_recvfrom 2 = assert
 buf "ok" 2 memeq? assert
 receiver sys_close 0 = assert
 sender sys_close 0 = assert

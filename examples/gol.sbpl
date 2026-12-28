@@ -89,7 +89,7 @@ end
 
 func apply_random game ptr@int64 alive_odds int64 : in
     for game game WIDTH HEIGHT * + cell do
-        cell rand alive_odds % 0 = !!
+        cell random::rand alive_odds % 0 = !!
     end
 end
 
@@ -109,7 +109,7 @@ if a NULL = b NULL = || then
     1 exit
 end
 
-time srand
+time random::srand
 
 a INIT_ALIVE_ODDS apply_random
 ;a apply_glider_gun

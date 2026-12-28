@@ -39,9 +39,6 @@ func Complex.$$ ptr@Complex int64 c ptr@Complex : in
     Complex.?? c Complex.copy
 end
 
-func real ptr@Complex : float64 in Complex.real ?? end
-func imag ptr@Complex : float64 in Complex.imag ?? end
-
 func Complex.add ptr@Complex ptr@Complex result ptr@Complex : in
     Complex.parts let x2 y2
     Complex.parts let x1 y1
@@ -91,7 +88,7 @@ end
 
 func Complex.abs ptr@Complex : float64 in
     Complex.parts
-    dup * swap dup * + sqrt
+    dup * swap dup * + math::sqrt
 end
 
 func Complex.conj ptr@Complex result ptr@Complex : in
@@ -103,8 +100,8 @@ end
 func Complex.exp ptr@Complex result ptr@Complex : in
     Complex.parts let x y
 
-    y cos x exp *
-    y sin x exp *
+    y math::cos x math::exp *
+    y math::sin x math::exp *
 
     result Complex.set
 end

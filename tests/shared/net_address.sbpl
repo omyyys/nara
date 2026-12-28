@@ -1,30 +1,30 @@
 include "net.sbpl"
 include "assert.sbpl"
 
-var addr IPv4Addr
-declare text char IPV4_STRLEN
+var addr net::IPv4Addr
+declare text char net::IPV4_STRLEN
 
-sizeof@IPv4Addr 16 = assert
-"192.0.2.1" 8080 addr IPv4Addr.parse assert
+sizeof@net::IPv4Addr 16 = assert
+"192.0.2.1" 8080 addr net::IPv4Addr.parse assert
 addr "\x02\0\x1f\x90\xc0\0\x02\x01\0\0\0\0\0\0\0\0" 16 memeq? "sockaddr_in layout" assert_msg
-addr IPv4Addr.port_number 8080 = assert
-addr IPv4Addr.ip ?? ntohl int64 3221225985 = assert
-addr text IPV4_STRLEN IPv4Addr.format assert
+addr net::IPv4Addr.port_number 8080 = assert
+addr net::IPv4Addr.ip ?? net::ntohl int64 3221225985 = assert
+addr text net::IPV4_STRLEN net::IPv4Addr.format assert
 text "192.0.2.1" streq? assert
 
-"0.0.0.0" 0 addr IPv4Addr.parse assert
-addr IPv4Addr.port_number 0 = assert
-"255.255.255.255" 65535 addr IPv4Addr.parse assert
-addr text IPV4_STRLEN 1 - IPv4Addr.format ! assert
-addr text IPV4_STRLEN IPv4Addr.format assert
+"0.0.0.0" 0 addr net::IPv4Addr.parse assert
+addr net::IPv4Addr.port_number 0 = assert
+"255.255.255.255" 65535 addr net::IPv4Addr.parse assert
+addr text net::IPV4_STRLEN 1 - net::IPv4Addr.format ! assert
+addr text net::IPV4_STRLEN net::IPv4Addr.format assert
 text "255.255.255.255" streq? assert
 
 [ "" "1.2.3" "1.2.3." "1..2.3" "1.2.3.4.5" "1.2.3.256" "01.2.3.4" "1.2.3.4x" ] let invalid count
 0 let i
 while i count < do
-    invalid i + ?? 80 addr IPv4Addr.parse ! assert
+    invalid i + ?? 80 addr net::IPv4Addr.parse ! assert
     i 1 + let i
 end
-"127.0.0.1" -1 addr IPv4Addr.parse ! assert
-"127.0.0.1" 65536 addr IPv4Addr.parse ! assert
-addr IPv4Addr.port_number 65535 = addr IPv4Addr.ip ?? -1 uint32 = && "failed parse preserves address" assert_msg
+"127.0.0.1" -1 addr net::IPv4Addr.parse ! assert
+"127.0.0.1" 65536 addr net::IPv4Addr.parse ! assert
+addr net::IPv4Addr.port_number 65535 = addr net::IPv4Addr.ip ?? -1 uint32 = && "failed parse preserves address" assert_msg

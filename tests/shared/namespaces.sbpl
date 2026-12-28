@@ -131,6 +131,8 @@ end
 
 5 let rand
 5 let level
+1 random::srand
+0 9 random::randint print
 lib::level 8 !!
 lib::roll print
 1 lib::choose print
