@@ -4,7 +4,7 @@ sbpl is a self-hosted compiler and interpreter for SBPL, a statically typed, [co
 
 > **Try SBPL in your browser:** [SBPL playground](https://omyyys.github.io/sbpl-playground/), [source](https://github.com/omyyys/sbpl-playground)
 
-SBPL uses postfix notation. Values go onto a data stack, and operators and function calls take their arguments from that stack. The language supports functions with declared stack effects, local and global bindings, typed pointers, arrays, structs, generics, conditionals, loops, and a simple source preprocessor.
+SBPL uses postfix notation. Values go onto a data stack, and operators and function calls take their arguments from that stack. The language supports functions with declared stack effects, local and global bindings, constants, typed pointers, arrays, structs, generics, namespaces, conditionals, loops, and a simple source preprocessor.
 
 ## Build the compiler
 
@@ -147,7 +147,7 @@ x y + print       ; 11
 x print          ; 10
 ```
 
-`var name T` reserves one object of type `T`. `declare name T count` reserves an array of `count` such objects. Referencing either name pushes its address (`ptr@T`). The count must be positive. It can be a compile-time postfix integer expression using `+`, `-`, `*`, `/`, and constants expanded by `define`.
+`var name T` reserves one object of type `T`. `declare name T count` reserves an array of `count` such objects. Referencing either name pushes its address (`ptr@T`). The count must be positive. It can be a compile-time postfix integer expression using `+`, `-`, `*`, `/`, and [constants](#constants).
 
 `??` reads a value of the pointed-to type. `!!` takes an address followed by a value of that type and stores the value. Adding an `int64` to a typed pointer advances it by that many elements. Subtracting two pointers gives a distance in bytes.
 
@@ -180,6 +180,30 @@ include "prelude.sbpl"
 xs 2 int64?? print   ; 30
 n print              ; 3
 ```
+
+### Constants
+
+`const` names a value that is computed at compile time. The value is a postfix expression on the same line, and its type comes from that expression.
+
+```sbpl
+include "stdio.sbpl"
+
+const WIDTH 8
+const HEIGHT WIDTH 2 /
+const RATIO WIDTH float64 HEIGHT float64 /
+const NEWLINE '\n'
+const GREETING "hello"
+
+declare cells int64 WIDTH HEIGHT *
+
+HEIGHT print      ; 4
+RATIO putf64      ; 2.0000000000
+GREETING puts     ; hello
+```
+
+The expression can use literals, earlier constants, operators, casts, and `sizeof@T`. A string constant must be a single literal. Constants are always type checked, even with `--unsafe`.
+
+Declare constants at the top level. Functions and top-level code can use a constant that is declared later. A top-level `let`, `var`, or `declare` cannot reuse its name. Parameters, bindings inside functions, and `for` names can, and they hide the constant.
 
 ### Structs
 
@@ -458,9 +482,57 @@ Pair.size@char@int8 print               ; 2
 
 Generic structs and function types must be declared before their first use. A type parameter can stand for a struct only behind a pointer, except in struct fields. The body of a generic function is checked when it is used, and errors in it also show the call that led there. A function or type can have up to eight type parameters.
 
+### Namespaces
+
+A namespace groups declarations so that their names do not clash with others. Outside it, write the namespace and `::` before a name.
+
+```sbpl
+include "stdio.sbpl"
+
+namespace geo in
+    const SCALE 10
+
+    struct Point in
+        x int64
+        y int64
+    end
+
+    func Point.set x int64 y int64 p ptr@Point : in
+        p Point.x x SCALE * !!
+        p Point.y y SCALE * !!
+    end
+
+    func size : int64 in sizeof@Point end
+
+    namespace text in
+        func describe : in "a point" puts end
+    end
+end
+
+func size : int64 in 1 end
+
+var p geo::Point
+3 4 p geo::Point.set
+p geo::Point.y ?? print    ; 40
+geo::size print            ; 16
+size print                 ; 1
+geo::text::describe        ; a point
+```
+
+A namespace can contain functions, structs, function types, type aliases, constants, `var`, `declare`, and other namespaces, but no other top-level code. An `include` must come before or after it. The same namespace can be opened again later, including in another file, but each opening must end in the file where it started.
+
+Inside a namespace, a name refers to the innermost declaration that matches, searching outward to the global names. A program's own functions and bindings therefore cannot replace the ones a namespace declares for itself. Declared names cannot contain `::`, so `func geo::area` is an error.
+
+Two rules apply to types.
+
+- A function that belongs to a struct must be in the same namespace as the struct.
+- A type from outside the namespace must be declared before the namespace uses it. Once a namespace has used an outer type, it cannot declare its own type with that name.
+
+Use a type alias for a shorter name, as in `typealias Point geo::Point`. In other forms, the full name goes where the plain one would, as in `ptr@geo::Point`, `sizeof@geo::Point`, and `Unary.geo::square`.
+
 ### Includes and definitions
 
-`include "file.sbpl"` inserts another source file during lexing, and repeated includes of the same resolved file are skipped. `define NAME replacement` creates a textual macro expanded by the lexer. Definitions can refer to other definitions.
+`include "file.sbpl"` inserts another source file during lexing, and repeated includes of the same resolved file are skipped. `define NAME replacement` creates a textual macro expanded by the lexer. Definitions can refer to other definitions. Because the replacement is text, it can hold code as well as a value. Use [`const`](#constants) for plain values.
 
 ```sbpl
 define SIZE 8
@@ -469,11 +541,24 @@ define DOUBLE dup +
 SIZE DOUBLE print   ; 16
 ```
 
-The standard library uses these preprocessing directives for constants and short utility expressions.
+Definitions are not part of a namespace, even when they are written inside one. They replace a matching word anywhere after them, including field names.
 
 ## Standard library
 
 The standard library is written in SBPL. `include` looks first in the directory of the including file, then in [std/](std/) next to the compiler executable. Modules include their own dependencies, so `include "stdio.sbpl"` also loads `string.sbpl` and `prelude.sbpl`. Most functions that work on a library struct [belong to it](#struct-functions), such as `Buffer.append` and `Array.push`.
+
+The names in `math.sbpl`, `net.sbpl`, and `random.sbpl` are in the [namespaces](#namespaces) `math`, `net`, and `random`. The other modules declare global names.
+
+```sbpl
+include "math.sbpl"
+include "random.sbpl"
+
+2.0 math::sqrt putf64           ; 1.4142135624
+math::PI math::cos putf64       ; -1.0000000000
+
+42 random::srand
+1 6 random::randint let roll    ; from 1 to 6
+```
 
 | Module | Contents |
 | --- | --- |
@@ -486,6 +571,7 @@ The standard library is written in SBPL. `include` looks first in the directory 
 | [`buffer.sbpl`](std/buffer.sbpl) | Growable byte buffers with a trailing null byte. |
 | [`array.sbpl`](std/array.sbpl) | Growable typed arrays (`Array@T`) with bounds-checked access, `Array.items` for looping with `for`, `Array.map`, `Array.filter`, and `Array.fold`. |
 | [`math.sbpl`](std/math.sbpl) | Mathematical constants and functions, including trigonometry, powers, and logarithms. |
+| [`net.sbpl`](std/net.sbpl) | IPv4 addresses, byte order conversion, and TCP and UDP sockets. |
 | [`random.sbpl`](std/random.sbpl) | Seeded pseudorandom integers and floating-point values. |
 | [`extras/bigint.sbpl`](std/extras/bigint.sbpl) | Signed arbitrary-precision integers, decimal input and output, arithmetic, and comparisons. |
 | [`extras/complex.sbpl`](std/extras/complex.sbpl) | Complex numbers, arithmetic, conjugates, magnitudes, and exponentials. |
