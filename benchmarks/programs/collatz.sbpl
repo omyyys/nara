@@ -1,0 +1,20 @@
+; branches and integer arithmetic
+
+func longest_chain limit int64 : int64 int64 in
+    0 0 let best start
+
+    for 1 limit seed do
+        seed 1 let n length
+
+        while n 1 != do
+            if n 2 % 0 = then n 2 / let n else n 3 * 1 + let n end
+            length 1 + let length
+        end
+
+        if length best > then length seed let best start end
+    end
+
+    start best
+end
+
+200000 longest_chain print print

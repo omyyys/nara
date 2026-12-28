@@ -1,0 +1,32 @@
+; float arrays in nested loops
+
+define N 160
+
+declare a float64 N N *
+declare b float64 N N *
+declare c float64 N N *
+
+func multiply x ptr@float64 y ptr@float64 dest ptr@float64 n int64 : in
+    for 0 n row do
+        for 0 n col do
+            0.0 let sum
+
+            for 0 n k do
+                x row n * k + + ?? y k n * col + + ?? * sum + let sum
+            end
+
+            dest row n * col + + sum !!
+        end
+    end
+end
+
+for 0 N N * i do
+    a i + i 7 % float64 !!
+    b i + i 5 % float64 !!
+end
+
+for 0 5 round do a b c N multiply end
+
+0.0 let total
+for c c N N * + entry do total entry ?? + let total end
+total int64 print

@@ -1,0 +1,18 @@
+; byte loads in nested loops
+
+declare data char 10000
+
+func checksum buf ptr@char size int64 rounds int64 : int64 in
+    0 let total
+
+    for 0 rounds round do
+        for 0 size i do
+            total buf i + ?? int64 i ^ + let total
+        end
+    end
+
+    total
+end
+
+for data data 10000 + p do p p data - char !! end
+data 10000 5000 checksum print

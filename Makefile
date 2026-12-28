@@ -1,6 +1,6 @@
 SOURCES := Makefile $(wildcard src/*.sbpl std/*.sbpl std/extras/*.sbpl)
 
-.PHONY: all bootstrap verify test install rollback wasm
+.PHONY: all bootstrap verify test bench install rollback wasm
 
 all: build/stage2 build/stage2.asm
 
@@ -29,6 +29,13 @@ verify: all
 
 test: all
 	pytest -q
+
+# Compare the installed compiler with the edited one, or any two with OLD and NEW.
+OLD ?= ./sbpl
+NEW ?= build/stage2
+
+bench: all
+	python3 benchmarks/compare.py $(OLD) $(NEW)
 
 define promote
 	if test -f sbpl; then cp sbpl build/previous.tmp && mv build/previous.tmp build/previous; fi

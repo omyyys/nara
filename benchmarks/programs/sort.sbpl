@@ -1,0 +1,39 @@
+; recursion mixed with short loops
+
+define SIZE 400000
+
+declare items int64 SIZE
+
+func quicksort data ptr@int64 low int64 high int64 : in
+    if low high >= then return end
+
+    data low high + 2 / + ?? let pivot
+    low high let i j
+
+    while i j <= do
+        while data i + ?? pivot < do i 1 + let i end
+        while data j + ?? pivot > do j 1 - let j end
+
+        if i j <= then
+            data i + ?? data j + ?? let left right
+            data i + right !!
+            data j + left !!
+            i 1 + j 1 - let i j
+        end
+    end
+
+    data low j quicksort
+    data i high quicksort
+end
+
+42 let state
+for items items SIZE + p do
+    state 1103515245 * 12345 + 2147483647 & let state
+    p state !!
+end
+
+items 0 SIZE 1 - quicksort
+
+0 let ordered
+for 1 SIZE i do ordered items i 1 - + ?? items i + ?? <= + let ordered end
+ordered print items SIZE 2 / + ?? print

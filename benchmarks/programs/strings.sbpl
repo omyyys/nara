@@ -1,0 +1,20 @@
+; copying and scanning strings
+
+include "string.sbpl"
+
+define SIZE 4000
+
+declare source char SIZE 1 +
+declare copy char SIZE 1 +
+
+for 0 SIZE i do source i + 'a' i 26 % char + !! end
+source SIZE + '\0' !!
+
+0 let total
+for 0 8000 round do
+    copy source SIZE 1 + memcpy
+    copy strlen total + let total
+    if copy source streq? then total 1 + let total end
+    copy 'z' int64 SIZE memchr ptr@char copy - total + let total
+end
+total print

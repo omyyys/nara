@@ -1,0 +1,25 @@
+; float arithmetic
+
+func escape_steps cr float64 ci float64 limit int64 : int64 in
+    0.0 0.0 let x y
+
+    for 0 limit n do
+        x x * y y * let xx yy
+        if xx yy + 4.0 > then n return end
+
+        x y * 2.0 * ci + let y
+        xx yy - cr + let x
+    end
+
+    limit
+end
+
+0 let total
+for 0 120 row do
+    for 0 160 col do
+        col float64 160.0 / 3.0 * 2.0 -
+        row float64 120.0 / 2.0 * 1.0 -
+        2500 escape_steps total + let total
+    end
+end
+total print

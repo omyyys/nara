@@ -1,0 +1,26 @@
+; array writes with varying stride
+
+include "prelude.sbpl"
+
+define SIZE 2000000
+
+declare composite bool SIZE
+
+func count_primes flags ptr@bool size int64 : int64 in
+    0 let count
+
+    for 2 size n do
+        if flags n + ?? then continue end
+        count 1 + let count
+
+        n n * let i
+        while i size < do
+            flags i + true !!
+            i n + let i
+        end
+    end
+
+    count
+end
+
+composite SIZE count_primes print
