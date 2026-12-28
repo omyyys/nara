@@ -204,6 +204,8 @@ struct Definition in
     text ptr@char
     size int64
     previous ptr@Definition
+    file string
+    hidden bool
 end
 
 declare definitions Definition LIMIT
@@ -248,7 +250,7 @@ func definition_end lexer ptr@Lexer : in
     end
 end
 
-func process_define lexer ptr@Lexer : in
+func process_define lexer ptr@Lexer hidden bool : in
     lexer skip_inline
     lexer current let c
     if c word_start? ! then lexer Lexer.pos "expected identifier after 'define'" lexer_error end
@@ -271,6 +273,8 @@ func process_define lexer ptr@Lexer : in
     lexer Lexer.cursor ?? text - let size
     entry Definition.text text size copy_text !!
     entry Definition.size size !!
+    entry Definition.file lexer Lexer.pos Position.file ?? !!
+    entry Definition.hidden hidden !!
 
     definition_heads c int64 + let head
     entry Definition.previous head ?? !!
@@ -280,18 +284,29 @@ func process_define lexer ptr@Lexer : in
     if lexer current '\n' = then lexer advance end
 end
 
-func expand_definition lexer ptr@Lexer tok ptr@Token suffix int64 : bool in
-    tok Token.start ?? let name
-    tok Token.length ?? let len
-
+func find_definition name string len int64 file string : ptr@Definition in
+    NULL ptr@Definition let public
     definition_heads name ?? int64 + ?? let entry
+
     while entry do
         if entry Definition.name_length ?? len = then
-            if name entry Definition.name ?? len memeq? then break end
+            if name entry Definition.name ?? len memeq? then
+                if entry Definition.hidden ?? then
+                    if entry Definition.file ?? file = then entry return end
+                elif public NULL = then
+                    entry let public
+                end
+            end
         end
 
         entry Definition.previous ?? let entry
     end
+
+    public
+end
+
+func expand_definition lexer ptr@Lexer tok ptr@Token suffix int64 : bool in
+    tok Token.start ?? tok Token.length ?? tok Token.pos Position.file ?? find_definition let entry
     if entry NULL = then false return end
 
     while suffix do lexer advance suffix 1 - let suffix end
@@ -308,9 +323,25 @@ func expand_definition lexer ptr@Lexer tok ptr@Token suffix int64 : bool in
     true
 end
 
+func private_define? lexer ptr@Lexer tok ptr@Token : bool in
+    if tok "private" word_is? ! then false return end
+
+    lexer skip_inline
+    lexer Lexer.cursor ?? let word
+    if word "define" 6 memeq? ! then false return end
+    word 6 + ?? word_char? !
+end
+
 func preprocess lexer ptr@Lexer tok ptr@Token : bool in
     if tok Token.kind ?? TOK_WORD != then false return end
-    if tok "define" word_is? then lexer process_define true return end
+    if tok "define" word_is? then lexer false process_define true return end
+
+    if lexer tok private_define? then
+        lexer word_end
+        lexer true process_define
+        true return
+    end
+
     if tok "include" word_is? then lexer process_include true return end
 
     lexer comparison_suffix let suffix

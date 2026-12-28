@@ -34,10 +34,10 @@ func Matrix.fill m ptr@Matrix value float64 : in
 end
 
 ; entries share an allocation with the matrix, so free releases both
-func Matrix.__alloc__ rows int64 cols int64 : ptr@Matrix in
+private func Matrix.alloc rows int64 cols int64 : ptr@Matrix in
     rows 0 > cols 0 > && "matrix: dimensions must be positive" assert_msg
 
-    MALLOC_MAX_INT sizeof@Matrix - sizeof(float64) / let limit
+    i64::MAX sizeof@Matrix - sizeof(float64) / let limit
     rows limit cols / <= "matrix: dimensions too large" assert_msg
 
     rows cols * sizeof(float64) * sizeof@Matrix + malloc ptr@Matrix let m
@@ -50,14 +50,14 @@ func Matrix.__alloc__ rows int64 cols int64 : ptr@Matrix in
 end
 
 func Matrix.new int64 int64 : ptr@Matrix in
-    Matrix.__alloc__ let m
+    Matrix.alloc let m
     m 0.0 Matrix.fill
     m
 end
 
 ; [ 1.0 2.0 3.0 4.0 ] 2 2 Matrix.from_array
 func Matrix.from_array data ptr@float64 count int64 rows int64 cols int64 : ptr@Matrix in
-    rows cols Matrix.__alloc__ let m
+    rows cols Matrix.alloc let m
     count m Matrix.size = "Matrix.from_array: number of entries must equal rows * cols" assert_msg
 
     m Matrix.data ?? data count sizeof(float64) * memcpy
@@ -79,7 +79,7 @@ func Matrix.$$ ptr@Matrix int64 int64 value float64 : in
     Matrix.& value !!
 end
 
-func Matrix.__set_identity__ m ptr@Matrix : in
+private func Matrix.set_identity m ptr@Matrix : in
     m 0.0 Matrix.fill
 
     0 let i
@@ -90,34 +90,34 @@ func Matrix.__set_identity__ m ptr@Matrix : in
 end
 
 func Matrix.identity n int64 : ptr@Matrix in
-    n n Matrix.__alloc__ let m
-    m Matrix.__set_identity__
+    n n Matrix.alloc let m
+    m Matrix.set_identity
     m
 end
 
-func Matrix.__like__ ptr@Matrix : ptr@Matrix in
-    dup Matrix.rows ?? swap Matrix.cols ?? Matrix.__alloc__
+private func Matrix.like ptr@Matrix : ptr@Matrix in
+    dup Matrix.rows ?? swap Matrix.cols ?? Matrix.alloc
 end
 
-func Matrix.__same_shape__ a ptr@Matrix b ptr@Matrix : bool in
+private func Matrix.same_shape a ptr@Matrix b ptr@Matrix : bool in
     a Matrix.rows ?? b Matrix.rows ?? =
     a Matrix.cols ?? b Matrix.cols ?? = &&
 end
 
 func Matrix.copy dest ptr@Matrix src ptr@Matrix : in
-    dest src Matrix.__same_shape__ "Matrix.copy: incompatible shapes" assert_msg
+    dest src Matrix.same_shape "Matrix.copy: incompatible shapes" assert_msg
     dest Matrix.data ?? src Matrix.data ?? src Matrix.size sizeof(float64) * memcpy
 end
 
 func Matrix.copy_new src ptr@Matrix : ptr@Matrix in
-    src Matrix.__like__ let dest
+    src Matrix.like let dest
     dest src Matrix.copy
     dest
 end
 
 ; result = a + factor * b
-func Matrix.__add_scaled__ a ptr@Matrix b ptr@Matrix factor float64 result ptr@Matrix message string : in
-    a b Matrix.__same_shape__ a result Matrix.__same_shape__ && message assert_msg
+private func Matrix.add_scaled a ptr@Matrix b ptr@Matrix factor float64 result ptr@Matrix message string : in
+    a b Matrix.same_shape a result Matrix.same_shape && message assert_msg
 
     a Matrix.data ?? b Matrix.data ?? result Matrix.data ?? let x y z
     a Matrix.size let size
@@ -130,27 +130,27 @@ func Matrix.__add_scaled__ a ptr@Matrix b ptr@Matrix factor float64 result ptr@M
 end
 
 func Matrix.add ptr@Matrix ptr@Matrix ptr@Matrix : in
-    1.0 swap "Matrix.add: incompatible shapes" Matrix.__add_scaled__
+    1.0 swap "Matrix.add: incompatible shapes" Matrix.add_scaled
 end
 
 func Matrix.add_new a ptr@Matrix b ptr@Matrix : ptr@Matrix in
-    a Matrix.__like__ let result
+    a Matrix.like let result
     a b result Matrix.add
     result
 end
 
 func Matrix.sub ptr@Matrix ptr@Matrix ptr@Matrix : in
-    -1.0 swap "Matrix.sub: incompatible shapes" Matrix.__add_scaled__
+    -1.0 swap "Matrix.sub: incompatible shapes" Matrix.add_scaled
 end
 
 func Matrix.sub_new a ptr@Matrix b ptr@Matrix : ptr@Matrix in
-    a Matrix.__like__ let result
+    a Matrix.like let result
     a b result Matrix.sub
     result
 end
 
 func Matrix.scale m ptr@Matrix factor float64 result ptr@Matrix : in
-    m result Matrix.__same_shape__ "Matrix.scale: incompatible shapes" assert_msg
+    m result Matrix.same_shape "Matrix.scale: incompatible shapes" assert_msg
 
     m Matrix.data ?? result Matrix.data ?? let x z
     m Matrix.size let size
@@ -163,7 +163,7 @@ func Matrix.scale m ptr@Matrix factor float64 result ptr@Matrix : in
 end
 
 func Matrix.scale_new m ptr@Matrix factor float64 : ptr@Matrix in
-    m Matrix.__like__ let result
+    m Matrix.like let result
     m factor result Matrix.scale
     result
 end
@@ -201,7 +201,7 @@ func Matrix.mul a ptr@Matrix b ptr@Matrix result ptr@Matrix : in
 end
 
 func Matrix.mul_new a ptr@Matrix b ptr@Matrix : ptr@Matrix in
-    a Matrix.rows ?? b Matrix.cols ?? Matrix.__alloc__ let result
+    a Matrix.rows ?? b Matrix.cols ?? Matrix.alloc let result
     a b result Matrix.mul
     result
 end
@@ -228,17 +228,17 @@ func Matrix.transpose m ptr@Matrix result ptr@Matrix : in
 end
 
 func Matrix.transpose_new m ptr@Matrix : ptr@Matrix in
-    m Matrix.cols ?? m Matrix.rows ?? Matrix.__alloc__ let result
+    m Matrix.cols ?? m Matrix.rows ?? Matrix.alloc let result
     m result Matrix.transpose
     result
 end
 
-func Matrix.__vector?__ ptr@Matrix : bool in
+private func Matrix.vector? ptr@Matrix : bool in
     dup Matrix.rows ?? 1 = swap Matrix.cols ?? 1 = ||
 end
 
 func Matrix.dot a ptr@Matrix b ptr@Matrix : float64 in
-    a Matrix.__vector?__ b Matrix.__vector?__ && "Matrix.dot: operands must be vectors" assert_msg
+    a Matrix.vector? b Matrix.vector? && "Matrix.dot: operands must be vectors" assert_msg
     a Matrix.size b Matrix.size = "Matrix.dot: incompatible shapes" assert_msg
 
     a Matrix.data ?? b Matrix.data ?? let x y
@@ -254,13 +254,13 @@ func Matrix.dot a ptr@Matrix b ptr@Matrix : float64 in
     sum
 end
 
-func Matrix.__square?__ ptr@Matrix : bool in
+private func Matrix.square? ptr@Matrix : bool in
     dup Matrix.rows ?? swap Matrix.cols ?? =
 end
 
 func Matrix.trace m ptr@Matrix : float64 in
     m Matrix.rows ?? let n
-    m Matrix.__square?__ "Matrix.trace: matrix must be square" assert_msg
+    m Matrix.square? "Matrix.trace: matrix must be square" assert_msg
     0.0 let sum
 
     0 let i
@@ -273,7 +273,7 @@ func Matrix.trace m ptr@Matrix : float64 in
 end
 
 ; largest magnitude in each column
-func Matrix.__col_scales__ m ptr@Matrix : ptr@Matrix in
+private func Matrix.col_scales m ptr@Matrix : ptr@Matrix in
     1 m Matrix.cols ?? Matrix.new let scales
 
     0 let i
@@ -291,7 +291,7 @@ func Matrix.__col_scales__ m ptr@Matrix : ptr@Matrix in
     scales
 end
 
-func Matrix.__row_swap__ m ptr@Matrix row1 int64 row2 int64 : in
+private func Matrix.row_swap m ptr@Matrix row1 int64 row2 int64 : in
     m row1 0 Matrix.& m row2 0 Matrix.& let x y
 
     0 let j
@@ -304,7 +304,7 @@ func Matrix.__row_swap__ m ptr@Matrix row1 int64 row2 int64 : in
 end
 
 ; dest = dest + factor * src
-func Matrix.__row_add__ m ptr@Matrix dest int64 src int64 factor float64 : in
+private func Matrix.row_add m ptr@Matrix dest int64 src int64 factor float64 : in
     m dest 0 Matrix.& m src 0 Matrix.& let x y
 
     0 let j
@@ -314,7 +314,7 @@ func Matrix.__row_add__ m ptr@Matrix dest int64 src int64 factor float64 : in
     end
 end
 
-func Matrix.__pivot__ m ptr@Matrix start int64 col int64 : int64 in
+private func Matrix.pivot m ptr@Matrix start int64 col int64 : int64 in
     start let pivot
 
     start 1 + let i
@@ -329,29 +329,29 @@ end
 ; Gaussian elimination with partial pivoting, also applied to rhs unless it is NULL
 ; pivots within tolerance of zero, relative to the original column, are skipped
 ; returns the rank followed by the sign of the row permutation
-func Matrix.__echelon__ m ptr@Matrix rhs ptr@Matrix tolerance float64 : int64 float64 in
+private func Matrix.echelon m ptr@Matrix rhs ptr@Matrix tolerance float64 : int64 float64 in
     m Matrix.rows ?? m Matrix.cols ?? let rows cols
-    m Matrix.__col_scales__ let scales
+    m Matrix.col_scales let scales
 
     0 let rank
     1.0 let sign
 
     0 let col
     while col cols < rank rows < && do
-        m rank col Matrix.__pivot__ let pivot
+        m rank col Matrix.pivot let pivot
 
         if m pivot col Matrix.?? abs scales 0 col Matrix.?? tolerance * > then
             if pivot rank != then
-                m pivot rank Matrix.__row_swap__
-                if rhs NULL != then rhs pivot rank Matrix.__row_swap__ end
+                m pivot rank Matrix.row_swap
+                if rhs NULL != then rhs pivot rank Matrix.row_swap end
                 sign neg let sign
             end
 
             rank 1 + let i
             while i rows < do
                 m i col Matrix.?? m rank col Matrix.?? / neg let factor
-                m i rank factor Matrix.__row_add__
-                if rhs NULL != then rhs i rank factor Matrix.__row_add__ end
+                m i rank factor Matrix.row_add
+                if rhs NULL != then rhs i rank factor Matrix.row_add end
 
                 m i col 0.0 Matrix.$$
                 i 1 + let i
@@ -367,7 +367,7 @@ func Matrix.__echelon__ m ptr@Matrix rhs ptr@Matrix tolerance float64 : int64 fl
     rank sign
 end
 
-func Matrix.__tolerance__ m ptr@Matrix : float64 in
+private func Matrix.tolerance m ptr@Matrix : float64 in
     m Matrix.rows ?? m Matrix.cols ?? let rows cols
     if rows cols > then rows else cols end float64 linalg::TOLERANCE *
 end
@@ -375,15 +375,15 @@ end
 func Matrix.rank m ptr@Matrix : int64 in
     m Matrix.copy_new let work
 
-    work NULL ptr@Matrix m Matrix.__tolerance__ Matrix.__echelon__ drop
+    work NULL ptr@Matrix m Matrix.tolerance Matrix.echelon drop
     work free
 end
 
 func Matrix.det m ptr@Matrix : float64 in
-    m Matrix.__square?__ "Matrix.det: matrix must be square" assert_msg
+    m Matrix.square? "Matrix.det: matrix must be square" assert_msg
 
     m Matrix.copy_new let work
-    work NULL ptr@Matrix 0.0 Matrix.__echelon__ let rank det
+    work NULL ptr@Matrix 0.0 Matrix.echelon let rank det
 
     if rank m Matrix.rows ?? < then
         work free
@@ -401,9 +401,9 @@ func Matrix.det m ptr@Matrix : float64 in
 end
 
 ; replaces rhs with the solution and frees m
-func Matrix.__solve__ m ptr@Matrix rhs ptr@Matrix : bool in
+private func Matrix.solve_in_place m ptr@Matrix rhs ptr@Matrix : bool in
     m Matrix.rows ?? let n
-    m rhs m Matrix.__tolerance__ Matrix.__echelon__ drop let rank
+    m rhs m Matrix.tolerance Matrix.echelon drop let rank
 
     if rank n < then
         m free
@@ -416,7 +416,7 @@ func Matrix.__solve__ m ptr@Matrix rhs ptr@Matrix : bool in
 
         i 1 + let k
         while k n < do
-            rhs i k m i k Matrix.?? neg Matrix.__row_add__
+            rhs i k m i k Matrix.?? neg Matrix.row_add
             k 1 + let k
         end
 
@@ -433,46 +433,46 @@ end
 
 ; solves a * result = b, returns false and leaves result unspecified if a is singular
 func Matrix.solve a ptr@Matrix b ptr@Matrix result ptr@Matrix : bool in
-    a Matrix.__square?__ "Matrix.solve: matrix must be square" assert_msg
+    a Matrix.square? "Matrix.solve: matrix must be square" assert_msg
 
     a Matrix.rows ?? b Matrix.rows ?? =
-    b result Matrix.__same_shape__ && "Matrix.solve: incompatible shapes" assert_msg
+    b result Matrix.same_shape && "Matrix.solve: incompatible shapes" assert_msg
 
     a Matrix.copy_new let work
     result b Matrix.copy
-    work result Matrix.__solve__
+    work result Matrix.solve_in_place
 end
 
 func Matrix.solve_new a ptr@Matrix b ptr@Matrix : ptr@Matrix in
-    b Matrix.__like__ let result
+    b Matrix.like let result
     a b result Matrix.solve "Matrix.solve: matrix is singular" assert_msg
     result
 end
 
 ; returns false and leaves result unspecified if m is singular
 func Matrix.inverse m ptr@Matrix result ptr@Matrix : bool in
-    m Matrix.__square?__ "Matrix.inverse: matrix must be square" assert_msg
-    m result Matrix.__same_shape__ "Matrix.inverse: incompatible shapes" assert_msg
+    m Matrix.square? "Matrix.inverse: matrix must be square" assert_msg
+    m result Matrix.same_shape "Matrix.inverse: incompatible shapes" assert_msg
 
     m Matrix.copy_new let work
-    result Matrix.__set_identity__
-    work result Matrix.__solve__
+    result Matrix.set_identity
+    work result Matrix.solve_in_place
 end
 
 func Matrix.inverse_new m ptr@Matrix : ptr@Matrix in
-    m Matrix.__like__ let result
+    m Matrix.like let result
     m result Matrix.inverse "Matrix.inverse: matrix is singular" assert_msg
     result
 end
 
 func Matrix.pow m ptr@Matrix exponent int64 result ptr@Matrix : in
-    m Matrix.__square?__ "Matrix.pow: matrix must be square" assert_msg
-    m result Matrix.__same_shape__ "Matrix.pow: incompatible shapes" assert_msg
+    m Matrix.square? "Matrix.pow: matrix must be square" assert_msg
+    m result Matrix.same_shape "Matrix.pow: incompatible shapes" assert_msg
     exponent 0 >= "Matrix.pow: exponent must not be negative" assert_msg
 
     m Matrix.copy_new let base
     m Matrix.rows ?? Matrix.identity let power
-    m Matrix.__like__ let next
+    m Matrix.like let next
 
     while exponent 0 > do
         if exponent 1 & then
@@ -495,13 +495,13 @@ func Matrix.pow m ptr@Matrix exponent int64 result ptr@Matrix : in
 end
 
 func Matrix.pow_new m ptr@Matrix exponent int64 : ptr@Matrix in
-    m Matrix.__like__ let result
+    m Matrix.like let result
     m exponent result Matrix.pow
     result
 end
 
 ; applies x - beta * (v . x) * v to the entries of x that are stride apart
-func __mat_reflect__ x ptr@float64 stride int64 v ptr@float64 count int64 beta float64 : in
+private func mat_reflect x ptr@float64 stride int64 v ptr@float64 count int64 beta float64 : in
     0.0 let sum
 
     0 let i
@@ -525,11 +525,11 @@ func Matrix.qr m ptr@Matrix q ptr@Matrix r ptr@Matrix : in
 
     q Matrix.rows ?? rows =
     q Matrix.cols ?? rows = &&
-    m r Matrix.__same_shape__ && "Matrix.qr: incompatible shapes" assert_msg
+    m r Matrix.same_shape && "Matrix.qr: incompatible shapes" assert_msg
     q Matrix.data ?? r Matrix.data ?? != "Matrix.qr: results must be different matrices" assert_msg
 
     r m Matrix.copy
-    q Matrix.__set_identity__
+    q Matrix.set_identity
 
     rows 1 Matrix.new let reflector
     reflector Matrix.data ?? let v
@@ -567,13 +567,13 @@ func Matrix.qr m ptr@Matrix q ptr@Matrix r ptr@Matrix : in
 
             k 1 + let j
             while j cols < do
-                r k j Matrix.& cols v count beta __mat_reflect__
+                r k j Matrix.& cols v count beta mat_reflect
                 j 1 + let j
             end
 
             0 let i
             while i rows < do
-                q i k Matrix.& 1 v count beta __mat_reflect__
+                q i k Matrix.& 1 v count beta mat_reflect
                 i 1 + let i
             end
 
@@ -592,14 +592,14 @@ func Matrix.qr m ptr@Matrix q ptr@Matrix r ptr@Matrix : in
 end
 
 func Matrix.qr_new m ptr@Matrix : ptr@Matrix ptr@Matrix in
-    m Matrix.rows ?? dup Matrix.__alloc__ let q
-    m Matrix.__like__ let r
+    m Matrix.rows ?? dup Matrix.alloc let q
+    m Matrix.like let r
     m q r Matrix.qr
     q r
 end
 
-func Matrix.__symmetric?__ m ptr@Matrix : bool in
-    if m Matrix.__square?__ ! then false return end
+private func Matrix.symmetric? m ptr@Matrix : bool in
+    if m Matrix.square? ! then false return end
     m Matrix.rows ?? let n
 
     0 let i
@@ -618,7 +618,7 @@ func Matrix.__symmetric?__ m ptr@Matrix : bool in
 end
 
 ; rotates the pairs of entries x and y that are stride apart
-func __mat_rotate__ x ptr@float64 y ptr@float64 stride int64 count int64 c float64 s float64 : in
+private func mat_rotate x ptr@float64 y ptr@float64 stride int64 count int64 c float64 s float64 : in
     0 let i
     while i count < do
         x ?? y ?? let a b
@@ -632,7 +632,7 @@ func __mat_rotate__ x ptr@float64 y ptr@float64 stride int64 count int64 c float
 end
 
 ; one round of Jacobi rotations, returns whether any entry still exceeded the threshold
-func Matrix.__jacobi__ m ptr@Matrix vectors ptr@Matrix threshold float64 : bool in
+private func Matrix.jacobi m ptr@Matrix vectors ptr@Matrix threshold float64 : bool in
     m Matrix.rows ?? let n
     false let rotated
 
@@ -650,9 +650,9 @@ func Matrix.__jacobi__ m ptr@Matrix vectors ptr@Matrix threshold float64 : bool 
                 1.0 t t * 1.0 + math::sqrt / let c
                 t c * let s
 
-                m 0 p Matrix.& m 0 q Matrix.& n n c s __mat_rotate__
-                m p 0 Matrix.& m q 0 Matrix.& 1 n c s __mat_rotate__
-                vectors 0 p Matrix.& vectors 0 q Matrix.& n n c s __mat_rotate__
+                m 0 p Matrix.& m 0 q Matrix.& n n c s mat_rotate
+                m p 0 Matrix.& m q 0 Matrix.& 1 n c s mat_rotate
+                vectors 0 p Matrix.& vectors 0 q Matrix.& n n c s mat_rotate
 
                 m p q 0.0 Matrix.$$
                 m q p 0.0 Matrix.$$
@@ -671,16 +671,16 @@ end
 ; eigenvalues of a symmetric matrix in increasing order
 ; values has one column, and column i of vectors is the unit eigenvector of value i
 func Matrix.eig m ptr@Matrix values ptr@Matrix vectors ptr@Matrix : in
-    m Matrix.__symmetric?__ "Matrix.eig: matrix must be symmetric" assert_msg
+    m Matrix.symmetric? "Matrix.eig: matrix must be symmetric" assert_msg
     m Matrix.rows ?? let n
 
     values Matrix.rows ?? n =
     values Matrix.cols ?? 1 = &&
-    m vectors Matrix.__same_shape__ && "Matrix.eig: incompatible shapes" assert_msg
+    m vectors Matrix.same_shape && "Matrix.eig: incompatible shapes" assert_msg
     values Matrix.data ?? vectors Matrix.data ?? != "Matrix.eig: results must be different matrices" assert_msg
 
     m Matrix.copy_new let work
-    vectors Matrix.__set_identity__
+    vectors Matrix.set_identity
 
     0.0 let largest
     0 let i
@@ -691,7 +691,7 @@ func Matrix.eig m ptr@Matrix values ptr@Matrix vectors ptr@Matrix : in
     end
 
     0 let round
-    while work vectors largest linalg::JACOBI_THRESHOLD * Matrix.__jacobi__ do
+    while work vectors largest linalg::JACOBI_THRESHOLD * Matrix.jacobi do
         round 1 + let round
         round linalg::JACOBI_ROUNDS < "Matrix.eig: no convergence" assert_msg
     end
@@ -714,8 +714,8 @@ func Matrix.eig m ptr@Matrix values ptr@Matrix vectors ptr@Matrix : in
         end
 
         if smallest i != then
-            values i smallest Matrix.__row_swap__
-            vectors 0 i Matrix.& vectors 0 smallest Matrix.& n n 0.0 1.0 __mat_rotate__
+            values i smallest Matrix.row_swap
+            vectors 0 i Matrix.& vectors 0 smallest Matrix.& n n 0.0 1.0 mat_rotate
         end
 
         i 1 + let i
@@ -723,14 +723,14 @@ func Matrix.eig m ptr@Matrix values ptr@Matrix vectors ptr@Matrix : in
 end
 
 func Matrix.eig_new m ptr@Matrix : ptr@Matrix ptr@Matrix in
-    m Matrix.rows ?? 1 Matrix.__alloc__ let values
-    m Matrix.__like__ let vectors
+    m Matrix.rows ?? 1 Matrix.alloc let values
+    m Matrix.like let vectors
     m values vectors Matrix.eig
     values vectors
 end
 
 func Matrix.eq? a ptr@Matrix b ptr@Matrix tolerance float64 : bool in
-    if a b Matrix.__same_shape__ ! then false return end
+    if a b Matrix.same_shape ! then false return end
 
     a Matrix.data ?? b Matrix.data ?? let x y
     a Matrix.size let size

@@ -4,7 +4,7 @@ sbpl is a self-hosted compiler and interpreter for SBPL, a statically typed, [co
 
 > **Try SBPL in your browser:** [SBPL playground](https://omyyys.github.io/sbpl-playground/), [source](https://github.com/omyyys/sbpl-playground)
 
-SBPL uses postfix notation. Values go onto a data stack, and operators and function calls take their arguments from that stack. The language supports functions with declared stack effects, local and global bindings, constants, typed pointers, arrays, structs, generics, namespaces, conditionals, loops, and a simple source preprocessor.
+SBPL uses postfix notation. Values go onto a data stack, and operators and function calls take their arguments from that stack. The language supports functions with declared stack effects, local and global bindings, constants, typed pointers, arrays, structs, generics, namespaces, file-private declarations, conditionals, loops, and a simple source preprocessor.
 
 ## Build the compiler
 
@@ -542,6 +542,45 @@ SIZE DOUBLE print   ; 16
 ```
 
 Definitions are not part of a namespace, even when they are written inside one. They replace a matching word anywhere after them, including field names.
+
+### Private declarations
+
+Put `private` before a declaration to use its name only in the file that declares it. In any other file the name is undefined, so it can be declared there again.
+
+```sbpl
+; counter.sbpl
+include "prelude.sbpl"
+
+private const STEP 5
+private var total int64
+
+private func advance int64 : int64 in STEP + end
+
+func count : int64 in
+    total total ?? advance !!
+    total ??
+end
+```
+
+```sbpl
+; main.sbpl
+include "counter.sbpl"
+
+const STEP 100
+
+count print   ; 5
+count print   ; 10
+STEP print    ; 100
+```
+
+`private` works with `func`, `const`, `struct`, `var`, `declare`, `typealias`, `functype`, `namespace`, and `define`. It must be on the same line as the declaration, which must be at the top level or directly inside a namespace. Everything in a private namespace is private, except for definitions made with a plain `define`.
+
+If an included file has a public declaration with the same name, the private one is used instead. One file cannot declare a name both ways.
+
+- Functions that belong to a private struct are private too. A public struct can have private functions, as in `private func Point.reset`.
+- Public functions can use private names, and generic ones still work when they are called from another file.
+- A private type must be declared before its first use if another file has already used a type with that name.
+- A public `define` that contains a private name works only in its own file, because its replacement is looked up where it is used.
 
 ## Standard library
 

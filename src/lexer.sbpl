@@ -7,6 +7,14 @@ struct Lexer in
     pos Position
 end
 
+; The file of the code being parsed or lowered, which decides the private names it can use
+var current_file string
+
+; A private name is only visible to, and only conflicts with, code in its own file
+func in_scope? file string hidden bool : bool in
+    hidden ! file current_file ?? = ||
+end
+
 define TOK_INT 1
 define TOK_WORD 2
 define TOK_OP 3
@@ -305,6 +313,7 @@ func lex_token lexer ptr@Lexer tok ptr@Token : bool in
 
     tok Token.start start !!
     tok Token.pos lexer Lexer.pos sizeof@Position memcpy
+    current_file lexer Lexer.pos Position.file ?? !!
     start ?? let c
 
     if c '\n' = then

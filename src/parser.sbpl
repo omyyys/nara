@@ -71,6 +71,9 @@ define OP_FUNCTYPE '3'
 define OP_TYPEALIAS '6'
 define OP_NAMESPACE '9'
 define OP_CONST '#'
+define OP_PRIVATE '@'
+; A constant that parsing has already resolved
+define PUSH_CONST '$'
 define OP_IN 'n'
 define OP_RETURN 'q'
 define OP_CALL 'k'
@@ -115,10 +118,17 @@ struct Instruction in
     op char
     steps char
     integer char    ; type ID for fixed-width operations, zero for ordinary stack words
+    hidden char     ; nonzero on the name of a private declaration
     value int64
     word ptr@char
     length int64
     pos Position
+end
+
+func private_name? ptr@Instruction : bool in Instruction.hidden ?? '\0' != end
+
+func mark_private name ptr@Instruction hidden bool : in
+    name Instruction.hidden if hidden then 1 char else 0 char end !!
 end
 
 func integer_kind ptr@Instruction : int64 in Instruction.integer ?? int64 end
@@ -234,6 +244,7 @@ func reserved_word tok ptr@Token : char in
     if tok "functype" word_is? then OP_FUNCTYPE return end
     if tok "typealias" word_is? then OP_TYPEALIAS return end
     if tok "namespace" word_is? then OP_NAMESPACE return end
+    if tok "private" word_is? then OP_PRIVATE return end
     if tok "in" word_is? then OP_IN return end
     if tok "return" word_is? then OP_RETURN return end
     if tok fixed_type then CAST_FIXED return end
@@ -455,13 +466,17 @@ func qualify_token tok ptr@Token : in
 end
 
 ; The declared name leaves out type parameters and starts with the current namespace
-func expect_declaration lexer ptr@Lexer tok ptr@Token name ptr@Token : in
+func expect_qualified_name lexer ptr@Lexer tok ptr@Token name ptr@Token : in
     if lexer tok next_token ! then lexer Lexer.pos "expected identifier" lexer_error end
     tok check_unreserved
 
     tok 0 tok name_length name sub_token
     name check_unreserved
     name qualify_token
+end
+
+func expect_declaration lexer ptr@Lexer tok ptr@Token name ptr@Token : in
+    lexer tok name expect_qualified_name
     name check_name
 end
 
@@ -496,7 +511,10 @@ func parse_type_at tok ptr@Token offset int64 : int64 int64 in
     base fixed_type let kind
     if kind 0 = then base Token.start ?? len find_type_param let kind end
     if kind 0 = then base Token.start ?? len use_type let kind end
-    if kind 0 = then tok base Token.start ?? len current_namespace ?? qualify add_struct let kind end
+    if kind 0 = then
+        tok base Token.start ?? len current_namespace ?? qualify add_struct let kind
+        base Token.start ?? len current_namespace ?? false record_type_use
+    end
 
     if kind struct_type? then
         kind layout_for Layout.function let fn
@@ -698,15 +716,23 @@ func parse_types lexer ptr@Lexer fn ptr@Function closer char names ptr@Instructi
     0
 end
 
-func check_duplicate pos ptr@Position name ptr@Instruction message string : in
-    name find_function let function
-    name find_constant let constant
-    if function constant || ! then return end
+func check_conflict pos ptr@Position name ptr@Instruction message string other ptr@Instruction : in
+    if other NULL = then return end
+    if other Instruction.pos Position.file ?? name private_name? in_scope? ! then return end
 
     pos "error" diagnostic message eprints name write_name "" eputs
-    if function then functions function + Function.declaration ?? else constants constant + Constant.name ?? end
-    Instruction.pos "note" diagnostic "first defined here" eputs
+    other Instruction.pos "note" diagnostic "first defined here" eputs
     1 exit
+end
+
+func check_duplicate pos ptr@Position name ptr@Instruction message string : in
+    pos name message functions name find_function + Function.declaration ?? check_conflict
+    pos name message constants name find_constant + Constant.name ?? check_conflict
+end
+
+func private_owner? ins ptr@Instruction : bool in
+    ins field_owner drop let owner
+    if owner then owner private_type? else false end
 end
 
 ; Named parameters become a let at the start of the body
@@ -718,6 +744,7 @@ func parse_signature lexer ptr@Lexer ins ptr@Instruction start int64 : int64 in
     ins Instruction.word name Token.start ?? !!
     ins Instruction.length name Token.length ?? !!
 
+    ins private_declaration ?? ins private_owner? || mark_private
     name Token.pos ins "duplicate function: " check_duplicate
 
     function_count dup ?? 1 + !!
@@ -765,15 +792,23 @@ func parse_typealias lexer ptr@Lexer : in
 
     tok Token.start ?? tok Token.length ?? let text len
     text len copy_text let name
-    if text len NULL find_alias then tok Token.pos "duplicate type: " name struct_error end
+    private_declaration ?? let hidden
+
+    text len NULL find_alias let alias
+    if alias NULL != then
+        if alias TypeAlias.file ?? hidden in_scope? then tok Token.pos "duplicate type: " name struct_error end
+    end
 
     text len NULL find_struct let kind
     if kind then
-        if kind layout_for Layout.pos Position.line ?? then tok Token.pos "duplicate type: " name struct_error end
-        tok Token.pos "type alias must come before its first use: " name struct_error
+        kind layout_for Layout.pos Position.file ?? let file
+        if kind undeclared? ! file hidden in_scope? && then tok Token.pos "duplicate type: " name struct_error end
+        if kind undeclared? hidden ! && then
+            tok Token.pos "type alias must come before its first use: " name struct_error
+        end
     end
 
-    tok check_name
+    if hidden then tok Token.pos text len 0 claim_private_type drop else tok check_name end
     if invalid name '.' strcontains? || name '@' strcontains? || then
         tok Token.pos "invalid type alias name: " name struct_error
     end
@@ -787,6 +822,8 @@ func parse_typealias lexer ptr@Lexer : in
     aliases i + let entry
     entry TypeAlias.name name !!
     entry TypeAlias.kind kind !!
+    entry TypeAlias.file current_file ?? !!
+    entry TypeAlias.hidden hidden !!
     alias_count i 1 + !!
 end
 
@@ -810,6 +847,7 @@ func parse_namespace lexer ptr@Lexer ins ptr@Instruction : in
     if tok Token.kind ?? TOK_WORD != tok "in" word_is? ! || then tok Token.pos "expected in" lexer_error end
 
     ins Instruction.op OP_NOP !!
+    ins private_declaration ?? mark_private
     ins Instruction.word prefix !!
     ins Instruction.length len 2 + !!
     ins Instruction.value current_namespace ?? int64 !!
@@ -864,6 +902,25 @@ func declaration? op char : bool in
     op OP_VAR = || op OP_DECLARE = || op OP_CONST = ||
 end
 
+; Replaces the keyword with the declaration that must follow it on the same line
+func parse_private lexer ptr@Lexer tok ptr@Token ins ptr@Instruction : in
+    var keyword Instruction
+    keyword ins sizeof@Instruction memcpy
+
+    if lexer tok lex then
+        tok ins read_instruction
+        tok Token.pos Position.file ?? keyword Instruction.pos Position.file ?? = let same_file
+        if ins Instruction.op ?? declaration? same_file && tok Token.newline ?? ! && then return end
+    end
+
+    keyword "expected a declaration after 'private'" parse_error
+end
+
+func in_private_namespace? : bool in
+    current_namespace ?? let space
+    if space NULL = then false else space private_name? end
+end
+
 func keyword_token op char : string in
     if op OP_IF = then "TokIf"
     elif op OP_THEN = then "TokThen"
@@ -880,6 +937,7 @@ func keyword_token op char : string in
     elif op OP_FUNCTYPE = then "TokFuncType"
     elif op OP_TYPEALIAS = then "TokTypeAlias"
     elif op OP_NAMESPACE = then "TokNamespace"
+    elif op OP_PRIVATE = then "TokPrivate"
     elif op OP_IN = then "TokIn"
     elif op OP_RETURN = then "TokReturn"
     elif op OP_LET = then "TokLet"
@@ -992,6 +1050,7 @@ end
 
 func read_instruction tok ptr@Token ins ptr@Instruction : in
     ins Instruction.pos tok Token.pos sizeof@Position memcpy
+    ins false mark_private
     tok Token.start ?? let start
 
     if tok Token.kind ?? TOK_INT = then
@@ -1047,6 +1106,7 @@ func parse_storage lexer ptr@Lexer ins ptr@Instruction global bool : int64 in
         lexer tok declared expect_declaration
         tok check_plain_name
         declared name read_instruction
+        name private_declaration ?? mark_private
     else
         lexer tok expect_name
         tok check_plain_name
@@ -1171,6 +1231,14 @@ func parse lexer ptr@Lexer code ptr@Instruction : int64 in
                 -1 let binding
             end
         end
+
+        in_private_namespace? let hidden
+        if ins Instruction.op ?? OP_PRIVATE = then
+            if active top 0 >= || then ins unexpected_keyword end
+            lexer tok ins parse_private
+            true let hidden
+        end
+        private_declaration hidden !!
 
         if ins Instruction.op ?? OP_LET = then
             count let binding

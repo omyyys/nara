@@ -88,3 +88,49 @@ def test_first_error_before_unresolved_name(compiler, tmp_path):
                                 capture_output=True, timeout=10)
         assert result.returncode == 1
         assert result.stderr.startswith(b"errors.sbpl:" + error)
+
+
+@pytest.mark.interpreter
+@pytest.mark.parametrize("use, error", [
+    ("""func f0 : in LIMIT print end
+func f1 : in total ?? print end
+func f2 : in helper end
+func f3 : in 0 Node.value end
+func f4 : in 0 Node.get end
+func f5 : in 0 Box.peek end
+func f6 : in impl::f end
+func f7 : in TWICE end""", """main.sbpl:2:14: type error: undefined symbol or function: LIMIT
+main.sbpl:3:14: type error: undefined symbol or function: total
+main.sbpl:4:14: type error: undefined symbol or function: helper
+main.sbpl:5:16: type error: undefined symbol or function: Node.value
+main.sbpl:6:16: type error: undefined symbol or function: Node.get
+main.sbpl:7:16: type error: unknown field or function: Box.peek
+main.sbpl:8:14: type error: undefined symbol or function: impl::f
+main.sbpl:9:14: type error: undefined symbol or function: TWICE
+8 errors"""),
+    ("const SIZE LIMIT", "main.sbpl:2:12: error: not an earlier constant: LIMIT"),
+    ("var node Node", "main.sbpl:2:10: error: unknown type: Node"),
+    ("var x Num", "main.sbpl:2:7: error: unknown type: Num"),
+    ("var box Box\nprivate struct Box in v char end",
+     "main.sbpl:3:16: error: private type must come before its first use: Box"),
+], ids=["names", "const", "struct", "typealias", "type_order"])
+def test_private_names(use, error, compiler, tmp_path):
+    (tmp_path / "library.sbpl").write_text("""private const LIMIT 5
+private define TWICE 2 *
+private var total int64
+private typealias Num int16
+private struct Node in value Num end
+private func helper : in end
+private namespace impl in
+    func f : in end
+end
+func Node.get ptr@Node : in drop end
+struct Box in v int64 end
+private func Box.peek ptr@Box : in drop end
+""")
+    (tmp_path / "main.sbpl").write_text(f'include "library.sbpl"\n{use}\n')
+    result = subprocess.run([compiler, "--interpret", "--silent", "main.sbpl"], cwd=tmp_path,
+                            capture_output=True, timeout=10, text=True)
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert result.stderr == error + "\n"

@@ -60,17 +60,38 @@ func lower_binary ins ptr@Instruction a int64 b int64 : int64 in
     0
 end
 
+; A private function comes before a public one with the same name
 func find_function ins ptr@Instruction : int64 in
+    0 let public
     ins function_head ?? let index
 
     while index do
         functions index + let fn
-        if fn Function.declaration ?? ins same_word? then index return end
+        fn Function.declaration ?? let declared
+        if declared ins same_word? then
+            if declared private_name? then
+                if declared Instruction.pos Position.file ?? true in_scope? then index return end
+            elif public 0 = then
+                index let public
+            end
+        end
 
         fn Function.previous ?? let index
     end
 
-    0
+    public
+end
+
+func private_constant? index int64 : bool in
+    if index then constants index + Constant.name ?? private_name? else false end
+end
+
+func private_function? index int64 : bool in
+    if index then functions index + Function.declaration ?? private_name? else false end
+end
+
+func imported_binding? bindings ptr@Binding slot int64 : bool in
+    bindings slot + Binding.name ?? Instruction.pos Position.file ?? current_file ?? !=
 end
 
 ; Tries the innermost namespace first. Only the slot, the constant or the function is nonzero.
@@ -87,6 +108,14 @@ func resolve_name bindings ptr@Binding head int64 ins ptr@Instruction : int64 in
         target find_constant let constant
         target find_function let function
         if space NULL != then text free end
+
+        ; A private name of any kind hides the public names from other files
+        if constant private_constant? function private_function? || then
+            if slot then
+                if bindings slot imported_binding? then 0 let slot end
+            end
+            if constant private_constant? ! then 0 let constant end
+        end
 
         if slot then slot 0 0 return end
         if constant function || space NULL = || then 0 constant function return end
@@ -105,7 +134,8 @@ func binds_name? name ptr@Instruction i int64 last int64 : bool in
         else 0 end let n
 
         while n do
-            if ins n + name same_word? then true return end
+            ins n + let bound
+            if bound name same_word? bound Instruction.pos Position.file ?? bound private_name? in_scope? && then true return end
             n 1 - let n
         end
         if op OP_FUNC = then functions ins Instruction.value ?? + Function.finish ?? let i end
@@ -222,6 +252,11 @@ func field_owner ins ptr@Instruction : int64 int64 in
     0 0
 end
 
+; A public function belongs to the public struct, even if a private one has the same name
+func owned_function index int64 owner int64 : int64 in
+    if owner private_type? index private_function? ! && then 0 else index end
+end
+
 ; Functions are stored under the struct's own name, which an alias stands for
 func find_member ins ptr@Instruction owner int64 prefix int64 : int64 in
     owner layout_for Layout.name ?? let name
@@ -229,7 +264,7 @@ func find_member ins ptr@Instruction owner int64 prefix int64 : int64 in
     ins Instruction.word ?? let word
 
     if len 1 + prefix = then
-        if word name len memeq? then ins find_function return end
+        if word name len memeq? then ins find_function owner owned_function return end
     end
 
     prefix 1 - let dot
@@ -245,7 +280,7 @@ func find_member ins ptr@Instruction owner int64 prefix int64 : int64 in
     target Instruction.length len rest + !!
     target find_function let index
     text free
-    index
+    index owner owned_function
 end
 
 func lower_field ins ptr@Instruction stack int64 owner int64 prefix int64 : int64 in
@@ -303,8 +338,8 @@ func lower_instruction ins ptr@Instruction stack int64 bindings ptr@Binding head
 
         bindings head ins lookup let slot
 
-        if slot 0 = then
-            bindings global_names ?? ins resolve_name drop let slot constant
+        if slot 0 = current_function ?? 0 = || then
+            bindings if current_function ?? then global_names ?? else head end ins resolve_name drop let slot constant
             if constant then ins stack constant lower_constant return end
         end
 
@@ -315,6 +350,8 @@ func lower_instruction ins ptr@Instruction stack int64 bindings ptr@Binding head
         ins Instruction.value entry Binding.slot ?? !!
         stack entry Binding.kind ?? entry Binding.origin ?? push_value return
     end
+
+    if op PUSH_CONST = then ins stack ins Instruction.value ?? lower_constant return end
 
     if op OP_CALL_PTR = then ins stack lower_call_ptr return end
 
@@ -433,7 +470,10 @@ func bind_name bindings ptr@Binding head int64 name ptr@Instruction index int64 
     bindings head name lookup let previous
     index let slot
 
-    if previous then bindings previous + Binding.slot ?? let slot end
+    if previous then
+        bindings previous + Binding.slot ?? let slot
+        if bindings previous + Binding.name ?? private_name? then name true mark_private end
+    end
 
     bindings index + let entry
 
@@ -508,11 +548,13 @@ func declare_count bindings ptr@Binding head int64 ins ptr@Instruction : int64 i
     while expr last <= do
         if expr Instruction.op ?? IDENT = bindings head expr lookup 0 = && then
             bindings global_names ?? expr resolve_name drop let slot constant
-            if constant then
-                expr 0 constant lower_constant top_type let kind
-                if abandoned ?? then 1 return end
-                if kind TYPE_INT64 != then expr "declare object_count requires an int64 constant: " unresolved 1 return end
-            end
+            if constant then expr PUSH_CONST constant set_operation end
+        end
+
+        if expr Instruction.op ?? PUSH_CONST = then
+            expr 0 expr Instruction.value ?? lower_constant top_type let kind
+            if abandoned ?? then 1 return end
+            if kind TYPE_INT64 != then expr "declare object_count requires an int64 constant: " unresolved 1 return end
         end
 
         expr Instruction.op ?? let op
@@ -577,14 +619,19 @@ end
 func lower_storage bindings ptr@Binding head int64 ins ptr@Instruction index int64 fn ptr@Function : int64 in
     ins 1 + let name
     if fn functions = then name check_not_constant end
-    if bindings head name lookup then
+    bindings head name lookup let previous
+    name private_name? let fresh
+    if fresh previous 0 != && then bindings previous imported_binding? let fresh end
+
+    if previous 0 != fresh ! && then
         ins lowering_diagnostic
         "redeclaration of " eprints name write_name "" eputs abandon
     end
 
     name Instruction.value ?? let kind
     if ins Instruction.op ?? OP_VAR = then 1 else bindings head ins declare_count end let n
-    bindings head name index kind pointer_to fn bind_name let head
+    if fresh then bindings head name index kind pointer_to fn bind_fresh
+    else bindings head name index kind pointer_to fn bind_name end let head
     if fn functions != next_check ?? NULL != && then bindings head + Binding.origin index !! end
 
     kind type_size let width
@@ -810,6 +857,7 @@ func lower_body count int64 code ptr@Instruction branches ptr@Branch bindings pt
     while i count < do
         code i + let ins
         ins Instruction.op ?? let op
+        current_file ins Instruction.pos Position.file ?? !!
 
         if op OP_ELIF = op OP_ELSE = || then
             branch Branch.boundary ins Instruction.value ?? !!
@@ -1007,6 +1055,7 @@ func check_function_names : in
 
     while i function_count ?? <= do
         functions i + Function.declaration ?? let ins
+        current_file ins Instruction.pos Position.file ?? !!
         ins Instruction.word ?? let word
         ins field_owner let owner prefix
 
@@ -1023,6 +1072,9 @@ func check_function_names : in
             elif functions i + Function.type_param_count ?? owner struct_function Function.type_param_count ?? < then
                 ins "function must start with its struct's type parameters: " function_name_error
             end
+
+            ; The struct can be declared after the function
+            if owner private_type? then ins true mark_private end
 
         elif functions i + outer_owner? then
             ins "function must be in the same namespace as its struct: " function_name_error

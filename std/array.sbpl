@@ -24,7 +24,7 @@ func Array.&@T a ptr@Array@T index int64 : ptr@T in
 end
 
 func Array.append@T a ptr@Array@T src ptr@T count int64 : in
-    count 0 >= count MALLOC_MAX_INT sizeof@T / <= && "Array.append: invalid count" assert_msg
+    count 0 >= count i64::MAX sizeof@T / <= && "Array.append: invalid count" assert_msg
     a Array.storage src count sizeof@T * Buffer.append
 end
 

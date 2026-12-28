@@ -126,7 +126,7 @@ end
 
 func puti64 int64 : in print end
 
-func __print_padded_int64__ v int64 width int64 : in
+private func print_padded_int64 v int64 width int64 : in
     1 1 let pow_10 i
     while i width < do
         pow_10 string::DECIMAL_BASE * let pow_10
@@ -141,7 +141,7 @@ func __print_padded_int64__ v int64 width int64 : in
 end
 
 ; for values from 2^63 upwards, which are always whole
-func __print_large_float64__ x float64 : in
+private func print_large_float64 x float64 : in
     x bitcast@float64@int64 let raw
     raw f64::MANTISSA_BITS >> f64::EXPONENT_BIAS f64::MANTISSA_BITS + - let shift
     raw f64::MANTISSA_MASK & f64::HIDDEN_BIT | let mantissa
@@ -176,7 +176,7 @@ func __print_large_float64__ x float64 : in
 
     while i 0 > do
         i 1 - let i
-        limbs i int64?? stdio::FLOAT_LIMB_DIGITS __print_padded_int64__
+        limbs i int64?? stdio::FLOAT_LIMB_DIGITS print_padded_int64
     end
 end
 
@@ -188,8 +188,8 @@ func printuf64 x float64 : in
 
     ; i64::MAX rounds up to 2^63 as a float64
     if x i64::MAX float64 >= then
-        x __print_large_float64__
-        "." prints 0 stdio::FLOAT_DECIMALS __print_padded_int64__ return
+        x print_large_float64
+        "." prints 0 stdio::FLOAT_DECIMALS print_padded_int64 return
     end
 
     x int64 let whole_part
@@ -202,7 +202,7 @@ func printuf64 x float64 : in
 
     whole_part printi64
     "." prints
-    frac_part stdio::FLOAT_DECIMALS __print_padded_int64__
+    frac_part stdio::FLOAT_DECIMALS print_padded_int64
 end
 
 func printf64 x float64 : in

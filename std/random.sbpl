@@ -2,24 +2,24 @@ namespace random in
     const RAND_MAX 1000000000
 
     ; linear congruential generator, x = (multiplier * x + increment) mod modulus
-    const __MODULUS__ 2147483647
-    const __MULTIPLIER__ 1103515245
-    const __INCREMENT__ 12345
-    const __ROUNDS__ 10
+    private const MODULUS 2147483647
+    private const MULTIPLIER 1103515245
+    private const INCREMENT 12345
+    private const ROUNDS 10
 
-    var __seed__ int64
+    private var seed int64
 
     func srand int64 : in
-        __seed__ swap !!
+        seed swap !!
     end
 
     func rand : int64 in
-        __MODULUS__ let m
-        __MULTIPLIER__ let a
-        __INCREMENT__ let c
-        __seed__ ?? let xn
+        MODULUS let m
+        MULTIPLIER let a
+        INCREMENT let c
+        seed ?? let xn
 
-        0 while dup __ROUNDS__ < do
+        0 while dup ROUNDS < do
             a xn * c +
             m %
             let xn
@@ -27,7 +27,7 @@ namespace random in
             1 +
         end drop
 
-        __seed__ xn !!
+        seed xn !!
         xn
     end
 

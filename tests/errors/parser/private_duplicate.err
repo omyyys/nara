@@ -1,0 +1,2 @@
+2:6: error: duplicate function: size
+private_duplicate.sbpl:1:9: note: first defined here

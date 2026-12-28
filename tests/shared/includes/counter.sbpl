@@ -1,0 +1,61 @@
+private const STEP 3
+private define DOUBLE 2 *
+private typealias Count int16
+private var total int64
+private var level int64
+private declare history int64 STEP
+
+private struct Node in
+    value Count
+    next ptr@Node
+end
+
+private struct Pair@A in
+    left A
+    right A
+end
+
+private functype Unary int64 : int64 end
+
+private func advance x int64 : int64 in x STEP + end
+
+private func first@T p ptr@Pair@T : T in p Pair.left ?? end
+
+func Node.get n ptr@Node : int64 in n Node.value ?? int64 end
+
+struct Counter in
+    count int64
+end
+
+private func Counter.add c ptr@Counter n int64 : in
+    c Counter.count dup ?? n + !!
+end
+
+func Counter.tick c ptr@Counter : in c STEP Counter.add end
+
+private namespace detail in
+    const OFFSET 100
+
+    namespace inner in
+        func shift int64 : int64 in OFFSET + end
+    end
+end
+
+func count : int64 in
+    var node Node
+    node Node.value total ?? Unary.advance () Count !!
+    total node Node.get !!
+    history total ?? !!
+    history ?? DOUBLE detail::inner::shift
+end
+
+func keep@T x T : T in
+    var pair Pair@T
+    pair Pair.left x !!
+    pair first
+end
+
+total 10 !!
+count print
+5 let level
+level print

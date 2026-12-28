@@ -133,16 +133,30 @@ func latest_slot bindings ptr@Binding head int64 : int64 in
     if entry Binding.slot ?? head = then head else entry Binding.previous_slot ?? end
 end
 
+; Returns the latest binding, unless this file has a private one with the same name
 func lookup bindings ptr@Binding head int64 word ptr@Instruction : int64 in
+    0 let latest
+    0 let own
+
     while head do
         bindings head + let entry
+        entry Binding.name ?? let name
 
-        if entry Binding.name ?? word same_word? then head return end
+        if name word same_word? then
+            if name Instruction.pos Position.file ?? current_file ?? = then
+                if latest 0 = then head return end
+                if own 0 = then head let own end
+                if name private_name? then own return end
+
+            elif latest 0 = name private_name? ! && then
+                head let latest
+            end
+        end
 
         entry Binding.previous ?? let head
     end
 
-    0
+    latest
 end
 
 var global_names int64

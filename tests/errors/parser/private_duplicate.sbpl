@@ -1,0 +1,2 @@
+private func size : int64 in 4 end
+func size : int64 in 8 end

@@ -26,7 +26,7 @@ func Buffer.append b ptr@Buffer src ptr@any count int64 : in
     if count 0 = then return end
 
     b Buffer.len let length
-    count 0 > count MALLOC_MAX_INT length - < && "Buffer.append: invalid size" assert_msg
+    count 0 > count i64::MAX length - < && "Buffer.append: invalid size" assert_msg
     src NULL != "Buffer.append: null source" assert_msg
 
     length count + let needed
@@ -35,7 +35,7 @@ func Buffer.append b ptr@Buffer src ptr@any count int64 : in
 
     if needed capacity > then
         if capacity 0 = then 16 let capacity
-        elif capacity MALLOC_MAX_INT 2 / <= then capacity 2 * let capacity end
+        elif capacity i64::MAX 2 / <= then capacity 2 * let capacity end
         if capacity needed < then needed let capacity end
 
         ; An append from this buffer must follow the data if realloc moves it

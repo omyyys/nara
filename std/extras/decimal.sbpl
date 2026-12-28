@@ -69,7 +69,7 @@ func Decimal.copy dest ptr@Decimal src ptr@Decimal : in
 end
 
 ; result = x * 10^places, a negative number of places drops digits
-func __dec_shift__ x ptr@BigInt places int64 result ptr@BigInt : in
+private func dec_shift x ptr@BigInt places int64 result ptr@BigInt : in
     x BigInt.digits ?? x BigInt.length ?? let source length
     length places + let n
     if n 0 <= then result BigInt.clear return end
@@ -99,7 +99,7 @@ func Decimal.round x ptr@Decimal places int64 result ptr@Decimal : in
     end
 
     result Decimal.coefficient let rounded
-    source dropped neg rounded __dec_shift__
+    source dropped neg rounded dec_shift
     result Decimal.scale places !!
 
     if round_up then
@@ -111,29 +111,29 @@ func Decimal.round x ptr@Decimal places int64 result ptr@Decimal : in
 end
 
 ; Writes both coefficients at the larger scale and returns that scale
-func Decimal.__align__ a ptr@Decimal b ptr@Decimal x ptr@BigInt y ptr@BigInt : int64 in
+private func Decimal.align a ptr@Decimal b ptr@Decimal x ptr@BigInt y ptr@BigInt : int64 in
     a Decimal.scale ?? b Decimal.scale ?? let a_scale b_scale
     if a_scale b_scale > then a_scale else b_scale end let scale
 
-    a Decimal.coefficient scale a_scale - x __dec_shift__
-    b Decimal.coefficient scale b_scale - y __dec_shift__
+    a Decimal.coefficient scale a_scale - x dec_shift
+    b Decimal.coefficient scale b_scale - y dec_shift
     scale
 end
 
 func Decimal.cmp a ptr@Decimal b ptr@Decimal : int64 in
     var x BigInt
     var y BigInt
-    a b x y Decimal.__align__ drop
+    a b x y Decimal.align drop
 
     x y BigInt.cmp
     x BigInt.clear
     y BigInt.clear
 end
 
-func Decimal.__add__ a ptr@Decimal b ptr@Decimal result ptr@Decimal subtract bool : in
+private func Decimal.combine a ptr@Decimal b ptr@Decimal result ptr@Decimal subtract bool : in
     var x BigInt
     var y BigInt
-    a b x y Decimal.__align__ let scale
+    a b x y Decimal.align let scale
 
     x y result Decimal.coefficient subtract BigInt.__add__
     result Decimal.scale scale !!
@@ -142,11 +142,11 @@ func Decimal.__add__ a ptr@Decimal b ptr@Decimal result ptr@Decimal subtract boo
 end
 
 func Decimal.add ptr@Decimal ptr@Decimal ptr@Decimal : in
-    false Decimal.__add__
+    false Decimal.combine
 end
 
 func Decimal.sub ptr@Decimal ptr@Decimal ptr@Decimal : in
-    true Decimal.__add__
+    true Decimal.combine
 end
 
 func Decimal.mul a ptr@Decimal b ptr@Decimal result ptr@Decimal : in
@@ -160,7 +160,7 @@ func Decimal.div a ptr@Decimal b ptr@Decimal places int64 result ptr@Decimal : i
     places 1 + b Decimal.scale ?? + a Decimal.scale ?? - let shift
 
     var dividend BigInt
-    a Decimal.coefficient shift dividend __dec_shift__
+    a Decimal.coefficient shift dividend dec_shift
     dividend b Decimal.coefficient result Decimal.coefficient BigInt.div
     dividend BigInt.clear
 
@@ -168,7 +168,7 @@ func Decimal.div a ptr@Decimal b ptr@Decimal places int64 result ptr@Decimal : i
     result places result Decimal.round
 end
 
-func __dec_isqrt__ x ptr@BigInt result ptr@BigInt : in
+private func dec_isqrt x ptr@BigInt result ptr@BigInt : in
     x BigInt.digits ?? x BigInt.length ?? let digits length
     length 1 + 2 / let count
 
@@ -221,8 +221,8 @@ func Decimal.sqrt x ptr@Decimal places int64 result ptr@Decimal : in
     places 1 + 2 * x Decimal.scale ?? - let shift
 
     var radicand BigInt
-    x Decimal.coefficient shift radicand __dec_shift__
-    radicand result Decimal.coefficient __dec_isqrt__
+    x Decimal.coefficient shift radicand dec_shift
+    radicand result Decimal.coefficient dec_isqrt
     radicand BigInt.clear
 
     result Decimal.scale places 1 + !!

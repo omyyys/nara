@@ -12,9 +12,9 @@ namespace net in
     const SHUT_WR 1
     const SHUT_RDWR 2
 
-    const __EINTR__ -4
-    const __EINVAL__ -22
-    const __EPIPE__ -32
+    private const EINTR -4
+    private const EINVAL -22
+    private const EPIPE -32
 
     ; Linux sockaddr_in, with port and IP in network byte order
     struct IPv4Addr in
@@ -68,7 +68,7 @@ namespace net in
         true
     end
 
-    func IPv4Addr.__valid?__ ptr@IPv4Addr : bool in
+    private func IPv4Addr.valid? ptr@IPv4Addr : bool in
         if dup NULL = then drop false return end
         IPv4Addr.family ?? AF_INET uint16 =
     end
@@ -80,7 +80,7 @@ namespace net in
     const IPV4_STRLEN 16
 
     func IPv4Addr.format addr ptr@IPv4Addr buf ptr@char capacity int64 : bool in
-        if addr IPv4Addr.__valid?__ ! buf NULL = || capacity IPV4_STRLEN < || then false return end
+        if addr IPv4Addr.valid? ! buf NULL = || capacity IPV4_STRLEN < || then false return end
 
         addr IPv4Addr.ip ptr@char let bytes
         0 let i
@@ -100,8 +100,8 @@ namespace net in
         length sys_getsockname
     end
 
-    func __bind__ addr ptr@IPv4Addr kind int64 : int64 in
-        if addr IPv4Addr.__valid?__ ! then __EINVAL__ return end
+    private func bind addr ptr@IPv4Addr kind int64 : int64 in
+        if addr IPv4Addr.valid? ! then EINVAL return end
 
         AF_INET kind SOCK_CLOEXEC | 0 sys_socket let fd
         if fd 0 < then fd return end
@@ -119,8 +119,8 @@ namespace net in
     end
 
     func tcp_listen addr ptr@IPv4Addr backlog int64 : int64 in
-        if backlog 0 < backlog 0x7fffffff > || then __EINVAL__ return end
-        addr SOCK_STREAM __bind__ let fd
+        if backlog 0 < backlog 0x7fffffff > || then EINVAL return end
+        addr SOCK_STREAM bind let fd
         if fd 0 < then fd return end
 
         fd backlog sys_listen let result
@@ -129,7 +129,7 @@ namespace net in
     end
 
     func tcp_connect addr ptr@IPv4Addr : int64 in
-        if addr IPv4Addr.__valid?__ ! then __EINVAL__ return end
+        if addr IPv4Addr.valid? ! then EINVAL return end
 
         AF_INET SOCK_STREAM SOCK_CLOEXEC | 0 sys_socket let fd
         if fd 0 < then fd return end
@@ -141,8 +141,8 @@ namespace net in
 
     func tcp_accept fd int64 peer ptr@IPv4Addr : int64 in
         var length uint32
-        __EINTR__ let result
-        while result __EINTR__ = do
+        EINTR let result
+        while result EINTR = do
             length sizeof@IPv4Addr uint32 !!
             fd peer length SOCK_CLOEXEC sys_accept4 let result
         end
@@ -154,47 +154,47 @@ namespace net in
     end
 
     func udp_bind ptr@IPv4Addr : int64 in
-        SOCK_DGRAM __bind__
+        SOCK_DGRAM bind
     end
 
-    func __send__ fd int64 buf ptr@any count int64 addr ptr@IPv4Addr length int64 : int64 in
-        if count 0 < then __EINVAL__ return end
+    private func send fd int64 buf ptr@any count int64 addr ptr@IPv4Addr length int64 : int64 in
+        if count 0 < then EINVAL return end
 
-        __EINTR__ let result
-        while result __EINTR__ = do
+        EINTR let result
+        while result EINTR = do
             fd buf count MSG_NOSIGNAL addr length sys_sendto let result
         end
         result
     end
 
     func udp_sendto fd int64 buf ptr@any count int64 addr ptr@IPv4Addr : int64 in
-        if addr IPv4Addr.__valid?__ ! then __EINVAL__ return end
-        fd buf count addr sizeof@IPv4Addr __send__
+        if addr IPv4Addr.valid? ! then EINVAL return end
+        fd buf count addr sizeof@IPv4Addr send
     end
 
     func tcp_send int64 ptr@any int64 : int64 in
-        NULL 0 __send__
+        NULL 0 send
     end
 
     func tcp_send_all fd int64 buf ptr@any count int64 : int64 in
-        if count 0 < then __EINVAL__ return end
+        if count 0 < then EINVAL return end
 
         0 let sent
         while sent count < do
             fd buf sent + count sent - tcp_send let n
             if n 0 < then n return end
-            if n 0 = then __EPIPE__ return end
+            if n 0 = then EPIPE return end
             sent n + let sent
         end
         sent
     end
 
-    func __recv__ fd int64 buf ptr@any count int64 peer ptr@IPv4Addr : int64 in
-        if count 0 < then __EINVAL__ return end
+    private func recv fd int64 buf ptr@any count int64 peer ptr@IPv4Addr : int64 in
+        if count 0 < then EINVAL return end
 
         var length uint32
-        __EINTR__ let result
-        while result __EINTR__ = do
+        EINTR let result
+        while result EINTR = do
             length sizeof@IPv4Addr uint32 !!
             fd buf count 0 peer length sys_recvfrom let result
         end
@@ -202,10 +202,10 @@ namespace net in
     end
 
     func udp_recvfrom int64 ptr@any int64 ptr@IPv4Addr : int64 in
-        __recv__
+        recv
     end
 
     func tcp_recv int64 ptr@any int64 : int64 in
-        NULL __recv__
+        NULL recv
     end
 end

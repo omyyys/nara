@@ -358,21 +358,21 @@ func strupper str string : in
     end
 end
 
-func __str_space? char : bool in
+private func str_space? char : bool in
     dup isspace? swap '\r' = ||
 end
 
-func __skip_space__ s string : string in
-    while s ?? __str_space? do s 1 + let s end
+private func skip_space s string : string in
+    while s ?? str_space? do s 1 + let s end
     s
 end
 
 func strtrim str string : in
-    str __skip_space__ let start
+    str skip_space let start
     start strlen let n
 
     while n 0 > do
-        if start n 1 - + ?? __str_space? ! then break end
+        if start n 1 - + ?? str_space? ! then break end
         n 1 - let n
     end
 
@@ -383,7 +383,7 @@ end
 ; Returns value followed by success flag
 func try_stoi string : int64 bool in
     if dup NULL = then drop 0 false return end
-    __skip_space__ let s
+    skip_space let s
     s ?? '-' = let negative
     if negative s ?? '+' = || then s 1 + let s end
     if s ?? isdigit? ! then 0 false return end
@@ -402,7 +402,7 @@ func try_stoi string : int64 bool in
         s 1 + let s
     end
 
-    if s __skip_space__ ?? then 0 false return end
+    if s skip_space ?? then 0 false return end
     if negative then value else 0 value - end true
 end
 

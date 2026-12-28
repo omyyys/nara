@@ -12,6 +12,7 @@ struct Layout in
     name string
     first Token
     pos Position
+    hidden bool
     signature Position
     parent ptr@Layout
     fields ptr@Field
@@ -89,31 +90,58 @@ func qualified_as? name string text string len int64 space ptr@Instruction : boo
     name prefix + text len memeq?
 end
 
+; Set while parsing a declaration that is only visible in its own file
+var private_declaration bool
+
+func private_type? int64 : bool in layout_for Layout.hidden ?? end
+
+; A private type comes before a public one with the same name
 func find_struct text string len int64 space ptr@Instruction : int64 in
+    0 let public
     0 let i
+
     while i layout_count ?? < do
-        if layouts i + Layout.name ?? text len space qualified_as? then TYPE_STRUCT i + return end
+        layouts i + let layout
+        if layout Layout.name ?? text len space qualified_as? then
+            if layout Layout.hidden ?? then
+                if layout Layout.pos Position.file ?? true in_scope? then TYPE_STRUCT i + return end
+            elif public 0 = then
+                TYPE_STRUCT i + let public
+            end
+        end
         i 1 + let i
     end
-    0
+
+    public
 end
 
 struct TypeAlias in
     name string
     kind int64
+    file string
+    hidden bool
 end
 
 declare aliases TypeAlias LIMIT
 var alias_count int64
 
-func find_alias text string len int64 space ptr@Instruction : int64 in
+func find_alias text string len int64 space ptr@Instruction : ptr@TypeAlias in
+    NULL ptr@TypeAlias let public
     0 let i
+
     while i alias_count ?? < do
         aliases i + let entry
-        if entry TypeAlias.name ?? text len space qualified_as? then entry TypeAlias.kind ?? return end
+        if entry TypeAlias.name ?? text len space qualified_as? then
+            if entry TypeAlias.hidden ?? then
+                if entry TypeAlias.file ?? true in_scope? then entry return end
+            elif public NULL = then
+                entry let public
+            end
+        end
         i 1 + let i
     end
-    0
+
+    public
 end
 
 ; Tries the innermost namespace first, and returns the namespace that has the type
@@ -121,14 +149,14 @@ func find_type text string len int64 : int64 ptr@Instruction in
     current_namespace ?? let space
 
     while true do
-        text len space find_alias let kind
+        text len space find_struct let kind
 
-        if kind 0 = then
-            text len space find_struct let kind
+        ; A type that is not declared yet can only belong to the current namespace
+        if kind undeclared? space current_namespace ?? != && then 0 let kind end
 
-            ; A type that is not declared yet can only belong to the current namespace
-            if kind undeclared? space current_namespace ?? != && then 0 let kind end
-        end
+        text len space find_alias let alias
+        if kind then kind private_type? else false end let hidden
+        if alias NULL != hidden ! && then alias TypeAlias.kind ?? let kind end
 
         if kind space NULL = || then kind space return end
         space outer_namespace let space
@@ -137,34 +165,61 @@ func find_type text string len int64 : int64 ptr@Instruction in
     0 NULL ptr@Instruction
 end
 
-; Names that a namespace has already used for a type outside it
-declare outer_types string LIMIT
-var outer_type_count int64
+; A name that a file has already used for a type.
+; An outer use is the name the type would have had inside the namespace that used it.
+struct TypeUse in
+    name string
+    file string
+    outer bool
+end
 
-func outer_type? text string len int64 space ptr@Instruction : bool in
+declare type_uses TypeUse LIMIT
+var type_use_count int64
+
+; Returns whether the current file has used the name, then whether another one has
+func find_type_uses text string len int64 space ptr@Instruction outer bool : bool bool in
+    false let here
+    false let elsewhere
     0 let i
-    while i outer_type_count ?? < do
-        if outer_types i + ?? text len space qualified_as? then true return end
+
+    while i type_use_count ?? < do
+        type_uses i + let entry
+        if entry TypeUse.outer ?? outer = then
+            if entry TypeUse.name ?? text len space qualified_as? then
+                if entry TypeUse.file ?? current_file ?? = then true let here else true let elsewhere end
+            end
+        end
         i 1 + let i
     end
-    false
+
+    here elsewhere
+end
+
+func record_type_use text string len int64 space ptr@Instruction outer bool : in
+    text len space outer find_type_uses drop let here
+    if here then return end
+
+    type_use_count ?? let i
+    if i LIMIT = then "too many types used" eputs 1 exit end
+
+    type_uses i + let entry
+    entry TypeUse.name text len space qualify copy_text !!
+    entry TypeUse.file current_file ?? !!
+    entry TypeUse.outer outer !!
+    type_use_count i 1 + !!
 end
 
 func use_type text string len int64 : int64 in
     text len find_type let kind found
+    if kind 0 = then 0 return end
+
     current_namespace ?? let space
-
-    while kind 0 != space found != && do
-        if text len space outer_type? ! then
-            outer_type_count ?? let i
-            if i LIMIT = then "too many types used in namespaces" eputs 1 exit end
-
-            outer_types i + text len space qualify drop !!
-            outer_type_count i 1 + !!
-        end
+    while space found != do
+        text len space true record_type_use
         space outer_namespace let space
     end
 
+    text len found false record_type_use
     kind
 end
 
@@ -197,9 +252,20 @@ func struct_error pos ptr@Position message string name string : in
 end
 
 func check_outer_type pos ptr@Position name string : in
-    if name name strlen NULL outer_type? then
+    name name strlen NULL true find_type_uses let here elsewhere
+    if here elsewhere private_declaration ?? ! && || then
         pos "earlier code in this namespace uses an outer type with this name: " name struct_error
     end
+end
+
+; Earlier code in the file can only have used the name for the type now being declared
+func claim_private_type pos ptr@Position text string len int64 used int64 : int64 in
+    text len NULL false find_type_uses let here elsewhere
+    if here ! then 0 return end
+    if used undeclared? elsewhere ! && then used return end
+
+    pos "private type must come before its first use: " text len copy_text struct_error
+    0
 end
 
 func function_size_error pos ptr@Position kind int64 : in
@@ -209,11 +275,24 @@ end
 
 func declare_layout lexer ptr@Lexer tok ptr@Token invalid string duplicate string : ptr@Layout in
     var declared Token
-    lexer tok declared expect_declaration
+    lexer tok declared expect_qualified_name
+    if private_declaration ?? ! then declared check_name end
     declared Token.start ?? declared Token.length ?? let text len
-    if text len NULL find_alias then tok Token.pos duplicate text len copy_text struct_error end
+
+    text len NULL find_alias let alias
+    if alias NULL != then
+        if alias TypeAlias.file ?? private_declaration ?? in_scope? then
+            tok Token.pos duplicate text len copy_text struct_error
+        end
+    end
 
     text len NULL find_struct let used
+    if private_declaration ?? then
+        used 0 != let own
+        if own then used layout_for Layout.pos Position.file ?? current_file ?? = let own end
+        if own ! then tok Token.pos text len used claim_private_type let used end
+    end
+
     if used then used else tok text len add_struct end let kind
     kind layout_for let layout
     layout Layout.name ?? let name
@@ -228,6 +307,7 @@ func declare_layout lexer ptr@Lexer tok ptr@Token invalid string duplicate strin
     tok Token.pos name check_outer_type
 
     layout Layout.pos tok Token.pos sizeof@Position memcpy
+    layout Layout.hidden private_declaration ?? !!
     if plain_len tok Token.length ?? < then
         if used then tok Token.pos "generic type must come before its first use: " name struct_error end
         kind TYPE_STRUCT - LIMIT + let index

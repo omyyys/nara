@@ -16,17 +16,26 @@ func constant_head name ptr@Instruction : ptr@int64 in
     constant_heads name Instruction.word ?? name Instruction.length ?? FUNCTION_BUCKETS word_hash +
 end
 
+; A private constant comes before a public one with the same name
 func find_constant name ptr@Instruction : int64 in
+    0 let public
     name constant_head ?? let index
 
     while index do
         constants index + let constant
-        if constant Constant.name ?? name same_word? then index return end
+        constant Constant.name ?? let declared
+        if declared name same_word? then
+            if declared private_name? then
+                if declared Instruction.pos Position.file ?? true in_scope? then index return end
+            elif public 0 = then
+                index let public
+            end
+        end
 
         constant Constant.previous ?? let index
     end
 
-    0
+    public
 end
 
 func constant_operation? op char : bool in
@@ -36,7 +45,7 @@ func constant_operation? op char : bool in
     op OP_NE = || op OP_LE = || op OP_GE = || op OP_AND = || op OP_OR = || op OP_SHL = || op OP_SHR = ||
 end
 
-; Top-level expressions use the full name, since namespaces are closed once parsing ends
+; Namespaces are closed once parsing ends, so top-level expressions keep the constant and its full name
 func use_constant ins ptr@Instruction : bool in
     NULL 0 ins resolve_name let slot index function
     if index 0 = then false return end
@@ -44,6 +53,7 @@ func use_constant ins ptr@Instruction : bool in
     constants index + Constant.name ?? let name
     ins Instruction.word name Instruction.word ?? !!
     ins Instruction.length name Instruction.length ?? !!
+    ins PUSH_CONST index set_operation
     true
 end
 
@@ -55,6 +65,7 @@ func parse_constant lexer ptr@Lexer ins ptr@Instruction : int64 in
     lexer tok declared expect_declaration
     tok check_plain_name
     declared name read_instruction
+    name private_declaration ?? mark_private
     tok Token.pos name "duplicate constant: " check_duplicate
 
     name Instruction.word ?? name Instruction.length ?? copy_text let text
@@ -94,8 +105,11 @@ func check_not_constant name ptr@Instruction : in
     name find_constant let index
     if index 0 = then return end
 
+    constants index + Constant.name ?? Instruction.pos let pos
+    if pos Position.file ?? name private_name? in_scope? ! then return end
+
     name lowering_diagnostic "cannot redefine constant: " eprints name write_name "" eputs
-    constants index + Constant.name ?? Instruction.pos "note" diagnostic "first defined here" eputs
+    pos "note" diagnostic "first defined here" eputs
     add_error
 end
 

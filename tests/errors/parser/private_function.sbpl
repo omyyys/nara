@@ -1,0 +1,3 @@
+func f : in
+    private var x int64
+end
