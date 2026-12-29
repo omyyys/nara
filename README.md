@@ -741,3 +741,9 @@ python3 benchmarks/compare.py ./sbpl build/stage2 sort strings --rounds 3
 ```
 
 To add a benchmark, place a `.sbpl` program in [benchmarks/programs/](benchmarks/programs/) and describe it in a comment on the first line.
+
+## Stuff written in SBPL
+
+- This compiler
+
+- [slon](https://github.com/omyyys/slon), a chess engine
