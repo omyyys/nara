@@ -25,6 +25,8 @@ build/stage2 build/stage2.asm &: sbpl $(SOURCES) | build/std
 
 verify: all
 	build/stage2 --keep-asm -o build/stage3 src/sbpl.sbpl
+	# An older ./sbpl may have generated different code for stage 2.
+	cmp -s build/stage2.asm build/stage3.asm || build/stage3 --keep-asm -o build/stage2 src/sbpl.sbpl
 	cmp build/stage2.asm build/stage3.asm
 
 test: all

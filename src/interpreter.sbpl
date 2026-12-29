@@ -106,7 +106,7 @@ func store_elements address int64 elements ptr@int64 width int64 n int64 : in
 end
 
 define CALL_DEPTH 1024
-define STEP_LIMIT 10000000
+define STEP_LIMIT 500000000
 
 struct Value in
     object int64

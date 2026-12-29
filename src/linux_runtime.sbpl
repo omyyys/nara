@@ -1,6 +1,6 @@
 include "web_runtime.sbpl"
 
-define GUEST_IO_LIMIT 1048576
+define GUEST_IO_LIMIT 33554432
 define EINTR 4
 
 var descriptors ptr@char
