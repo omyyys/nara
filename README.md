@@ -6,6 +6,18 @@ Nara is a statically typed, [concatenative](https://concatenative.org/wiki/view/
 
 Nara uses postfix notation. Values go onto a data stack, and operators and function calls take their arguments from that stack. The language supports functions with declared stack effects, local and global bindings, constants, typed pointers, arrays, structs, generics, namespaces, file-private declarations, conditionals, loops, and a simple source preprocessor.
 
+## Contents
+
+| Topic | Sections |
+| --- | --- |
+| Getting started | [Build the compiler](#build-the-compiler) · [Run a program](#run-a-program) · [Interactive Nara with narai](#try-expressions-with-narai) · [Command-line options](#command-line-options) · [Vim](#vim) |
+| Language basics | [First program](#nara-basics) · [Values, types, and operators](#values-types-and-operators) · [Bindings and memory](#bindings-and-memory) · [Constants](#constants) |
+| Types and functions | [Structs](#structs) · [Type aliases](#type-aliases) · [Functions and control flow](#functions-and-control-flow) · [Struct functions](#struct-functions) · [Function pointers](#function-pointers) · [Generics](#generics) |
+| Organizing code | [Namespaces](#namespaces) · [Includes and definitions](#includes-and-definitions) · [Private declarations](#private-declarations) |
+| Standard library | [Overview](#standard-library) · [Linux system calls](#linux-system-calls) · [Assertions](#assertions) · [Integer conversion](#integer-conversion) · [Reading input](#reading-input) · [Extras](#extras) |
+| Development | [Tests](#tests) · [Benchmarks](#benchmarks) · [Refresh the bootstrap seed](#refresh-the-bootstrap-seed) |
+| Projects | [Stuff written in Nara](#stuff-written-in-nara) |
+
 ## Build the compiler
 
 On Linux x86-64, install GNU Make 4.3 or later, NASM, and GNU binutils (`ld`). You can build Nara from a single checkout without a previously installed Nara compiler.
@@ -26,6 +38,7 @@ Once `./nara` exists, `make` skips the first two steps. After editing the compil
 
 | Command | Effect |
 | --- | --- |
+| `make narai` | Build the [interactive interpreter](#try-expressions-with-narai) as `./narai`. |
 | `make verify` | Use stage 2 to build stage 3 and compare their assembly byte for byte. |
 | `make bench` | Compare the speed of programs compiled by `./nara` and stage 2. See [Benchmarks](#benchmarks). |
 | `make install` | Run verification, then replace `./nara` with stage 2. |
@@ -87,14 +100,14 @@ For more programs, see [examples/](examples/) and [tests/shared/](tests/shared/)
 
 ### Try expressions with narai
 
-`narai` is an interactive interpreter for single-line expressions. Try arithmetic, casts, and stack operations from the repository root.
+`narai` is Nara’s interactive interpreter. You can do almost everything you can with `./nara --interpret`, including defining functions and using libraries. For programs that read keyboard input or work with files, use `./nara --interpret` instead.
 
 ```sh
-make build/narai
-./build/narai
+make narai
+./narai
 ```
 
-The stack carries over between lines. Use `:stack` or `:s` to see the values and their types, with the top value first. If a line fails, the stack stays intact.
+The stack, bindings, and definitions carry over between lines. If a line fails, you can pick up where you left off. Use `:stack` or `:s` to see the values and their types, with the top value first.
 
 ```text
 narai> 10 20
@@ -107,7 +120,9 @@ narai> 3 / print
 10
 ```
 
-Use `:clear` to empty the stack, `:help` to list commands, and `:quit` to exit.
+For several lines of code, enter `:begin`, then type `:end` on its own line to run the block or `:cancel` to discard it. Use the up and down arrows to recall earlier lines.
+
+Use `:clear` to empty the stack while keeping your definitions, `:reset` to start fresh, `:help` to list commands, and `:quit` to exit.
 
 ### Vim
 
