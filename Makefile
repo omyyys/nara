@@ -23,6 +23,9 @@ bootstrap: bootstrap/linux-x86_64.asm | build/std
 build/stage2 build/stage2.asm &: nara $(SOURCES) | build/std
 	./nara --keep-asm -o build/stage2 src/nara.nara
 
+build/narai: build/stage2 $(SOURCES)
+	build/stage2 -o $@ src/narai.nara
+
 verify: all
 	build/stage2 --keep-asm -o build/stage3 src/nara.nara
 	# An older ./nara may have generated different code for stage 2.

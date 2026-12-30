@@ -27,6 +27,10 @@ func print_type kind int64 : in
         layout Layout.function layout Layout.function Function.type_args ?? print_type_args return
     end
 
+    kind primitive_name eprints
+end
+
+func primitive_name kind int64 : string in
     if kind TYPE_INT8 = then "int8"
     elif kind TYPE_INT16 = then "int16"
     elif kind TYPE_INT32 = then "int32"
@@ -37,7 +41,7 @@ func print_type kind int64 : in
     elif kind TYPE_FLOAT64 = then "float64"
     elif kind TYPE_CHAR = then "char"
     elif kind TYPE_ANY = then "any"
-    else "int64" end eprints
+    else "int64" end
 end
 
 ; Several jumps out of a loop can meet the same conflict

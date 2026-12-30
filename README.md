@@ -85,6 +85,30 @@ Pass exactly one source file. In interpreter mode, put program arguments after `
 
 For more programs, see [examples/](examples/) and [tests/shared/](tests/shared/).
 
+### Try expressions with narai
+
+`narai` is an interactive interpreter for single-line expressions. Try arithmetic, casts, and stack operations from the repository root.
+
+```sh
+make build/narai
+./build/narai
+```
+
+The stack carries over between lines. Use `:stack` or `:s` to see the values and their types, with the top value first. If a line fails, the stack stays intact.
+
+```text
+narai> 10 20
+narai> +
+narai> 0 /
+<narai>:1:3: runtime error: division by zero
+narai> :stack
+  0  int64  30  <- top
+narai> 3 / print
+10
+```
+
+Use `:clear` to empty the stack, `:help` to list commands, and `:quit` to exit.
+
 ### Vim
 
 To try the [Vim syntax file](editor/nara.vim) from the repository root, open a Nara file in Vim and run `:source editor/nara.vim`. To enable highlighting automatically, copy `editor/nara.vim` to `~/.vim/syntax/nara.vim` and add these lines to `~/.vimrc`.

@@ -1,0 +1,17 @@
+10 20
++
+dup *
+2.5
+:stack
+:s
+drop
+3 /
+:s
+:clear
+-1 uint64 '\n' 255 int8
+reach
+:s
+:reset
+0 ptr@char
+:s
+:quit

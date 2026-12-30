@@ -1,0 +1,9 @@
+Nara interactive REPL. :help or :h for help.
+
+narai> narai> <narai>:1:1: error: unexpected character #
+narai> <narai>:1:1: type error: arithmetic operator + requires at least 2 elements on stack
+narai> <narai>:1:7: runtime error: division by zero
+narai>   0  int64  10  <- top
+narai> narai> 13
+narai> narai> <narai>:1:6: error: unsupported in narai: __syscall1__
+narai> narai>   0  int64  28  <- top

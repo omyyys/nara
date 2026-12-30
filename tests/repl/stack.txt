@@ -1,0 +1,13 @@
+Nara interactive REPL. :help or :h for help.
+
+narai> narai> narai> narai> narai>   1  float64  2.5000000000  <- top
+  0  int64  900
+narai>   1  float64  2.5000000000  <- top
+  0  int64  900
+narai> narai> narai>   0  int64  300  <- top
+narai> []
+narai> narai> narai>   2  uint64  18446744073709551615  <- top
+  1  int8  -1
+  0  char  '\n'
+narai> []
+narai> narai>   0  ptr@char  0  <- top
