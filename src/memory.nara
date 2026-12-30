@@ -50,7 +50,7 @@ func allocate_object ins ptr@Instruction local bool : int64 in
         size 1 calloc ptr@char
     else
         ; Anonymous mappings keep untouched pages of large arrays sparse.
-        NULL size 3 34 -1 0 sys_mmap let addr
+        NULL size PROT_READ PROT_WRITE | MAP_PRIVATE MAP_ANONYMOUS | -1 0 sys_mmap let addr
         if addr int64 0 < then ins Instruction.pos "cannot allocate guest memory" runtime_error end
         addr ptr@char
     end
@@ -81,7 +81,6 @@ end
 
 define HEAP_BASE 1073741824
 define HEAP_LIMIT 268435456
-define MADV_DONTNEED 4
 
 var heap_data ptr@char
 var heap_size int64
@@ -109,7 +108,7 @@ func change_break requested int64 : int64 in
     end
 
     if size old > heap_data ?? NULL = && then
-        NULL HEAP_LIMIT 3 34 -1 0 sys_mmap let data
+        NULL HEAP_LIMIT PROT_READ PROT_WRITE | MAP_PRIVATE MAP_ANONYMOUS | -1 0 sys_mmap let data
         if data int64 0 < then HEAP_BASE return end
         heap_data data ptr@char !!
     end

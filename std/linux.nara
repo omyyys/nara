@@ -424,6 +424,16 @@ func sys_lseek fd int64 offset int64 whence int64 : int64 in
     SYS_LSEEK fd offset whence __syscall3__
 end
 
+const PROT_NONE  0x0
+const PROT_READ  0x1
+const PROT_WRITE 0x2
+const PROT_EXEC  0x4
+
+const MAP_SHARED    0x01
+const MAP_PRIVATE   0x02
+const MAP_FIXED     0x10
+const MAP_ANONYMOUS 0x20
+
 func sys_mmap addr ptr@any length int64 prot int64 flags int64 fd int64 offset int64 : ptr@any in
     SYS_MMAP addr length prot flags fd offset __syscall6__ ptr@any
 end
@@ -510,6 +520,8 @@ end
 func sys_mincore addr ptr@any length int64 vec ptr@char : int64 in
     SYS_MINCORE addr length vec __syscall3__
 end
+
+const MADV_DONTNEED 4
 
 func sys_madvise addr ptr@any length int64 advice int64 : int64 in
     SYS_MADVISE addr length advice __syscall3__

@@ -213,7 +213,7 @@ copy 0 1 sys_lseek 0 = assert
 copy iov 2 4096 0 sys_preadv 4 = assert
 buf "abcd" 4 memeq? assert
 
-NULL 4096 1 2 copy 4096 sys_mmap let page
+NULL 4096 PROT_READ MAP_PRIVATE copy 4096 sys_mmap let page
 page int64 0 > assert
 copy sys_close 0 = assert
 page "abcd" 4 memeq? assert
