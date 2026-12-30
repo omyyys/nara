@@ -13,10 +13,10 @@ Nara uses postfix notation. Values go onto a data stack, and operators and funct
 | Getting started | [Build the compiler](#build-the-compiler) · [Run a program](#run-a-program) · [Interactive Nara with narai](#try-expressions-with-narai) · [Command-line options](#command-line-options) · [Vim](#vim) |
 | Language basics | [First program](#nara-basics) · [Values, types, and operators](#values-types-and-operators) · [Bindings and memory](#bindings-and-memory) · [Constants](#constants) |
 | Types and functions | [Structs](#structs) · [Type aliases](#type-aliases) · [Functions and control flow](#functions-and-control-flow) · [Struct functions](#struct-functions) · [Function pointers](#function-pointers) · [Generics](#generics) |
-| Organizing code | [Namespaces](#namespaces) · [Includes and definitions](#includes-and-definitions) · [Private declarations](#private-declarations) |
+| More language stuff | [Namespaces](#namespaces) · [Includes and definitions](#includes-and-definitions) · [Private declarations](#private-declarations) |
 | Standard library | [Overview](#standard-library) · [Linux system calls](#linux-system-calls) · [Assertions](#assertions) · [Integer conversion](#integer-conversion) · [Reading input](#reading-input) · [Extras](#extras) |
 | Development | [Tests](#tests) · [Benchmarks](#benchmarks) · [Refresh the bootstrap seed](#refresh-the-bootstrap-seed) |
-| Projects | [Stuff written in Nara](#stuff-written-in-nara) |
+| Other | [Stuff written in Nara](#stuff-written-in-nara) |
 
 ## Build the compiler
 
