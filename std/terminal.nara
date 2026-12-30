@@ -1,0 +1,153 @@
+include "stdio.nara"
+
+namespace terminal in
+    const TCGETS 0x5401
+    const TCSETS 0x5402
+    const TIOCGWINSZ 0x5413
+
+    const ISIG   0x01 uint32
+    const ICANON 0x02 uint32
+    const ECHO   0x08 uint32
+    const ECHONL 0x40 uint32
+
+    ; Linux x86-64 kernel termios, with the 19 control bytes in c_cc order
+    struct Termios in
+        iflag uint32
+        oflag uint32
+        cflag uint32
+        lflag uint32
+        line char
+        intr char
+        quit char
+        erase char
+        kill char
+        eof char
+        vtime char
+        vmin char
+        swtc char
+        start char
+        stop char
+        susp char
+        eol char
+        reprint char
+        discard char
+        werase char
+        lnext char
+        eol2 char
+        reserved1 char
+        reserved2 char
+    end
+
+    struct WindowSize in
+        rows uint16
+        cols uint16
+        xpixel uint16
+        ypixel uint16
+    end
+
+    func getattr fd int64 settings ptr@Termios : int64 in
+        fd TCGETS settings int64 sys_ioctl
+    end
+
+    func setattr fd int64 settings ptr@Termios : int64 in
+        fd TCSETS settings int64 sys_ioctl
+    end
+
+    func isatty? fd int64 : bool in
+        var settings Termios
+        fd settings getattr 0 =
+    end
+
+    func window_size fd int64 size ptr@WindowSize : int64 in
+        fd TIOCGWINSZ size int64 sys_ioctl
+    end
+
+    func begin_edit fd int64 saved ptr@Termios : bool in
+        if fd saved getattr 0 < then false return end
+        var mode Termios
+        mode saved sizeof@Termios memcpy
+        mode Termios.lflag dup ?? ICANON ECHO | ECHONL | ISIG | ~ & !!
+        mode Termios.vmin 1 char !!
+        mode Termios.vtime 0 char !!
+        fd mode setattr 0 =
+    end
+
+    const KEY_UP 256
+    const KEY_DOWN 257
+    const KEY_RIGHT 258
+    const KEY_LEFT 259
+    const KEY_HOME 260
+    const KEY_END 261
+    const KEY_DELETE 262
+    const KEY_UNKNOWN 263
+    const KEY_EOF 264
+
+    private const ESC 27
+    private const ESC_TIMEOUT_MS 60
+    private const POLLIN 1 int16
+    private const EINTR -4
+
+    private struct PollFd in
+        fd int32
+        events int16
+        revents int16
+    end
+
+    private func read_byte fd int64 : int64 in
+        var byte char
+        fd byte 1 sys_read let n
+        while n EINTR = do fd byte 1 sys_read let n end
+        if n 0 = then KEY_EOF
+        elif n 0 < then n
+        else byte ?? int64 end
+    end
+
+    ; A lone Escape must not block.
+    func read_key fd int64 : int64 in
+        fd read_byte let key
+        if key ESC != then key return end
+
+        var watch PollFd
+        watch PollFd.fd fd int32 !!
+        watch PollFd.events POLLIN !!
+        0 let n
+        0 let param
+        while watch 1 ESC_TIMEOUT_MS sys_poll 0 > do
+            fd read_byte let c
+            if c ' ' < c KEY_EOF = || then c return end
+
+            if n 0 = then
+                if c '[' != c 'O' != && then KEY_UNKNOWN return end
+            elif c '@' >= c '~' <= && then
+                if c 'A' = then KEY_UP return end
+                if c 'B' = then KEY_DOWN return end
+                if c 'C' = then KEY_RIGHT return end
+                if c 'D' = then KEY_LEFT return end
+                if c 'H' = then KEY_HOME return end
+                if c 'F' = then KEY_END return end
+                if c '~' = n 2 = && then
+                    if param '3' = then KEY_DELETE return end
+                    if param '1' = param '7' = || then KEY_HOME return end
+                    if param '4' = param '8' = || then KEY_END return end
+                end
+                KEY_UNKNOWN return
+            else
+                c let param
+            end
+            n 1 + let n
+        end
+        KEY_UNKNOWN
+    end
+
+    func clear_screen : in "\x1b[2J" prints end
+    func home : in "\x1b[H" prints end
+    func hide_cursor : in "\x1b[?25l" prints end
+    func show_cursor : in "\x1b[?25h" prints end
+    func clear_to_end : in "\x1b[K" prints end
+    func save_cursor : in "\x1b7" prints end
+    func restore_cursor : in "\x1b8" prints end
+
+    func column int64 : in
+        "\x1b[" prints printi64 'G' putchar
+    end
+end

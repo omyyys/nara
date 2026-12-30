@@ -1,4 +1,4 @@
-include "stdio.nara"
+include "terminal.nara"
 include "malloc.nara"
 include "random.nara"
 
@@ -9,11 +9,6 @@ define DELAY_MS 100.0
 define INIT_PAUSE_S 2.0
 
 define INIT_ALIVE_ODDS 5
-
-define CLEAR_SCREEN "\x1b[2J" puts
-define RESET_CURSOR "\x1b[H" puts
-define HIDE_CURSOR "\x1b[?25l" puts
-define UNHIDE_CURSOR "\x1b[?25h" puts
 
 ; x y idx
 func idx int64 int64 : int64 in WIDTH * + end
@@ -50,7 +45,7 @@ func step cur ptr@int64 next ptr@int64 : in
 end
 
 func draw game ptr@int64 : in
-    RESET_CURSOR
+    terminal::home
 
     for 0 HEIGHT y do
         for 0 WIDTH x do
@@ -114,7 +109,7 @@ time random::srand
 a INIT_ALIVE_ODDS apply_random
 ;a apply_glider_gun
 
-CLEAR_SCREEN HIDE_CURSOR
+terminal::clear_screen terminal::hide_cursor
 
 a draw
 INIT_PAUSE_S sleep
@@ -130,4 +125,4 @@ while a all_dead? ! do
     DELAY_MS 1000.0 / sleep
 end
 
-UNHIDE_CURSOR
+terminal::show_cursor
