@@ -19,7 +19,7 @@ def backend(request):
     return request.param
 
 
-@pytest.mark.parametrize("source", sorted(SHARED.glob("*.sbpl")), ids=lambda p: p.stem)
+@pytest.mark.parametrize("source", sorted(SHARED.glob("*.nara")), ids=lambda p: p.stem)
 def test_execution(source, compiler, tmp_path, pytestconfig, backend):
     result = subprocess.run([compiler, "--silent", *backend, source], cwd=tmp_path,
                             capture_output=True, timeout=10)
@@ -39,8 +39,8 @@ def test_execution(source, compiler, tmp_path, pytestconfig, backend):
 
 def test_stdio_input(compiler, tmp_path, backend):
     (tmp_path / "input").write_bytes(b"Axy\nwide\nz")
-    source = tmp_path / "read.sbpl"
-    source.write_text('''include "stdio.sbpl"
+    source = tmp_path / "read.nara"
+    source.write_text('''include "stdio.nara"
 declare raw char 6
 raw 'L' !!
 raw 5 + 'R' !!
@@ -75,8 +75,8 @@ raw ?? putchar raw 5 + ?? putchar
 
 
 def test_system_status(compiler, tmp_path, backend):
-    source = tmp_path / "status.sbpl"
-    source.write_text('include "prelude.sbpl"\n"exit 42" system print\n"kill -TERM $$" system print\n')
+    source = tmp_path / "status.nara"
+    source.write_text('include "prelude.nara"\n"exit 42" system print\n"kill -TERM $$" system print\n')
     result = subprocess.run([compiler, "-s", *backend, source], cwd=tmp_path,
                             capture_output=True, check=True, timeout=10)
     assert result.stdout == b"42\n143\n"
@@ -115,8 +115,8 @@ def test_system_status(compiler, tmp_path, backend):
      b"assertion failed: Matrix.eig: matrix must be symmetric"),
 ])
 def test_stdlib_error(library, expression, error, compiler, tmp_path, backend):
-    source = tmp_path / "error.sbpl"
-    source.write_text(f'include "{library}.sbpl"\n{expression}\n')
+    source = tmp_path / "error.nara"
+    source.write_text(f'include "{library}.nara"\n{expression}\n')
     result = subprocess.run([compiler, "-s", *backend, source], cwd=tmp_path,
                             capture_output=True, timeout=10)
     assert result.returncode == 1
@@ -131,16 +131,16 @@ def test_include_search(compiler, tmp_path):
     local = tmp_path / "project"
     std.mkdir()
     local.mkdir()
-    (std / "value.sbpl").write_text("1 print\n")
-    (local / "value.sbpl").write_text("2 print\n")
-    (std / "extra.sbpl").write_text("3 print\n")
-    (local / "extra.sbpl").mkdir()
-    (local / "alias.sbpl").symlink_to(std / "extra.sbpl")
-    (local / "main.sbpl").write_text(
-        'include "value.sbpl"\ninclude "extra.sbpl"\ninclude "alias.sbpl"\n'
+    (std / "value.nara").write_text("1 print\n")
+    (local / "value.nara").write_text("2 print\n")
+    (std / "extra.nara").write_text("3 print\n")
+    (local / "extra.nara").mkdir()
+    (local / "alias.nara").symlink_to(std / "extra.nara")
+    (local / "main.nara").write_text(
+        'include "value.nara"\ninclude "extra.nara"\ninclude "alias.nara"\n'
     )
 
-    result = subprocess.run([binary, "--interpret", "--silent", "project/main.sbpl"],
+    result = subprocess.run([binary, "--interpret", "--silent", "project/main.nara"],
                             cwd=tmp_path, capture_output=True, timeout=10, check=True)
     assert result.stdout == b"2\n3\n"
     assert result.stderr == b""
@@ -148,9 +148,9 @@ def test_include_search(compiler, tmp_path):
 
 @pytest.mark.interpreter
 def test_guest_write(compiler, tmp_path):
-    source = tmp_path / "write.sbpl"
+    source = tmp_path / "write.nara"
     source.write_text(r'''
-include "stdio.sbpl"
+include "stdio.nara"
 
 func expired : int64 in
     var c char
@@ -176,8 +176,8 @@ SYS_WRITE __syscall0__ print
 @pytest.mark.native
 def test_linux_syscalls(compiler, tmp_path):
     (tmp_path / "input").write_bytes(b"\0" * 4096 + b"abcd")
-    source = tmp_path / "linux_calls.sbpl"
-    source.write_text('''include "assert.sbpl"
+    source = tmp_path / "linux_calls.nara"
+    source.write_text('''include "assert.nara"
 
 sys_gettid sys_getpid = assert
 var now Timespec
@@ -225,9 +225,9 @@ page 4096 sys_munmap 0 = assert
 
 @pytest.mark.native
 def test_network_loopback(compiler, tmp_path):
-    source = tmp_path / "loopback.sbpl"
-    source.write_text(r'''include "net.sbpl"
-include "assert.sbpl"
+    source = tmp_path / "loopback.nara"
+    source.write_text(r'''include "net.nara"
+include "assert.nara"
 
 var addr net::IPv4Addr
 var local net::IPv4Addr
@@ -292,8 +292,8 @@ sender sys_close 0 = assert
 
 @pytest.mark.native
 def test_native_driver(compiler, tmp_path):
-    source = tmp_path / "test 1.2.sbpl"
-    source.write_text('include "linux.sbpl"\nvar c char\nc 321 !!\nc ?? int64 sys_exit drop\n')
+    source = tmp_path / "test 1.2.nara"
+    source.write_text('include "linux.nara"\nvar c char\nc 321 !!\nc ?? int64 sys_exit drop\n')
     args = [compiler, "--unsafe", "--keep-asm", "-s", source.name]
     subprocess.run(args, cwd=tmp_path, timeout=10, check=True)
     binary = source.with_suffix("")
@@ -312,7 +312,7 @@ def test_native_driver(compiler, tmp_path):
 @pytest.mark.native
 @pytest.mark.parametrize("expression", ["1 0 /", "1 0 %", "-9223372036854775808 -1 /"])
 def test_constant_division_faults(expression, compiler, tmp_path):
-    source = tmp_path / "fault.sbpl"
+    source = tmp_path / "fault.nara"
     source.write_text(f"{expression} print\n")
     subprocess.run([compiler, "-s", source.name], cwd=tmp_path, check=True, timeout=10)
     result = subprocess.run([source.with_suffix("")], capture_output=True, timeout=10)
@@ -322,7 +322,7 @@ def test_constant_division_faults(expression, compiler, tmp_path):
 
 @pytest.mark.native
 def test_output_path(compiler, tmp_path):
-    source = tmp_path / "demo.sbpl"
+    source = tmp_path / "demo.nara"
     source.write_text("42 print\n")
     dest = tmp_path / "bin"
     dest.mkdir()
@@ -345,15 +345,15 @@ def test_output_path(compiler, tmp_path):
 
 @pytest.mark.native
 def test_invalid_output(compiler, tmp_path):
-    source = tmp_path / "demo.sbpl"
+    source = tmp_path / "demo.nara"
     source.write_text('include "data.asm"\n')
     included = tmp_path / "data.asm"
     included.write_text("42 print\n")
 
     for args, message in [
-        (["-o"], b"sbpl: -o requires an output filename"),
-        (["--output", ""], b"sbpl: --output requires an output filename"),
-        (["--output", "--run"], b"sbpl: --output requires an output filename"),
+        (["-o"], b"nara: -o requires an output filename"),
+        (["--output", ""], b"nara: --output requires an output filename"),
+        (["--output", "--run"], b"nara: --output requires an output filename"),
         (["-o", "a", "--output", "b"], b"output filename specified more than once"),
         (["--interpret", "-o", "a"], b"cannot be combined"),
         (["-o", "./"], b"output is a directory"),
@@ -372,7 +372,7 @@ def test_invalid_output(compiler, tmp_path):
 @pytest.mark.native
 def test_bootstrap(compiler, tmp_path):
     (tmp_path / "std").symlink_to(ROOT / "std", target_is_directory=True)
-    source = ROOT / "src" / "sbpl.sbpl"
+    source = ROOT / "src" / "nara.nara"
     stage2 = tmp_path / "stage2"
     stage3 = tmp_path / "stage3"
     for driver, output in [(compiler, stage2), (stage2, stage3)]:
@@ -445,11 +445,11 @@ def test_bootstrap(compiler, tmp_path):
             if 0 then 1 drop
             elif 1 then item 0 + Item.value ?? drop end
         end
-    """, 1, b"", b"guest.sbpl:7:48: runtime error: step limit exceeded\n", id="steps"),
+    """, 1, b"", b"guest.nara:7:25: runtime error: step limit exceeded\n", id="steps"),
 ])
 def test_interpreter_runtime(program, status, stdout, stderr, compiler, tmp_path):
-    source = tmp_path / "guest.sbpl"
-    source.write_text('include "stdio.sbpl"\n' + program)
+    source = tmp_path / "guest.nara"
+    source.write_text('include "stdio.nara"\n' + program)
 
     result = subprocess.run([compiler, "--silent", "--interpret", source.name, "--", "two words"],
                             cwd=tmp_path, env={"EXAMPLE": "value"}, input=b"a\0bc",
@@ -461,22 +461,22 @@ def test_interpreter_runtime(program, status, stdout, stderr, compiler, tmp_path
 
 @pytest.mark.interpreter
 def test_interpreter_messages(compiler, tmp_path):
-    (tmp_path / "demo.sbpl").write_text("2 print\n")
-    args = [compiler, "--interpret", "demo.sbpl"]
+    (tmp_path / "demo.nara").write_text("2 print\n")
+    args = [compiler, "--interpret", "demo.nara"]
     result = subprocess.run(args, cwd=tmp_path, capture_output=True, timeout=10, check=True)
-    assert result.stdout == (b"sbpl: demo.sbpl: checking types\n"
-                             b"sbpl: demo.sbpl: running in interpreter mode\n2\n")
+    assert result.stdout == (b"nara: demo.nara: checking types\n"
+                             b"nara: demo.nara: running in interpreter mode\n2\n")
     assert result.stderr == b""
 
     invalid = subprocess.run([*args, "--run"], cwd=tmp_path, capture_output=True, timeout=10)
     assert invalid.returncode == 1
-    assert invalid.stderr == b"sbpl: --interpret cannot be combined with --run (-r) or --unsafe\n"
+    assert invalid.stderr == b"nara: --interpret cannot be combined with --run (-r) or --unsafe\n"
 
 
 @pytest.mark.interpreter
 def test_broken_pipe(compiler, tmp_path):
-    source = tmp_path / "pipe.sbpl"
-    source.write_text('include "stdio.sbpl"\nSTDOUT "test" 4 sys_write exit\n')
+    source = tmp_path / "pipe.nara"
+    source.write_text('include "stdio.nara"\nSTDOUT "test" 4 sys_write exit\n')
     reader, writer = os.pipe()
     os.close(reader)
     with os.fdopen(writer, "wb") as output:
@@ -489,7 +489,7 @@ def test_broken_pipe(compiler, tmp_path):
 @pytest.mark.native
 @pytest.mark.parametrize("name", ["float", "struct_pointers", "function_pointers"])
 def test_validation_preserves_assembly(name, compiler, tmp_path):
-    source = SHARED / f"{name}.sbpl"
+    source = SHARED / f"{name}.nara"
     for output, flags in [("checked", []), ("unsafe", ["--unsafe"])]:
         subprocess.run([compiler, "-s", "--keep-asm", *flags, "-o", output, source], cwd=tmp_path,
                        check=True, timeout=10)
@@ -498,7 +498,7 @@ def test_validation_preserves_assembly(name, compiler, tmp_path):
 
 @pytest.mark.native
 def test_null_function_pointer(compiler, tmp_path):
-    source = tmp_path / "null.sbpl"
+    source = tmp_path / "null.nara"
     source.write_text("functype Action : end\n0 ptr@Action ()\n")
     subprocess.run([compiler, "-s", source.name], cwd=tmp_path, check=True, timeout=10)
     result = subprocess.run([tmp_path / "null"], capture_output=True, timeout=10)
@@ -507,8 +507,8 @@ def test_null_function_pointer(compiler, tmp_path):
 
 @pytest.mark.native
 def test_dead_code_elimination(compiler, tmp_path):
-    source = tmp_path / "demo.sbpl"
-    main = '''include "stdio.sbpl"
+    source = tmp_path / "demo.nara"
+    main = '''include "stdio.nara"
 if 0 then "wrong" puts end
 func greet : in "hello" puts end
 greet

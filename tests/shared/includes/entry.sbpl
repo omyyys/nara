@@ -1,4 +1,0 @@
-include "../preprocess.sbpl"
-include "values.sbpl"
-define ANSWER VALUE square
-VALUE let initial

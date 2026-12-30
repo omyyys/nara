@@ -1,0 +1,79 @@
+include "array.nara"
+
+var b Buffer
+b Buffer.str "" streq? "empty buffer" assert_msg
+b NULL 0 Buffer.append
+b "hello" Buffer.append_str
+b '!' Buffer.push
+b Buffer.str "hello!" streq? "build a string" assert_msg
+b "x\0y" 3 Buffer.append
+b Buffer.len 9 = "count embedded zeros" assert_msg
+
+8 malloc ptr@int64 let guard
+guard 42 !!
+b b Buffer.str b Buffer.len Buffer.append
+b Buffer.len 18 = "append buffer to itself" assert_msg
+b Buffer.str "hello!x\0yhello!x\0y" 19 memeq? "preserve bytes and terminator" assert_msg
+guard ?? 42 = "growth preserves adjacent allocation" assert_msg
+guard free
+
+b Buffer.clear
+b Buffer.len 0 = b Buffer.str ?? 0 = && "clear buffer" assert_msg
+b 'a' Buffer.push
+b Buffer.str "a" streq? "reuse buffer" assert_msg
+b Buffer.free
+
+var a Array@int64
+a Array.len 0 = "empty array" assert_msg
+a [ 10 20 30 ] Array.append
+a 1 Array.& 42 !!
+a a 0 Array.& 1 Array.append
+a a 1 Array.& ?? Array.push
+a Array.len 5 = "element count" assert_msg
+var value int64
+a value Array.pop value ?? 42 = && "push a copy" assert_msg
+a value Array.pop value ?? 10 = && "append from the array itself while growing" assert_msg
+a value Array.pop value ?? 30 = && "pop in reverse order" assert_msg
+a Array.clear
+a value Array.pop ! value ?? 30 = && "empty pop leaves destination alone" assert_msg
+
+struct Point in x int64 y int8 end
+var p Point
+var points Array@Point
+p Point.y 7 int8 !!
+points p 1 Array.append
+p Point.y 8 int8 !!
+points p 1 Array.append
+points 0 Array.& Point.y ?? 7 int8 = "copy a struct" assert_msg
+points p Array.pop points Array.len 1 = && "remove one whole struct" assert_msg
+
+var words Array@string
+words "one" Array.push
+words "three" Array.push
+words 1 Array.& ?? "three" streq? "store pointers" assert_msg
+
+func long? string : bool in strlen 3 > end
+func narrow int64 : uint8 in uint8 end
+func total float64 uint8 : float64 in int64 float64 + end
+
+var lengths Array@int64
+var long Array@string
+var bytes Array@uint8
+Mapper.strlen words lengths Array.map
+lengths Array.len 2 = lengths 1 Array.& ?? 5 = && "map to another type" assert_msg
+Predicate.long? words long Array.filter
+long Array.len 1 = long 0 Array.& ?? "three" streq? && "filter" assert_msg
+
+a [ 255 256 3 ] Array.append
+Mapper.narrow a bytes Array.map
+Mapper.narrow a bytes Array.map
+bytes Array.len 3 = "map replaces the destination" assert_msg
+Folder.total 0.5 bytes Array.fold 258.5 = "fold to another type" assert_msg
+
+a Array.free
+points Array.free
+words Array.free
+lengths Array.free
+long Array.free
+bytes Array.free
+malloc_validate "heap after freeing array and buffer" assert_msg

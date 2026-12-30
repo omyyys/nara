@@ -23,7 +23,7 @@ def check_diagnostic(source, compiler, tmp_path, *flags):
 
 
 @pytest.mark.interpreter
-@pytest.mark.parametrize("source", sorted(ERRORS.glob("*/*.sbpl")), ids=lambda p: p.stem)
+@pytest.mark.parametrize("source", sorted(ERRORS.glob("*/*.nara")), ids=lambda p: p.stem)
 def test_diagnostic(source, compiler, tmp_path):
     check_diagnostic(source, compiler, tmp_path, "--interpret")
 
@@ -34,18 +34,18 @@ def test_diagnostic(source, compiler, tmp_path):
 ])
 def test_binding_diagnostics(target, compiler, tmp_path):
     for name in BINDING_CASES:
-        source = ERRORS / "typecheck" / f"{name}.sbpl"
+        source = ERRORS / "typecheck" / f"{name}.nara"
         check_diagnostic(source, compiler, tmp_path, "--target", target, "-o", "program")
         assert not (tmp_path / "program").exists()
 
 
 @pytest.mark.interpreter
 def test_missing_input(compiler, tmp_path):
-    result = subprocess.run([compiler, "--interpret", "--silent", "missing.sbpl"], cwd=tmp_path,
+    result = subprocess.run([compiler, "--interpret", "--silent", "missing.nara"], cwd=tmp_path,
                             capture_output=True, timeout=10)
     assert result.returncode == 1
     assert result.stdout == b""
-    assert result.stderr == b"missing.sbpl: error: cannot open input\n"
+    assert result.stderr == b"missing.nara: error: cannot open input\n"
 
 
 @pytest.mark.native
@@ -57,7 +57,7 @@ def test_missing_input(compiler, tmp_path):
     *BINDING_CASES,
 ])
 def test_unsafe_skips_validation(name, compiler, tmp_path):
-    source = ERRORS / "typecheck" / f"{name}.sbpl"
+    source = ERRORS / "typecheck" / f"{name}.nara"
     subprocess.run([compiler, "-s", "--unsafe", "-o", "program", source],
                    cwd=tmp_path, check=True, timeout=10)
 
@@ -68,7 +68,7 @@ def test_unsafe_skips_validation(name, compiler, tmp_path):
     "call_opaque", "functype_arithmetic",
 ])
 def test_unsafe_requires_lowering(name, compiler, tmp_path):
-    source = ERRORS / "typecheck" / f"{name}.sbpl"
+    source = ERRORS / "typecheck" / f"{name}.nara"
     result = subprocess.run([compiler, "-s", "--unsafe", "-o", "program", source],
                             cwd=tmp_path, capture_output=True, timeout=10)
     assert result.returncode == 1
@@ -78,7 +78,7 @@ def test_unsafe_requires_lowering(name, compiler, tmp_path):
 
 @pytest.mark.native
 def test_first_error_before_unresolved_name(compiler, tmp_path):
-    source = tmp_path / "errors.sbpl"
+    source = tmp_path / "errors.nara"
     source.write_text("1 2.0 + missing\n")
     for flags, error in [
         ([], b"1:7: type error: arithmetic operator + type mismatch"),
@@ -87,7 +87,7 @@ def test_first_error_before_unresolved_name(compiler, tmp_path):
         result = subprocess.run([compiler, "-s", *flags, source.name], cwd=tmp_path,
                                 capture_output=True, timeout=10)
         assert result.returncode == 1
-        assert result.stderr.startswith(b"errors.sbpl:" + error)
+        assert result.stderr.startswith(b"errors.nara:" + error)
 
 
 @pytest.mark.interpreter
@@ -99,23 +99,23 @@ func f3 : in 0 Node.value end
 func f4 : in 0 Node.get end
 func f5 : in 0 Box.peek end
 func f6 : in impl::f end
-func f7 : in TWICE end""", """main.sbpl:2:14: type error: undefined symbol or function: LIMIT
-main.sbpl:3:14: type error: undefined symbol or function: total
-main.sbpl:4:14: type error: undefined symbol or function: helper
-main.sbpl:5:16: type error: undefined symbol or function: Node.value
-main.sbpl:6:16: type error: undefined symbol or function: Node.get
-main.sbpl:7:16: type error: unknown field or function: Box.peek
-main.sbpl:8:14: type error: undefined symbol or function: impl::f
-main.sbpl:9:14: type error: undefined symbol or function: TWICE
+func f7 : in TWICE end""", """main.nara:2:14: type error: undefined symbol or function: LIMIT
+main.nara:3:14: type error: undefined symbol or function: total
+main.nara:4:14: type error: undefined symbol or function: helper
+main.nara:5:16: type error: undefined symbol or function: Node.value
+main.nara:6:16: type error: undefined symbol or function: Node.get
+main.nara:7:16: type error: unknown field or function: Box.peek
+main.nara:8:14: type error: undefined symbol or function: impl::f
+main.nara:9:14: type error: undefined symbol or function: TWICE
 8 errors"""),
-    ("const SIZE LIMIT", "main.sbpl:2:12: error: not an earlier constant: LIMIT"),
-    ("var node Node", "main.sbpl:2:10: error: unknown type: Node"),
-    ("var x Num", "main.sbpl:2:7: error: unknown type: Num"),
+    ("const SIZE LIMIT", "main.nara:2:12: error: not an earlier constant: LIMIT"),
+    ("var node Node", "main.nara:2:10: error: unknown type: Node"),
+    ("var x Num", "main.nara:2:7: error: unknown type: Num"),
     ("var box Box\nprivate struct Box in v char end",
-     "main.sbpl:3:16: error: private type must come before its first use: Box"),
+     "main.nara:3:16: error: private type must come before its first use: Box"),
 ], ids=["names", "const", "struct", "typealias", "type_order"])
 def test_private_names(use, error, compiler, tmp_path):
-    (tmp_path / "library.sbpl").write_text("""private const LIMIT 5
+    (tmp_path / "library.nara").write_text("""private const LIMIT 5
 private define TWICE 2 *
 private var total int64
 private typealias Num int16
@@ -128,8 +128,8 @@ func Node.get ptr@Node : in drop end
 struct Box in v int64 end
 private func Box.peek ptr@Box : in drop end
 """)
-    (tmp_path / "main.sbpl").write_text(f'include "library.sbpl"\n{use}\n')
-    result = subprocess.run([compiler, "--interpret", "--silent", "main.sbpl"], cwd=tmp_path,
+    (tmp_path / "main.nara").write_text(f'include "library.nara"\n{use}\n')
+    result = subprocess.run([compiler, "--interpret", "--silent", "main.nara"], cwd=tmp_path,
                             capture_output=True, timeout=10, text=True)
     assert result.returncode == 1
     assert result.stdout == ""

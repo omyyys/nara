@@ -1,0 +1,111 @@
+include "math.nara"
+include "assert.nara"
+include "extras/complex.nara"
+
+var z Complex
+3.0 4.0 z Complex.set
+z Complex.abs 5.0 = "magnitude of 3 + 4i" assert_msg
+
+0.0 math::sqrt 0.0 = "sqrt of zero" assert_msg
+1.0 -0.0 math::sqrt / 0.0 < "sqrt preserves negative zero" assert_msg
+9.0 math::sqrt 3.0 = "sqrt of nine" assert_msg
+1e14 math::sqrt 1e7 = "sqrt of a large number" assert_msg
+1e-14 math::sqrt 1e-7 = "sqrt of a small number" assert_msg
+5e-324 math::sqrt 2.2227587494850775e-162 = "sqrt of a subnormal" assert_msg
+27.0 math::cbrt 3.0 = "cube root" assert_msg
+-1e300 math::cbrt -1e100 = "cube root of a large negative number" assert_msg
+8e-321 math::cbrt 2e-107 - abs 1e-109 < "cube root of a subnormal" assert_msg
+1.0 math::ln 0.0 = "ln of one" assert_msg
+1.0 0.0 / let inf
+inf math::ln inf = "ln of infinity" assert_msg
+inf math::sqrt inf = "sqrt of infinity" assert_msg
+math::PI_2 neg math::sin -1.0 = "sine of -pi/2" assert_msg
+
+func near? actual float64 expected float64 : bool in
+    actual expected - abs expected abs 1e-14 * <=
+end
+
+1e5 math::sin 0.03574879797201651 near? "sine of a large number" assert_msg
+-1e18 math::sin 0.9929693207404051 near? "sine of a large negative number" assert_msg
+6381956970095103.0 2.0 797 math::pow * math::cos -4.687165924254627e-19 near? "cosine closest to zero" assert_msg
+inf math::sin dup != "sine of infinity" assert_msg
+
+5.5 1.5 math::moduf64 1.0 = "remainder of fractions" assert_msg
+-7.0 3.0 math::moduf64 -1.0 = "remainder of a negative number" assert_msg
+1e20 3.0 math::moduf64 1.0 = "remainder with a large quotient" assert_msg
+5.3 inf math::moduf64 5.3 = "remainder by infinity" assert_msg
+5.3 0.0 math::moduf64 dup != "remainder by zero" assert_msg
+
+-2.5 math::floor -3 = -2.5 math::ceil -2 = && "rounding a negative number" assert_msg
+2.0 -2 math::pow 0.25 = 2 -1 math::pow 0 = && -1 -3 math::pow -1 = && "negative exponent" assert_msg
+-3 39 math::pow -4052555153018976267 = 3 uint8 5 math::pow 243 uint8 = && "integer powers" assert_msg
+-2.0 -1.0 math::powf -0.5 = "negative base and exponent" assert_msg
+0.0 0.5 math::powf 0.0 = 0.0 -0.5 math::powf inf = && "powers of zero" assert_msg
+2.0 10.0 math::powf 1024.0 = 3.0 33.0 math::powf 5559060566555523.0 = && "exact powers" assert_msg
+2.0 -1074.0 math::powf 5e-324 = "smallest power of two" assert_msg
+1.0000001 1e7 math::powf 2.7182816941320818 near? "power of a number close to one" assert_msg
+-2.0 1e300 math::powf inf = -1.0 9007199254740991.0 math::powf -1.0 = && "sign of large powers" assert_msg
+inf -2.0 math::powf 0.0 = 0.5 inf math::powf 0.0 = && inf 0.0 math::powf 1.0 = && "powers with infinity" assert_msg
+
+0.49999999999999994 math::roundtoi64 0 = -2.5 math::roundtoi64 -3 = && "rounding halves" assert_msg
+4503599627370497.0 math::roundtoi64 4503599627370497 = "rounding a large whole number" assert_msg
+1e300 math::iswhole 2.5 math::iswhole ! && inf math::iswhole ! && "whole numbers" assert_msg
+1e18 math::exp inf = -1e18 math::exp 0.0 = && "exp of large numbers" assert_msg
+-692.546375380658 math::exp 1.7018869575925352e-301 near? "exp of a negative number" assert_msg
+709.7 math::exp 1.6549840276802644e+308 near? "exp near the float64 limit" assert_msg
+-740.0 math::exp 4.2e-322 = "exp with a subnormal result" assert_msg
+
+0.3 math::atan 0.2914567944778671 near? "atan of 0.3" assert_msg
+0.5 math::atan 0.4636476090008061 near? "atan of 0.5" assert_msg
+-1.0 math::atan -0.7853981633974483 near? "atan of -1.0" assert_msg
+2.0 math::atan 1.1071487177940904 near? "atan of 2.0" assert_msg
+10000000000.0 math::atan 1.5707963266948965 near? "atan of 10000000000.0" assert_msg
+inf neg math::atan math::PI_2 neg = "atan of negative infinity" assert_msg
+
+0.999999999999 math::asin 1.5707949125969767 near? "asin near one" assert_msg
+0.999999999999 math::acos 1.4141979198683931e-06 near? "acos near one" assert_msg
+-0.999999999999 math::acos 3.1415912393918735 near? "acos near minus one" assert_msg
+1.0 math::asin math::PI_2 = 1.0 math::acos 0.0 = && -1.0 math::acos math::PI = && "asin and acos at the ends of the domain" assert_msg
+
+1e-20 math::sinh 1e-20 = -1e-20 math::tanh -1e-20 = && "sinh and tanh of tiny numbers" assert_msg
+1e-5 math::sinh 1.0000000000166668e-05 near? "sinh of a small number" assert_msg
+-0.01 math::tanh -0.00999966667999946 near? "tanh of a small number" assert_msg
+710.0 math::tanh 1.0 = -710.0 math::tanh -1.0 = && "tanh of large numbers" assert_msg
+
+-7 abs 7 = 7 neg -7 = && -2.5 abs 2.5 = && -5 int8 abs 5 int8 = && "neg and abs" assert_msg
+-3 math::sign -1 = 0 math::sign 0 = && 0.5 math::sign 1 = && inf inf - math::sign 0 = && "sign" assert_msg
+-2.0 bitcast@float64@int64 0xc000000000000000 = 0x3ff0000000000000 bitcast@int64@float64 1.0 = && "bitcast" assert_msg
+
+20 math::factorial 2432902008176640000 = "largest factorial" assert_msg
+2 30 math::ncr 435 = 33 66 math::ncr 7219428434016265740 = && 5 3 math::ncr 0 = && "ncr" assert_msg
+
+-9223372036854775808 puti64
+-9223372036854775808 printi64 '\n' putchar
+10752 wait_exit_code 42 = "exit status" assert_msg
+131071 wait_exit_code 255 = "exit status mask" assert_msg
+
+"\t+42 \r\n" stoi 42 = "signed number with whitespace" assert_msg
+"-9223372036854775808" stoi -9223372036854775808 = "minimum int64" assert_msg
+"9223372036854775807" stoi 9223372036854775807 = "maximum int64" assert_msg
+"0" try_stoi assert 0 = "parsed zero" assert_msg
+9223372036854775808 print
+
+func reject string : in
+    let text
+    text try_stoi let value ok
+    ok ! value 0 = && text assert_msg
+end
+
+"" reject
+" - " reject
+"12x" reject
+"1 2" reject
+"9223372036854775808" reject
+"-9223372036854775809" reject
+"100000000000000000000" reject
+
+5000000000.0 putf64
+-1.99999999999 putf64
+1e22 putf64
+inf neg putf64
+inf inf - putf64

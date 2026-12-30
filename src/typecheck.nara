@@ -1,0 +1,464 @@
+include "types.nara"
+
+func same_types? a int64 b int64 : bool in
+    if a type_depth b type_depth != then false return end
+
+    while a b != do
+        if a top_type b top_type != then false return end
+
+        a pop_type let a
+        b pop_type let b
+    end
+
+    true
+end
+
+func print_type kind int64 : in
+    while kind pointer_type? do
+        "ptr@" eprints
+        kind pointee let kind
+    end
+
+    if kind type_param? then kind print_type_param return end
+
+    if kind struct_type? then
+        kind layout_for let layout
+        layout Layout.name ?? eprints
+        layout Layout.function layout Layout.function Function.type_args ?? print_type_args return
+    end
+
+    if kind TYPE_INT8 = then "int8"
+    elif kind TYPE_INT16 = then "int16"
+    elif kind TYPE_INT32 = then "int32"
+    elif kind TYPE_UINT8 = then "uint8"
+    elif kind TYPE_UINT16 = then "uint16"
+    elif kind TYPE_UINT32 = then "uint32"
+    elif kind TYPE_UINT64 = then "uint64"
+    elif kind TYPE_FLOAT64 = then "float64"
+    elif kind TYPE_CHAR = then "char"
+    elif kind TYPE_ANY = then "any"
+    else "int64" end eprints
+end
+
+; Several jumps out of a loop can meet the same conflict
+var last_conflict ptr@Instruction
+
+func check_binding earlier ptr@Binding later ptr@Binding : in
+    if earlier Binding.kind ?? later Binding.kind ?? = then return end
+
+    later Binding.name ?? let name
+    if name last_conflict ?? = then
+        abandoned true !!
+        return
+    end
+
+    last_conflict name !!
+    name lowering_diagnostic
+    "conflicting types for binding " eprints name write_name
+    ": " eprints later Binding.kind ?? print_type "" eputs
+    earlier Binding.name ?? Instruction.pos "note" diagnostic
+    "other binding has type " eprints earlier Binding.kind ?? print_type "" eputs
+    abandon
+end
+
+func check_initialized bindings ptr@Binding entry ptr@Binding ins ptr@Instruction : in
+    entry Binding.fallback ?? let global
+    if global then
+        bindings global + let fallback
+        if fallback Binding.conditional ?? ! then
+            fallback entry check_binding
+            return
+        end
+    end
+
+    ins lowering_diagnostic
+    "binding may be uninitialized: " eprints ins write_name "" eputs
+    entry Binding.name ?? Instruction.pos "note" diagnostic "bound on only some paths" eputs
+    abandon
+end
+
+func print_constructor kind int64 : in
+    0 let brackets
+
+    while kind pointer_type? do
+        "TPtr " eprints
+        kind pointee let kind
+
+        if kind pointer_type? kind struct_type? || then
+            "(" eprints
+            brackets 1 + let brackets
+        end
+    end
+
+    if kind struct_type? then
+        if kind function_type? then "TFunc \"" else "TStruct \"" end eprints
+        kind print_type "\""
+    elif kind TYPE_INT8 = then "TInt8"
+    elif kind TYPE_INT16 = then "TInt16"
+    elif kind TYPE_INT32 = then "TInt32"
+    elif kind TYPE_UINT8 = then "TUInt8"
+    elif kind TYPE_UINT16 = then "TUInt16"
+    elif kind TYPE_UINT32 = then "TUInt32"
+    elif kind TYPE_UINT64 = then "TUInt64"
+    elif kind TYPE_FLOAT64 = then "TFloat64"
+    elif kind TYPE_CHAR = then "TChar"
+    elif kind TYPE_ANY = then "TAny"
+    else "TInt64" end eprints
+
+    while brackets do
+        ")" eprints
+        brackets 1 - let brackets
+    end
+end
+
+func print_types stack int64 : in
+    stack type_depth let i
+    "[" eprints
+
+    while i do
+        i 1 - let i
+        stack i drop_types top_type print_type
+
+        if i then ", " eprints end
+    end
+
+    "]" eputs
+end
+
+func compatible? a int64 b int64 : bool in
+    while a pointer_type? b pointer_type? && do
+        a pointee let a
+        b pointee let b
+    end
+
+    a b = a TYPE_ANY = || b TYPE_ANY = ||
+end
+
+func print_signature types ptr@int64 n int64 : in
+    "[" eprints
+    0 let i
+
+    while i n < do
+        if i then ", " eprints end
+
+        types i + ?? print_type
+        i 1 + let i
+    end
+
+    "]" eprints
+end
+
+func print_effect fn ptr@Function : in
+    fn Function.inputs ?? fn Function.arity ?? print_signature
+    " : " eprints
+    fn Function.outputs ?? fn Function.results ?? print_signature
+    "" eputs
+end
+
+func underflow ins ptr@Instruction op char needed int64 depth int64 : in
+    ins Instruction.pos "type error" diagnostic
+
+    if op OP_LET = then
+        "let binding requires " eprints needed eprint_int
+        " values but stack only has " eprints depth eprint_int " elements" eputs
+
+    elif op stack_inputs op OP_FOR = || then
+        ins write_name
+        " requires at least " eprints needed eprint_int
+
+        if needed 1 = then " element on stack" else " elements on stack" end eputs
+
+    elif "+-*/" op strcontains? then
+        "arithmetic operator " eprints STDERR op putc
+        " requires at least 2 elements on stack" eputs
+
+    elif op comparison? then
+        "comparison operator " eprints
+        ins write_name
+        " requires at least 2 elements on stack" eputs
+
+    else
+        "operation requires " eprints needed eprint_int
+        " arguments but stack only has " eprints depth eprint_int "" eputs
+    end
+
+    add_error
+end
+
+func require_inputs ins ptr@Instruction stack int64 needed int64 : in
+    ins Instruction.op ?? let op
+    if op OP_SYSCALL = then ins Instruction.value ?? else 0 end let any_count
+    if ins integer_kind then ins integer_kind else TYPE_INT64 end let kind
+    declare expected int64 MAX_SYSCALL_ARGS 1 +
+    declare actual int64 MAX_SYSCALL_ARGS 1 +
+    true let matches
+    needed let i
+
+    while i do
+        i 1 - let i
+        expected i + if i needed any_count - >= then TYPE_ANY
+        elif i needed 1 - = op OP_SHL = op OP_SHR = || && stack top_type TYPE_INT64 = && then TYPE_INT64
+        else kind end !!
+        actual i + stack top_type !!
+        if expected i + ?? stack top_type compatible? ! then false let matches end
+        stack pop_type let stack
+    end
+
+    if matches ! then
+        ins Instruction.pos "type error" diagnostic
+        "type mismatch: expected " eprints expected needed print_signature
+        " but got " eprints actual needed print_signature "" eputs add_error
+    end
+end
+
+func check_escape ins ptr@Instruction stack int64 : in
+    if stack origin 0 = stack top_type pointer_type? ! || then return end
+    program stack origin abs + let name
+
+    ins Instruction.pos "type error" diagnostic
+    "pointer to local storage escapes function: " eprints name write_name "" eputs
+    name Instruction.pos "note" diagnostic "local storage declared here" eputs
+    add_error
+end
+
+func check_output fn ptr@Function ins ptr@Instruction stack int64 : in
+    fn Function.results ?? let n
+    fn Function.outputs ?? let outputs
+    stack let rest
+    true let matches
+    n let i
+
+    while i do
+        i 1 - let i
+        if rest top_type outputs i + ?? != then false let matches end
+
+        rest pop_type let rest
+    end
+
+    if matches rest 0 = && then
+        while stack do
+            ins stack check_escape
+            stack pop_type let stack
+        end
+        return
+    end
+
+    if ins fn Function.declaration ?? = then
+        ins Instruction.pos "type error" diagnostic
+        "function " eprints ins write_name " has incorrect output types" eputs
+
+    else
+        ins Instruction.pos "type error" diagnostic
+        "return has incorrect stack types" eputs
+    end
+
+    "  expected: " eprints outputs n print_signature "" eputs
+    "  actual:   " eprints stack print_types
+    add_error
+end
+
+declare actual_args int64 LIMIT
+
+func check_call fn ptr@Function ins ptr@Instruction stack int64 : in
+    fn Function.arity ?? let n
+    fn Function.inputs ?? let inputs
+
+    if stack type_depth n < then
+        ins Instruction.pos "type error" diagnostic
+        "function " eprints ins write_name
+        " requires " eprints n eprint_int
+        " arguments but stack only has " eprints stack type_depth eprint_int
+        "" eputs add_error
+        return
+    end
+
+    n let i
+    true let matches
+
+    while i do
+        i 1 - let i
+        actual_args i + stack top_type !!
+
+        if inputs i + ?? stack top_type compatible? ! then false let matches end
+
+        stack pop_type let stack
+    end
+
+    if matches ! then
+        ins Instruction.pos "type error" diagnostic
+        "function " eprints ins write_name
+        " expects arguments " eprints inputs n print_signature
+        " but got " eprints actual_args n print_signature
+        "" eputs add_error
+    end
+end
+
+func check_reference ins ptr@Instruction owner int64 : in
+    functions ins Instruction.value ?? + let fn
+    owner struct_function let expected
+    fn Function.arity ?? let n
+    fn Function.results ?? let results
+    n expected Function.arity ?? = results expected Function.results ?? = && let matches
+
+    0 let i
+    while matches i n < && do
+        fn Function.inputs ?? i + ?? expected Function.inputs ?? i + ?? compatible? let matches
+        i 1 + let i
+    end
+
+    0 let i
+    while matches i results < && do
+        fn Function.outputs ?? i + ?? expected Function.outputs ?? i + ?? = let matches
+        i 1 + let i
+    end
+
+    if matches then return end
+
+    ins Instruction.pos "type error" diagnostic
+    "function " eprints ins write_name " does not match " eprints owner print_type "" eputs
+    "  expected: " eprints expected print_effect
+    "  actual:   " eprints fn print_effect
+    add_error
+end
+
+func check_binary ins ptr@Instruction op char stack int64 result int64 : in
+    if stack type_depth 2 < then ins op 2 stack type_depth underflow return end
+
+    stack pop_type top_type let a
+    stack top_type let b
+    if op comparison? a pointer_type? && b pointer_type? && then
+        if a b != a TYPE_ANY pointer_to != && b TYPE_ANY pointer_to != && then
+            ins "pointer comparison requires same ptr@T types" type_error
+        end
+    end
+
+    if result then return end
+    ins Instruction.pos "type error" diagnostic
+
+    if op comparison? then "comparison" else "arithmetic" end eprints
+    " operator " eprints ins write_name
+    " type mismatch, got " eprints a print_constructor " and " eprints b print_constructor "" eputs
+    add_error
+end
+
+func check_join opening ptr@Instruction op char stack int64 before int64 : in
+    if before stack same_types? then return end
+
+    opening Instruction.pos "type error" diagnostic
+    if op OP_ELSE = then
+        "if/else branches have different stack effects" eputs
+        "  then: " eprints before print_types
+        "  else: " eprints stack print_types
+    else
+        if op OP_IF = then "if without else must not change stack"
+        elif op OP_DO = then "while condition changes stack after consuming flag"
+        elif op OP_BREAK = then "break must preserve the loop stack"
+        elif op OP_CONTINUE = then "continue must preserve the loop stack"
+        else opening write_name " loop body changes stack" end eputs
+        "  before: " eprints before print_types
+        "  after:  " eprints stack print_types
+    end
+    add_error
+end
+
+func check_for ins ptr@Instruction stack int64 : in
+    if stack for_operands? then return end
+
+    declare actual int64 2
+    actual stack pop_type top_type !!
+    actual 1 + stack top_type !!
+
+    ins Instruction.pos "type error" diagnostic
+    "for requires two int64 values, a pointer and an int64 count, or two pointers of the same type but got " eprints
+    actual 2 print_signature "" eputs
+    add_error
+end
+
+func check_array ins ptr@Instruction stack int64 kind int64 : in
+    0 let mismatch
+
+    while stack do
+        if stack top_type kind != then stack let mismatch end
+        stack pop_type let stack
+    end
+
+    if mismatch 0 = then return end
+
+    if ins 2 - Instruction.op ?? STORE_ARRAY = then
+        ins "nested array literal pushes a pointer and a count; drop the count or use a flat literal" type_error
+        return
+    end
+
+    ins Instruction.pos "type error" diagnostic
+    "array literal element " eprints mismatch type_depth eprint_int
+    " has type " eprints mismatch top_type print_type
+    " but the first has type " eprints kind print_type "" eputs
+    add_error
+end
+
+func validate_instruction check ptr@TypeCheck : in
+    check TypeCheck.ins ?? let ins
+    check TypeCheck.op ?? let op
+    check TypeCheck.stack ?? let stack
+    check TypeCheck.detail ?? let detail
+
+    if op OP_CALL = then functions detail + ins stack check_call
+    elif op OP_CALL_PTR = then detail layout_for Layout.function ins stack check_call
+    elif op PUSH_FUNCTION = then ins detail check_reference
+    elif op STORE_ARRAY = then ins stack detail check_array
+    elif op OP_RETURN = then functions detail + ins stack check_output
+    elif op OP_IF = op OP_ELSE = || op OP_DO = || op OP_LOOP = || op loop_jump? || then
+        ins op stack detail check_join
+
+    elif op OP_FIELD = then
+        if stack top_type detail pointer_to != then
+            ins Instruction.pos "type error" diagnostic
+            ins write_name " requires ptr@" eprints detail print_type "" eputs add_error
+        end
+
+    elif op OP_WRITE = then
+        if detail pointee stack top_type != then
+            ins Instruction.pos "type error" diagnostic
+            "store type mismatch: expected " eprints detail print_type
+            " but value is " eprints stack top_type print_type "" eputs add_error
+            return
+        end
+        if stack pop_type origin 0 <= then ins stack check_escape end
+
+    elif op CAST_INT = then
+        if stack 0 = then ins "int64 cast requires value on stack" type_error end
+
+    elif op CAST_FLOAT = then
+        if stack top_type TYPE_FLOAT64 != stack top_type TYPE_INT64 != && then
+            ins "float64 cast requires int64 on stack" type_error
+        end
+
+    elif op CAST_FIXED = then
+        stack top_type let kind
+        if kind TYPE_INT64 != kind TYPE_CHAR != && kind fixed_integer? ! && then
+            ins Instruction.pos "type error" diagnostic
+            ins write_name " cast requires an integer or char on stack" eputs add_error
+        end
+
+    elif op CAST_PTR = then
+        if stack 0 = then
+            ins Instruction.pos "type error" diagnostic
+            ins write_name " pointer cast requires value on stack" eputs add_error
+        end
+
+    elif op overloaded? then
+        ins op stack detail check_binary
+
+    else
+        if stack type_depth detail < then ins op detail stack type_depth underflow return end
+        if op OP_FOR = then ins stack check_for
+        elif op OP_LET != op stack_inputs 0 = && then ins stack detail require_inputs end
+    end
+end
+
+func validate check ptr@TypeCheck limit ptr@TypeCheck : in
+    while check limit < do
+        check validate_instruction
+        check 1 + let check
+    end
+end

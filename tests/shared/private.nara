@@ -1,0 +1,63 @@
+include "stdio.nara"
+include "includes/counter.nara"
+
+; Every name that is private to the included file can be declared again.
+const STEP 50
+define DOUBLE 20 *
+typealias Count char
+var total int64
+var level int64
+declare history char STEP
+
+struct Node in
+    value int64
+    more int64
+end
+
+struct Pair@A in
+    only A
+end
+
+functype Unary int64 int64 : int64 end
+
+func advance x int64 y int64 : int64 in x y * end
+
+func first@T x T : T in x x + end
+
+func Node.get n ptr@Node : int64 in n Node.value ?? n Node.more ?? + end
+
+func Counter.add c ptr@Counter n int64 : in c Counter.count n !! end
+
+namespace detail in
+    const OFFSET 1
+end
+
+total 7 !!
+count print
+total ?? print
+level ?? print
+STEP DOUBLE print
+sizeof@Count print
+sizeof@Node print
+sizeof@Pair@char print
+4 5 Unary.advance () print
+8 first print
+8 keep print
+detail::OFFSET print
+
+var node Node
+node Node.value 1 !!
+node Node.more 2 !!
+node Node.get print
+
+var counter Counter
+counter Counter.tick
+counter Counter.tick
+counter Counter.count ?? print
+counter 40 Counter.add
+counter Counter.count ?? print
+
+; A private name also replaces a public one from an included file.
+private const EOF 12
+private func putchar x int64 : int64 in x 1 + end
+EOF putchar print

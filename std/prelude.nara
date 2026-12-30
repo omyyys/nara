@@ -1,0 +1,159 @@
+include "linux.nara"
+
+typealias bool int64
+typealias string ptr@char
+
+const true 1
+const false 0
+
+const NULL 0 ptr@any
+
+const sizeof(int8) 1
+const sizeof(int16) 2
+const sizeof(int32) 4
+const sizeof(int64) 8
+const sizeof(uint8) 1
+const sizeof(uint16) 2
+const sizeof(uint32) 4
+const sizeof(uint64) 8
+const sizeof(float64) 8
+const sizeof(ptr) 8
+const sizeof(char) 1
+
+const STDIN  0
+const STDOUT 1
+const STDERR 2
+
+namespace i64 in
+    const MAX 0x7fffffffffffffff
+    const MIN 0x8000000000000000
+end
+
+; binary64 layout: sign bit, biased exponent, then the mantissa without its leading one
+namespace f64 in
+    const MANTISSA_BITS 52
+    const EXPONENT_BIAS 1023
+    const HIDDEN_BIT 1 MANTISSA_BITS <<
+    const MANTISSA_MASK HIDDEN_BIT 1 -
+
+    const MAX 1.7976931348623157e308
+    const MIN_NORMAL 2.2250738585072014e-308
+end
+
+namespace prelude in
+    const NANOSECONDS_PER_SECOND 1000000000.0
+
+    ; wait status layout: terminating signal in the low bits, then the exit code
+    const WAIT_SIGNAL_MASK 0x7f
+    const WAIT_EXIT_SHIFT 8
+    const WAIT_EXIT_MASK 0xff
+
+    ; shell conventions
+    const EXIT_NOT_FOUND 127
+    const EXIT_SIGNAL_BASE 128
+end
+
+func char?? ptr@char int64 : char in + ?? end
+func char$$ ptr@char int64 c char : in + c !! end
+func int64?? ptr@int64 int64 : int64 in + ?? end
+func int64$$ ptr@int64 int64 i int64 : in + i !! end
+func float64?? ptr@float64 int64 : float64 in + ?? end
+func float64$$ ptr@float64 int64 fl float64 : in + fl !! end
+func ptr?? ptr@ptr@any int64 : ptr@any in + ?? end
+func ptr$$ ptr@ptr@any int64 p ptr@any : in + p !! end
+
+func neg@T T : T in
+    0 T swap -
+end
+
+func abs@T x T : T in
+    if x 0 T < then x neg else x end
+end
+
+; reads the bytes of a value as another type of the same size
+func bitcast@From@To From : To in
+    var value From
+    value swap !!
+    value ptr@To ??
+end
+
+func isspace? c char : bool in
+    false
+    if ' ' c = '\n' c = || '\t' c = || then
+        drop true
+    end
+end
+
+func isdigit? c char : bool in
+    c '0' >= c '9' <= &&
+end
+
+func isupper? c char : bool in
+    c 'A' >= c 'Z' <= &&
+end
+
+func islower? c char : bool in
+    c 'a' >= c 'z' <= &&
+end
+
+func isalpha? c char : bool in
+    c islower? c isupper? ||
+end
+
+func exit int64 : in 
+    sys_exit drop
+end
+
+func sleep time_s float64 : in
+    if time_s 0.0 <= then return end 
+
+    time_s int64 let s_part 
+    time_s s_part float64 - prelude::NANOSECONDS_PER_SECOND * int64 let nano_part
+
+    var rqtp Timespec
+    rqtp Timespec.tv_sec s_part !!
+    rqtp Timespec.tv_nsec nano_part !!
+
+    rqtp NULL sys_nanosleep drop 
+end
+
+func wait_exited? int64 : bool in prelude::WAIT_SIGNAL_MASK & 0 = end
+func wait_exit_code int64 : int64 in prelude::WAIT_EXIT_SHIFT >> prelude::WAIT_EXIT_MASK & end
+func wait_term_sig int64 : int64 in prelude::WAIT_SIGNAL_MASK & end
+func wait_signaled? int64 : bool in wait_term_sig 0 != end
+
+func system cmd string : int64 in
+    if cmd NULL = then -1 return end
+
+    sys_fork let pid
+    
+    if pid 0 < then -1 return end
+    if pid 0 = then
+        declare child_argv ptr@char 4
+        child_argv 0 "sh" ptr$$
+        child_argv 1 "-c" ptr$$
+        child_argv 2 cmd ptr$$
+        child_argv 3 NULL ptr@char ptr$$
+
+        "/bin/sh" child_argv envp sys_execve drop
+        prelude::EXIT_NOT_FOUND exit
+    end
+
+    var status int64
+    status 0 !!
+
+    while true do
+        pid status 0 NULL sys_wait4 let r
+        if r pid = then
+            if status ?? wait_signaled? then prelude::EXIT_SIGNAL_BASE status ?? wait_term_sig + return end
+            status ?? wait_exit_code return
+        end
+        if r 0 < then -1 return end
+    end
+
+    -1 return
+end
+
+func time : int64 in 
+    NULL sys_time
+end

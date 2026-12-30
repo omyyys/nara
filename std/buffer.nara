@@ -1,0 +1,72 @@
+include "malloc.nara"
+
+; A zeroed Buffer is empty, length and capacity exclude the trailing zero
+struct Buffer in
+    data ptr@char
+    length int64
+    capacity int64
+end
+
+func Buffer.len ptr@Buffer : int64 in
+    Buffer.length ??
+end
+
+func Buffer.str ptr@Buffer : string in
+    Buffer.data ?? let data
+    if data NULL = then "" else data end
+end
+
+func Buffer.__set_length__ b ptr@Buffer n int64 : in
+    b Buffer.length n !!
+    b Buffer.data ?? let data
+    if data NULL != then data n '\0' char$$ end
+end
+
+func Buffer.append b ptr@Buffer src ptr@any count int64 : in
+    if count 0 = then return end
+
+    b Buffer.len let length
+    count 0 > count i64::MAX length - < && "Buffer.append: invalid size" assert_msg
+    src NULL != "Buffer.append: null source" assert_msg
+
+    length count + let needed
+    b Buffer.data ?? let data
+    b Buffer.capacity ?? let capacity
+
+    if needed capacity > then
+        if capacity 0 = then 16 let capacity
+        elif capacity i64::MAX 2 / <= then capacity 2 * let capacity end
+        if capacity needed < then needed let capacity end
+
+        ; An append from this buffer must follow the data if realloc moves it
+        src data - let offset
+        data capacity 1 + realloc ptr@char let data
+        data NULL != "Buffer.append: allocation failed" assert_msg
+        if offset 0 >= offset length <= && then data offset + ptr@any let src end
+
+        b Buffer.data data !!
+        b Buffer.capacity capacity !!
+    end
+
+    data length + src count memmove
+    b needed Buffer.__set_length__
+end
+
+func Buffer.append_str ptr@Buffer string : in
+    dup strlen Buffer.append
+end
+
+func Buffer.push ptr@Buffer char : in
+    var byte char
+    byte swap !!
+    byte 1 Buffer.append
+end
+
+func Buffer.clear ptr@Buffer : in
+    0 Buffer.__set_length__
+end
+
+func Buffer.free ptr@Buffer : in
+    dup Buffer.data ?? free
+    0 sizeof@Buffer memset
+end

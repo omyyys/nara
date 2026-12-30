@@ -1,0 +1,1349 @@
+include "lexer.nara"
+include "float.nara"
+
+define TYPE_INT64 1
+define TYPE_CHAR 2
+define TYPE_ANY 3
+define TYPE_FLOAT64 4
+define TYPE_INT8 5
+define TYPE_INT16 6
+define TYPE_INT32 7
+define TYPE_UINT8 8
+define TYPE_UINT16 9
+define TYPE_UINT32 10
+define TYPE_UINT64 11
+
+func fixed_integer? int64 : bool in
+    dup TYPE_INT8 >= swap TYPE_UINT64 <= &&
+end
+
+func signed_small? int64 : bool in
+    dup TYPE_INT8 >= swap TYPE_INT32 <= &&
+end
+
+; Zero stands for int64
+func signed_integer? int64 : bool in
+    dup 0 = swap signed_small? ||
+end
+
+func fixed_type tok ptr@Token : int64 in
+    if tok "char" word_is? then TYPE_CHAR
+    elif tok "int8" word_is? then TYPE_INT8
+    elif tok "int16" word_is? then TYPE_INT16
+    elif tok "int32" word_is? then TYPE_INT32
+    elif tok "uint8" word_is? then TYPE_UINT8
+    elif tok "uint16" word_is? then TYPE_UINT16
+    elif tok "uint32" word_is? then TYPE_UINT32
+    elif tok "uint64" word_is? then TYPE_UINT64
+    else 0 end
+end
+
+; The low 32 bits identify the base type, the high 32 count pointer layers.
+define POINTER_STEP 4294967296
+
+func pointer_to int64 : int64 in POINTER_STEP + end
+func pointee int64 : int64 in POINTER_STEP - end
+func pointer_type? int64 : bool in POINTER_STEP >= end
+func type_base int64 : int64 in 0xffffffff & end
+
+; Each generic function, struct or function type owns a run of type IDs for its parameters
+define TYPE_PARAM 0x40000000
+define MAX_TYPE_PARAMS 8
+
+func type_param? kind int64 : bool in
+    kind TYPE_PARAM >= kind pointer_type? ! &&
+end
+
+define OP_ARGC 'C'
+define OP_ARGV 'V'
+define OP_ENVP 'P'
+; Instruction.value is the arity. Stack order is number, arg1, ..., argN -> int64.
+define OP_SYSCALL 'Y'
+define MAX_SYSCALL_ARGS 6
+define OFFSET_PTR 'U'
+define REVERSE_OFFSET_PTR 'H'
+
+define OP_STRUCT 'j'
+define OP_SIZEOF 'm'
+define OP_FIELD 'e'
+define OP_FUNC 'f'
+define OP_FUNCTYPE '3'
+define OP_TYPEALIAS '6'
+define OP_NAMESPACE '9'
+define OP_CONST '#'
+define OP_PRIVATE '@'
+; A constant that parsing has already resolved
+define PUSH_CONST '$'
+define OP_IN 'n'
+define OP_RETURN 'q'
+define OP_CALL 'k'
+define PUSH_FUNCTION '5'
+define PUSH_INT 'i'
+define PUSH_FLOAT 'z'
+define PUSH_CHAR 'c'
+define PUSH_STRING 't'
+define CAST_INT 'u'
+define CAST_FLOAT 'K'
+define FLOAT_TO_INT 'x'
+define FLOAT_BINARY 'Q'
+define OP_NOP '0'
+define CAST_FIXED 'a'
+define CAST_PTR 'v'
+define CAST_TYPE '7'
+define PRINT_INT 'p'
+define OP_DUP 'd'
+define OP_DROP 'D'
+define OP_SWAP 's'
+define OP_OVER 'o'
+define OP_REACH 'r'
+define OP_LET 'b'
+define OP_VAR 'y'
+define OP_DECLARE 'Z'
+define OP_GLOBAL 'g'
+define IDENT 'w'
+define OP_IF 'I'
+define OP_THEN 'T'
+define OP_ELIF 'F'
+define OP_ELSE 'E'
+define OP_END 'X'
+define OP_WHILE 'W'
+define OP_DO 'B'
+define OP_LOOP 'J'
+define OP_BREAK '1'
+define OP_CONTINUE '2'
+define OP_FOR '8'
+define STORE_ARRAY 'S'
+
+struct Instruction in
+    op char
+    steps char
+    integer char    ; type ID for fixed-width operations and float64 loads, zero for ordinary stack words
+    hidden char     ; nonzero on the name of a private declaration
+    value int64
+    word ptr@char
+    length int64
+    pos Position
+end
+
+func private_name? ptr@Instruction : bool in Instruction.hidden ?? '\0' != end
+
+func mark_private name ptr@Instruction hidden bool : in
+    name Instruction.hidden if hidden then 1 char else 0 char end !!
+end
+
+func integer_kind ptr@Instruction : int64 in Instruction.integer ?? int64 end
+
+; Both tables have a power-of-two bucket count.
+func word_hash data ptr@char len int64 buckets int64 : int64 in
+    0 let hash
+    0 let i
+
+    while i len < do
+        hash 31 * data i + ?? int64 + let hash
+        i 1 + let i
+    end
+
+    hash buckets 1 - &
+end
+
+declare literals ptr@Instruction LIMIT
+
+func intern_literal ins ptr@Instruction : ptr@Instruction in
+    ins Instruction.word ?? let data
+    ins Instruction.length ?? let len
+    data len LIMIT word_hash let hash
+
+    while literals hash + ?? NULL ptr@Instruction != do
+        literals hash + ?? let other
+
+        if other Instruction.length ?? len = then
+            if data other Instruction.word ?? len memeq? then
+                other return
+            end
+        end
+
+        hash 1 + LIMIT % let hash
+    end
+
+    literals hash + ins !!
+    ins
+end
+
+func stack_inputs op char : int64 in
+    if op OP_DUP = op OP_DROP = || then 1 return end
+
+    if op OP_SWAP = op OP_OVER = || then 2 return end
+
+    if op OP_REACH = then 3 return end
+
+    0
+end
+
+; sp points to the next free slot, the caller checks the input count
+func stack_op sp ptr@int64 op char : ptr@int64 in
+    if op OP_DUP = then
+        sp sp 1 - ?? !!
+        sp 1 + return
+
+    elif op OP_DROP = then
+        sp 1 - return
+
+    elif op OP_OVER = then
+        sp sp 2 - ?? !!
+        sp 1 + return
+    end
+
+    if op OP_SWAP = then
+        sp 2 - ?? let a
+        sp 2 - sp 1 - ?? !!
+        sp 1 - a !!
+
+    elif op OP_REACH = then
+        sp 3 - ?? let a
+        sp 3 - sp 2 - ?? !!
+        sp 2 - sp 1 - ?? !!
+        sp 1 - a !!
+    end
+
+    sp
+end
+
+func pointer_word? tok ptr@Token : bool in
+    if tok Token.length ?? 4 < then false return end
+
+    tok Token.start ?? "ptr@" 4 memeq?
+end
+
+func syscall_arity tok ptr@Token : int64 in
+    if tok Token.length ?? 12 != then -1 return end
+
+    tok Token.start ?? let word
+    if word "__syscall" 9 memeq? ! then -1 return end
+    if word 10 + "__" 2 memeq? ! then -1 return end
+
+    word 9 + ?? int64 48 - let n
+    if n 0 < n MAX_SYSCALL_ARGS > || then -1 else n end
+end
+
+func cast_op kind int64 : char in
+    if kind pointer_type? then CAST_PTR
+    elif kind TYPE_INT64 = then CAST_INT
+    elif kind TYPE_FLOAT64 = then CAST_FLOAT
+    elif kind TYPE_CHAR = kind fixed_integer? || then CAST_FIXED
+    else IDENT end
+end
+
+func reserved_word tok ptr@Token : char in
+    if tok "argc" word_is? then OP_ARGC return end
+    if tok "argv" word_is? then OP_ARGV return end
+    if tok "envp" word_is? then OP_ENVP return end
+    if tok syscall_arity 0 >= then OP_SYSCALL return end
+
+    if tok "struct" word_is? then OP_STRUCT return end
+    if tok "func" word_is? then OP_FUNC return end
+    if tok "functype" word_is? then OP_FUNCTYPE return end
+    if tok "typealias" word_is? then OP_TYPEALIAS return end
+    if tok "namespace" word_is? then OP_NAMESPACE return end
+    if tok "private" word_is? then OP_PRIVATE return end
+    if tok "in" word_is? then OP_IN return end
+    if tok "return" word_is? then OP_RETURN return end
+    if tok fixed_type then CAST_FIXED return end
+    if tok "int64" word_is? then CAST_INT return end
+    if tok "float64" word_is? then CAST_FLOAT return end
+
+    if tok pointer_word? then CAST_PTR return end
+
+    if tok Token.length ?? 7 >= then
+        if tok Token.start ?? "sizeof@" 7 memeq? then OP_SIZEOF return end
+    end
+
+    if tok "let" word_is? then OP_LET return end
+    if tok "var" word_is? then OP_VAR return end
+    if tok "declare" word_is? then OP_DECLARE return end
+    if tok "const" word_is? then OP_CONST return end
+    if tok "if" word_is? then OP_IF return end
+    if tok "then" word_is? then OP_THEN return end
+    if tok "elif" word_is? then OP_ELIF return end
+    if tok "else" word_is? then OP_ELSE return end
+    if tok "end" word_is? then OP_END return end
+    if tok "while" word_is? then OP_WHILE return end
+    if tok "for" word_is? then OP_FOR return end
+    if tok "do" word_is? then OP_DO return end
+    if tok "break" word_is? then OP_BREAK return end
+    if tok "continue" word_is? then OP_CONTINUE return end
+    if tok "print" word_is? then PRINT_INT return end
+    if tok "dup" word_is? then OP_DUP return end
+    if tok "drop" word_is? then OP_DROP return end
+    if tok "swap" word_is? then OP_SWAP return end
+    if tok "over" word_is? then OP_OVER return end
+    if tok "reach" word_is? then OP_REACH return end
+
+    '\0'
+end
+
+func parse_word tok ptr@Token : char in
+    tok reserved_word let op
+    if op then op return end
+
+    if tok Token.start ?? tok Token.length ?? find_type_param then CAST_TYPE return end
+
+    tok Token.start ?? tok Token.length ?? find_type drop cast_op
+end
+
+func write_name ins ptr@Instruction : in
+    STDERR ins Instruction.word ?? ins Instruction.length ?? sys_write drop
+end
+
+func identifier_error ins ptr@Instruction kind string message string : in
+    ins Instruction.pos kind diagnostic message eprints
+    ins write_name
+    "" eputs 1 exit
+end
+
+func parse_error ins ptr@Instruction message string : in
+    ins Instruction.pos "error" diagnostic message eputs 1 exit
+end
+
+struct TypeParam in
+    name string
+    length int64
+end
+
+struct Function in
+    declaration ptr@Instruction
+    space ptr@Instruction
+    previous int64
+    start int64
+    finish int64
+    inputs ptr@int64
+    arity int64
+    outputs ptr@int64
+    results int64
+    locals int64
+    referenced bool
+    type_params ptr@TypeParam
+    type_param_count int64
+    instances int64
+    template int64
+    type_args ptr@int64
+    next_instance int64
+    site ptr@Instruction
+    depth int64
+    failed bool
+end
+
+define FUNCTION_BUCKETS 1024
+declare function_heads int64 FUNCTION_BUCKETS
+declare functions Function LIMIT
+var function_count int64
+declare signature_types int64 LIMIT
+var signature_size int64
+
+; The generic declaration being parsed, or zero
+var generic_index int64
+
+func add_signature_type kind int64 : in
+    if signature_size ?? LIMIT = then "too many types in function signatures" eputs 1 exit end
+    signature_types signature_size ?? + kind !!
+    signature_size dup ?? 1 + !!
+end
+
+func find_type_param text string len int64 : int64 in
+    generic_index ?? let index
+    index generic_for let fn
+    0 let i
+
+    while i fn Function.type_param_count ?? < do
+        fn Function.type_params ?? i + let param
+        if param TypeParam.length ?? len = then
+            if text param TypeParam.name ?? len memeq? then
+                index MAX_TYPE_PARAMS * i + TYPE_PARAM + return
+            end
+        end
+        i 1 + let i
+    end
+    0
+end
+
+func function_head ins ptr@Instruction : ptr@int64 in
+    function_heads ins Instruction.word ?? ins Instruction.length ?? FUNCTION_BUCKETS word_hash +
+end
+
+func same_word? a ptr@Instruction b ptr@Instruction : bool in
+    a Instruction.length ?? let len
+
+    if len b Instruction.length ?? != then false return end
+
+    a Instruction.word ?? b Instruction.word ?? len memeq?
+end
+
+; Integer tokens are length-delimited and wrap to 64 bits.
+func token_integer tok ptr@Token : int64 in
+    tok Token.start ?? let p
+    p tok Token.length ?? + let last
+    p ?? '-' = let negative
+    if negative then p 1 + let p end
+
+    10 let base
+    if p 1 + last < then
+        if p 1 + ?? 'x' = then
+            16 let base
+            p 2 + let p
+        end
+    end
+
+    0 let value
+    while p last < do
+        value base * p ?? hex_digit + let value
+        p 1 + let p
+    end
+    if negative then 0 value - else value end
+end
+
+include "structs.nara"
+
+func check_name tok ptr@Token : in
+    if tok Token.kind ?? TOK_WORD != tok parse_word IDENT != || then
+        tok Token.pos "expected identifier" lexer_error
+    end
+end
+
+; A part of a longer word, such as the T in max@T
+func sub_token tok ptr@Token offset int64 len int64 part ptr@Token : in
+    part tok sizeof@Token memcpy
+    part Token.start tok Token.start ?? offset + !!
+    part Token.length len !!
+    part Token.pos Position.col dup ?? offset + !!
+end
+
+func name_length tok ptr@Token : int64 in
+    0 let i
+    while i tok Token.length ?? < do
+        if tok Token.start ?? i + ?? '@' = then break end
+        i 1 + let i
+    end
+    i
+end
+
+func has_namespace? text string len int64 : bool in
+    0 let i
+    while i len < do
+        if text i + ?? ':' = then true return end
+        i 1 + let i
+    end
+    false
+end
+
+func check_unqualified tok ptr@Token : in
+    if tok Token.start ?? tok Token.length ?? has_namespace? then
+        tok Token.pos "this name cannot contain '::'" lexer_error
+    end
+end
+
+func check_plain_name tok ptr@Token : in
+    if tok name_length tok Token.length ?? != then
+        tok Token.pos "this name cannot contain '@'" lexer_error
+    end
+    tok check_unqualified
+end
+
+func expect_name lexer ptr@Lexer tok ptr@Token : in
+    if lexer tok next_token ! then lexer Lexer.pos "expected identifier" lexer_error end
+    tok check_name
+end
+
+func check_unreserved tok ptr@Token : in
+    if tok Token.kind ?? TOK_WORD != tok reserved_word '\0' != || then
+        tok Token.pos "expected identifier" lexer_error
+    end
+end
+
+func qualify_token tok ptr@Token : in
+    tok check_unqualified
+    tok Token.start ?? tok Token.length ?? current_namespace ?? qualify let text len
+    tok Token.start text !!
+    tok Token.length len !!
+end
+
+; The declared name leaves out type parameters and starts with the current namespace
+func expect_qualified_name lexer ptr@Lexer tok ptr@Token name ptr@Token : in
+    if lexer tok next_token ! then lexer Lexer.pos "expected identifier" lexer_error end
+    tok check_unreserved
+
+    tok 0 tok name_length name sub_token
+    name check_unreserved
+    name qualify_token
+end
+
+func expect_declaration lexer ptr@Lexer tok ptr@Token name ptr@Token : in
+    lexer tok name expect_qualified_name
+    name check_name
+end
+
+func expect_type lexer ptr@Lexer tok ptr@Token : in
+    if lexer tok next_token ! then lexer Lexer.pos "expected type" lexer_error end
+    if tok Token.kind ?? TOK_WORD != then tok Token.pos "expected type" lexer_error end
+    if tok parse_word keyword_token NULL != then tok Token.pos "expected type" lexer_error end
+end
+
+; Returns the type that starts at an offset, and where it ends
+func parse_type_at tok ptr@Token offset int64 : int64 int64 in
+    var base Token
+    tok offset tok Token.length ?? offset - base sub_token
+    0 let layers
+
+    while base pointer_word? do
+        base Token.start dup ?? 4 + !!
+        base Token.length dup ?? 4 - !!
+        layers pointer_to let layers
+    end
+
+    tok Token.length ?? base Token.length ?? - let start
+    base name_length let len
+    base Token.length len !!
+    start len + let finish
+    if len 0 = then base Token.pos "expected type after '@'" lexer_error end
+
+    if base "int64" word_is? then layers TYPE_INT64 + finish return end
+    if base "any" word_is? then layers TYPE_ANY + finish return end
+    if base "float64" word_is? then layers TYPE_FLOAT64 + finish return end
+
+    base fixed_type let kind
+    if kind 0 = then base Token.start ?? len find_type_param let kind end
+    if kind 0 = then base Token.start ?? len use_type let kind end
+    if kind 0 = then
+        tok base Token.start ?? len current_namespace ?? qualify add_struct let kind
+        base Token.start ?? len current_namespace ?? false record_type_use
+    end
+
+    if kind struct_type? then
+        kind layout_for Layout.function let fn
+        fn Function.type_param_count ?? let n
+
+        ; An alias stands for an instance, which already has its type arguments
+        if n 0 != fn Function.template ?? kind TYPE_STRUCT - LIMIT + = && then
+            signature_size ?? let mark
+            tok finish n parse_type_args let list finish
+            signature_types list + let args
+            if args 1 - ?? n != then
+                tok Token.pos "error" diagnostic
+                tok Token.start ?? start + len n args 1 - ?? type_count_error
+                1 exit
+            end
+            fn Function.template ?? args struct_instance let kind
+            signature_size mark !!
+        end
+    end
+
+    layers kind + finish
+end
+
+func parse_type_after tok ptr@Token prefix int64 : int64 in
+    tok prefix parse_type_at let kind finish
+
+    if finish tok Token.length ?? != then
+        tok Token.pos
+        kind type_base let base
+        if base undeclared? then
+            "unknown generic type, declare it before its first use: "
+        else "too many type arguments: " end
+        tok Token.start ?? tok Token.length ?? copy_text struct_error
+    end
+    kind
+end
+
+func parse_type ptr@Token : int64 in 0 parse_type_after end
+
+; Stores a count followed by at most n types, and returns the index after the count
+func parse_type_args tok ptr@Token offset int64 n int64 : int64 int64 in
+    declare args int64 MAX_TYPE_PARAMS
+    0 let count
+
+    while count n < offset tok Token.length ?? < && do
+        var rest Token
+        offset 1 + let offset
+        tok offset tok Token.length ?? offset - rest sub_token
+        rest 0 parse_type_at let kind finish
+        args count + kind !!
+        count 1 + let count
+        offset finish + let offset
+    end
+
+    count add_signature_type
+    signature_size ?? let list
+    0 let i
+    while i count < do
+        args i + ?? add_signature_type
+        i 1 + let i
+    end
+    list offset
+end
+
+func parse_type_params tok ptr@Token offset int64 index int64 : in
+    index generic_for let fn
+    MAX_TYPE_PARAMS sizeof@TypeParam calloc ptr@TypeParam let params
+    if params NULL = then "nara: cannot allocate type parameters" eputs 1 exit end
+
+    fn Function.type_params params !!
+    fn Function.type_args signature_types signature_size ?? + !!
+    generic_index index !!
+
+    while offset tok Token.length ?? < do
+        var rest Token
+        var param Token
+        offset 1 + let offset
+        tok offset tok Token.length ?? offset - rest sub_token
+        rest 0 rest name_length param sub_token
+
+        if param Token.length ?? 0 = then param Token.pos "expected type parameter after '@'" lexer_error end
+        if param Token.start ?? param Token.length ?? find_type_param then
+            param Token.pos "duplicate type parameter" lexer_error
+        end
+        param check_name
+        param check_unqualified
+
+        fn Function.type_param_count ?? let n
+        if n MAX_TYPE_PARAMS = then param Token.pos "too many type parameters" lexer_error end
+
+        params n + TypeParam.name param Token.start ?? !!
+        params n + TypeParam.length param Token.length ?? !!
+        fn Function.type_param_count n 1 + !!
+        index MAX_TYPE_PARAMS * n + TYPE_PARAM + add_signature_type
+        offset param Token.length ?? + let offset
+    end
+end
+
+func signature_error pos ptr@Position expected char actual string : in
+    pos "error" diagnostic
+    "expected " eprints expected keyword_token eprints
+    " but got " eprints actual eputs 1 exit
+end
+
+func parameter_name? tok ptr@Token : bool in
+    tok Token.start ?? tok Token.length ?? let text len
+    text len find_type drop let kind
+
+    tok parse_word IDENT = tok name_length len = && tok "any" word_is? ! &&
+    kind 0 = kind undeclared? || &&
+end
+
+func parse_parameter_name lexer ptr@Lexer tok ptr@Token names ptr@Instruction count int64 : in
+    names count + let name
+    tok check_unqualified
+    tok name read_instruction
+    name Instruction.steps 1 char !!
+
+    0 let i
+
+    while i count < do
+        if names i + name same_word? then name "error" "duplicate parameter: " identifier_error end
+        i 1 + let i
+    end
+
+    if lexer tok next_token ! then lexer Lexer.pos "expected type" lexer_error end
+
+    if tok Token.kind ?? TOK_WORD != tok parse_word keyword_token NULL != || then
+        name "error" "expected type after parameter name: " identifier_error
+    end
+end
+
+; Returns how many parameters were named. Without a destination for names, none can be.
+func parse_types lexer ptr@Lexer fn ptr@Function closer char names ptr@Instruction : int64 in
+    var tok Token
+    0 let named
+    ':' let expected
+    fn Function.inputs signature_types signature_size ?? + !!
+
+    while true do
+        if lexer tok next_token ! then lexer Lexer.pos expected "TokEOF" signature_error end
+
+        tok Token.kind ?? TOK_EOL = let newline
+        if newline then
+            if expected ':' = then tok Token.pos expected "TokEOL" signature_error end
+            if lexer tok next_token ! then lexer Lexer.pos expected "TokEOF" signature_error end
+            if tok Token.kind ?? TOK_EOL = then tok Token.pos expected "TokEOL" signature_error end
+        end
+
+        if tok Token.kind ?? TOK_OP = tok Token.op ?? ':' = && then
+            if expected ':' != then tok Token.pos expected "TokColon" signature_error end
+
+            closer let expected
+            fn Function.outputs signature_types signature_size ?? + !!
+
+        elif tok Token.kind ?? TOK_WORD = tok "in" word_is? tok "end" word_is? || && then
+            tok parse_word let op
+            if op expected != then tok Token.pos expected op keyword_token signature_error end
+
+            named return
+
+        else
+            if tok Token.kind ?? TOK_INT = then
+                tok Token.pos "error" diagnostic
+                "expected " eprints expected keyword_token eprints
+                " but got TokIntLit " eprints tok token_integer eprint_int "" eputs 1 exit
+            end
+
+            if newline then
+                tok Token.pos if closer OP_IN = then "expected in" else "expected end" end lexer_error
+            end
+
+            if tok Token.kind ?? TOK_WORD != then tok Token.pos "expected type" lexer_error end
+
+            if names NULL != expected ':' = && then
+                if tok parameter_name? then
+                    lexer tok names named parse_parameter_name
+                    named 1 + let named
+                elif named then
+                    tok Token.pos "unnamed parameter after a named one" lexer_error
+                end
+            end
+
+            tok parse_type let kind
+            if kind TYPE_ANY = then
+                tok Token.pos "function signatures cannot use 'any' (use ptr@any or a concrete type)" lexer_error
+            end
+
+            if kind struct_type? then
+                kind layout_for Layout.signature let pos
+                if pos Position.line ?? 0 = then pos tok Token.pos sizeof@Position memcpy end
+            end
+
+            kind add_signature_type
+
+            if expected ':' != then fn Function.results else fn Function.arity end dup ?? 1 + !!
+        end
+    end
+    0
+end
+
+func check_conflict pos ptr@Position name ptr@Instruction message string other ptr@Instruction : in
+    if other NULL = then return end
+    if other Instruction.pos Position.file ?? name private_name? in_scope? ! then return end
+
+    pos "error" diagnostic message eprints name write_name "" eputs
+    other Instruction.pos "note" diagnostic "first defined here" eputs
+    1 exit
+end
+
+func check_duplicate pos ptr@Position name ptr@Instruction message string : in
+    pos name message functions name find_function + Function.declaration ?? check_conflict
+    pos name message constants name find_constant + Constant.name ?? check_conflict
+end
+
+func private_owner? ins ptr@Instruction : bool in
+    ins field_owner drop let owner
+    if owner then owner private_type? else false end
+end
+
+; Named parameters become a let at the start of the body
+func parse_signature lexer ptr@Lexer ins ptr@Instruction start int64 : int64 in
+    var tok Token
+    var name Token
+    lexer tok name expect_declaration
+
+    ins Instruction.word name Token.start ?? !!
+    ins Instruction.length name Token.length ?? !!
+
+    ins private_declaration ?? ins private_owner? || mark_private
+    name Token.pos ins "duplicate function: " check_duplicate
+
+    function_count dup ?? 1 + !!
+    ins Instruction.value function_count ?? !!
+    functions function_count ?? + let fn
+    fn Function.declaration ins !!
+    fn Function.space current_namespace ?? !!
+    fn Function.start start !!
+
+    ins function_head let head
+    fn Function.previous head ?? !!
+    head function_count ?? !!
+
+    generic_index 0 !!
+    tok name_length let len
+    if len tok Token.length ?? < then
+        tok len function_count ?? parse_type_params
+    end
+
+    lexer fn OP_IN ins 2 + parse_types let named
+    if named 0 = then 0 return end
+
+    ins 1 + let binding
+    binding ins sizeof@Instruction memcpy
+    binding Instruction.op OP_LET !!
+    binding Instruction.steps 1 char !!
+    binding Instruction.value named !!
+    named 1 +
+end
+
+func parse_functype lexer ptr@Lexer : in
+    var tok Token
+    lexer tok "invalid function type name: " "duplicate type: " declare_layout let layout
+    lexer layout Layout.function OP_END NULL ptr@Instruction parse_types drop
+    generic_index 0 !!
+end
+
+; An alias must come before its first use, so every type ID is final once parsed
+func parse_typealias lexer ptr@Lexer : in
+    var tok Token
+    if lexer tok next_token ! then lexer Lexer.pos "expected identifier" lexer_error end
+    tok check_unreserved
+    tok "any" word_is? let invalid
+    tok qualify_token
+
+    tok Token.start ?? tok Token.length ?? let text len
+    text len copy_text let name
+    private_declaration ?? let hidden
+
+    text len NULL find_alias let alias
+    if alias NULL != then
+        if alias TypeAlias.file ?? hidden in_scope? then tok Token.pos "duplicate type: " name struct_error end
+    end
+
+    text len NULL find_struct let kind
+    if kind then
+        kind layout_for Layout.pos Position.file ?? let file
+        if kind undeclared? ! file hidden in_scope? && then tok Token.pos "duplicate type: " name struct_error end
+        if kind undeclared? hidden ! && then
+            tok Token.pos "type alias must come before its first use: " name struct_error
+        end
+    end
+
+    if hidden then tok Token.pos text len 0 claim_private_type drop else tok check_name end
+    if invalid name '.' strcontains? || name '@' strcontains? || then
+        tok Token.pos "invalid type alias name: " name struct_error
+    end
+    tok Token.pos name check_outer_type
+
+    lexer tok expect_type
+    tok parse_type let kind
+
+    alias_count ?? let i
+    if i LIMIT = then tok Token.pos "too many type aliases" lexer_error end
+    aliases i + let entry
+    entry TypeAlias.name name !!
+    entry TypeAlias.kind kind !!
+    entry TypeAlias.file current_file ?? !!
+    entry TypeAlias.hidden hidden !!
+    alias_count i 1 + !!
+end
+
+func parse_namespace lexer ptr@Lexer ins ptr@Instruction : in
+    var tok Token
+    if lexer tok next_token ! then lexer Lexer.pos "expected identifier" lexer_error end
+    tok check_unreserved
+    tok check_plain_name
+
+    tok Token.start ?? tok Token.length ?? copy_text let name
+    if name '.' strcontains? then tok Token.pos "invalid namespace name: " name struct_error end
+    tok qualify_token
+
+    tok Token.length ?? let len
+    len 3 + malloc ptr@char let prefix
+    if prefix NULL = then "nara: cannot allocate namespace name" eputs 1 exit end
+    prefix tok Token.start ?? len memcpy
+    prefix len + "::" strcpy
+
+    if lexer tok lex ! then lexer Lexer.pos "expected in" lexer_error end
+    if tok Token.kind ?? TOK_WORD != tok "in" word_is? ! || then tok Token.pos "expected in" lexer_error end
+
+    ins Instruction.op OP_NOP !!
+    ins private_declaration ?? mark_private
+    ins Instruction.word prefix !!
+    ins Instruction.length len 2 + !!
+    ins Instruction.value current_namespace ?? int64 !!
+    current_namespace ins !!
+end
+
+func check_namespace_closed : in
+    current_namespace ?? let opening
+    if opening NULL != then opening "expected end" parse_error end
+end
+
+; Unclosed keywords link backwards until end replaces the links with jump targets
+func close_if code ptr@Instruction top int64 finish int64 : int64 in
+    finish let next
+
+    while code top + Instruction.op ?? OP_IF != do
+        code top + let ins
+        ins Instruction.value ?? let previous
+
+        if ins Instruction.op ?? OP_THEN = then
+            ins Instruction.value next !!
+
+        else
+            ins Instruction.value finish !!
+        end
+
+        top let next
+        previous let top
+    end
+
+    code top + Instruction.value ??
+end
+
+func starts_loop? op char : bool in
+    op OP_WHILE = op OP_FOR = ||
+end
+
+func starts_condition? op char : bool in
+    op OP_IF = op OP_ELIF = || op starts_loop? ||
+end
+
+func loop_jump? char : bool in
+    dup OP_BREAK = swap OP_CONTINUE = ||
+end
+
+func statement? op char : bool in
+    op OP_RETURN = op loop_jump? || op OP_LET = || op OP_VAR = || op OP_DECLARE = ||
+end
+
+func declaration? op char : bool in
+    op OP_FUNC = op OP_STRUCT = || op OP_FUNCTYPE = || op OP_TYPEALIAS = || op OP_NAMESPACE = ||
+    op OP_VAR = || op OP_DECLARE = || op OP_CONST = ||
+end
+
+; Replaces the keyword with the declaration that must follow it on the same line
+func parse_private lexer ptr@Lexer tok ptr@Token ins ptr@Instruction : in
+    var keyword Instruction
+    keyword ins sizeof@Instruction memcpy
+
+    if lexer tok lex then
+        tok ins read_instruction
+        tok Token.pos Position.file ?? keyword Instruction.pos Position.file ?? = let same_file
+        if ins Instruction.op ?? declaration? same_file && tok Token.newline ?? ! && then return end
+    end
+
+    keyword "expected a declaration after 'private'" parse_error
+end
+
+func in_private_namespace? : bool in
+    current_namespace ?? let space
+    if space NULL = then false else space private_name? end
+end
+
+func keyword_token op char : string in
+    if op OP_IF = then "TokIf"
+    elif op OP_THEN = then "TokThen"
+    elif op OP_ELIF = then "TokElif"
+    elif op OP_ELSE = then "TokElse"
+    elif op OP_WHILE = then "TokWhile"
+    elif op OP_FOR = then "TokFor"
+    elif op OP_DO = then "TokDo"
+    elif op OP_BREAK = then "TokBreak"
+    elif op OP_CONTINUE = then "TokContinue"
+    elif op OP_END = then "TokEnd"
+    elif op OP_STRUCT = then "TokStruct"
+    elif op OP_FUNC = then "TokFunc"
+    elif op OP_FUNCTYPE = then "TokFuncType"
+    elif op OP_TYPEALIAS = then "TokTypeAlias"
+    elif op OP_NAMESPACE = then "TokNamespace"
+    elif op OP_PRIVATE = then "TokPrivate"
+    elif op OP_IN = then "TokIn"
+    elif op OP_RETURN = then "TokReturn"
+    elif op OP_LET = then "TokLet"
+    elif op OP_VAR = then "TokVar"
+    elif op OP_DECLARE = then "TokDeclare"
+    elif op OP_CONST = then "TokConst"
+    elif op ':' = then "TokColon"
+    elif op '[' = then "TokLBracket"
+    elif op ']' = then "TokRBracket"
+    else NULL ptr@char end
+end
+
+func unexpected_keyword ins ptr@Instruction : in
+    ins Instruction.pos "error" diagnostic
+    "unexpected token in expression: " eprints ins Instruction.op ?? keyword_token eputs 1 exit
+end
+
+; A closing bracket becomes storage, its name, the address, the stores and the count
+define ARRAY_EXTRA 4
+
+func expand_array opening ptr@Instruction ins ptr@Instruction : in
+    if token_count ?? ARRAY_EXTRA + LIMIT > then opening "too many tokens" parse_error end
+    token_count dup ?? ARRAY_EXTRA + !!
+
+    0 let i
+    while i ARRAY_EXTRA <= do
+        ins i + opening sizeof@Instruction memcpy
+        i 1 + let i
+    end
+
+    ins Instruction.op ']' !!
+    ins Instruction.value 1 !!
+
+    ins 1 + let name
+    name Instruction.word "array literal" !!
+    name Instruction.length 13 !!
+
+    ins 2 + Instruction.op IDENT !!
+    ins 3 + Instruction.op STORE_ARRAY !!
+    ins 4 + Instruction.op PUSH_INT !!
+end
+
+func link_branch code ptr@Instruction i int64 top int64 newline bool : int64 in
+    code i + let ins
+    ins Instruction.op ?? let op
+    '\0' let open_op
+
+    if top 0 >= then
+        code top + let opening
+        opening Instruction.op ?? let open_op
+
+        if open_op starts_condition? then
+            if newline then
+                if open_op starts_loop? then opening "expected do on the same line" parse_error end
+
+                opening "expected then on the same line" parse_error
+            end
+
+            if op statement? then
+                ins unexpected_keyword
+            end
+
+            if op starts_condition? op OP_ELSE = || op OP_END = || then
+                if open_op starts_loop? then ins "expected do" parse_error end
+
+                ins "expected then" parse_error
+            end
+        end
+    end
+
+    if op OP_THEN = then
+        if open_op OP_IF != open_op OP_ELIF != && then ins "unexpected then" parse_error end
+
+    elif op OP_DO = then
+        if open_op starts_loop? ! then ins "unexpected do" parse_error end
+
+    elif op OP_ELIF = then
+        if open_op OP_THEN != then ins "unexpected elif" parse_error end
+
+    elif op OP_ELSE = then
+        if open_op OP_THEN != then ins "unexpected else" parse_error end
+
+    elif op OP_END = then
+        if top 0 < then ins "unexpected end" parse_error end
+        if open_op '[' = then ins "expected ]" parse_error end
+
+        if open_op OP_DO = then
+            code top + let marker
+            marker Instruction.value ?? let start
+            marker Instruction.value i !!
+            ins Instruction.op OP_LOOP !!
+            ins Instruction.value start !!
+            code start + Instruction.value ?? return
+        end
+
+        code top i close_if return
+
+    elif op ']' = then
+        if open_op '[' != then ins "unexpected ]" parse_error end
+        code top + ins expand_array
+        code top + Instruction.value ?? return
+
+    elif op OP_IF != op starts_loop? ! && op '[' != && then
+        top return
+    end
+
+    ins Instruction.value top !!
+    i
+end
+
+func read_instruction tok ptr@Token ins ptr@Instruction : in
+    ins Instruction.pos tok Token.pos sizeof@Position memcpy
+    ins false mark_private
+    tok Token.start ?? let start
+
+    if tok Token.kind ?? TOK_INT = then
+        ins Instruction.op PUSH_INT !!
+        ins Instruction.value tok token_integer !!
+
+    elif tok Token.kind ?? TOK_FLOAT = then
+        ins Instruction.op PUSH_FLOAT !!
+        ins Instruction.value start tok Token.length ?? float_bits !!
+
+    elif tok Token.kind ?? TOK_CHAR = then
+        ins Instruction.op PUSH_CHAR !!
+        ins Instruction.value tok Token.op ?? int64 !!
+
+    elif tok Token.kind ?? TOK_STRING = then
+        ins Instruction.op PUSH_STRING !!
+        ins Instruction.word start !!
+        ins Instruction.length tok Token.length ?? !!
+        ins Instruction.value 0 !!
+
+    else
+        if tok Token.kind ?? TOK_OP = then
+            ins Instruction.op tok Token.op ?? !!
+
+        else
+            ins Instruction.op tok parse_word !!
+            if ins Instruction.op ?? OP_SYSCALL = then ins Instruction.value tok syscall_arity !! end
+            if ins Instruction.op ?? CAST_FIXED = then ins Instruction.integer tok parse_type char !! end
+            if ins Instruction.op ?? IDENT = then ins Instruction.value 0 !! end
+            if ins Instruction.op ?? CAST_INT = ins Instruction.op ?? CAST_FLOAT = || then tok parse_type drop end
+            if ins Instruction.op ?? CAST_PTR = ins Instruction.op ?? CAST_TYPE = || then ins Instruction.value tok parse_type !! end
+            if ins Instruction.op ?? OP_SIZEOF = then ins Instruction.value tok 7 parse_type_after !! end
+        end
+
+        ins Instruction.word start !!
+        ins Instruction.length tok Token.length ?? !!
+
+        if ins Instruction.op ?? IDENT = tok name_length tok Token.length ?? < && then
+            ins Instruction.length tok name_length !!
+            tok tok name_length MAX_TYPE_PARAMS parse_type_args let list finish
+            if finish tok Token.length ?? != then ins "too many type arguments" parse_error end
+            ins Instruction.value list !!
+        end
+    end
+end
+
+func parse_storage lexer ptr@Lexer ins ptr@Instruction global bool : int64 in
+    var tok Token
+    var declared Token
+    ins 1 + let name
+
+    if global then
+        lexer tok declared expect_declaration
+        tok check_plain_name
+        declared name read_instruction
+        name private_declaration ?? mark_private
+    else
+        lexer tok expect_name
+        tok check_plain_name
+        tok name read_instruction
+    end
+
+    lexer tok expect_type
+    name Instruction.value tok parse_type !!
+
+    1 let n
+    if ins Instruction.op ?? OP_DECLARE = then
+        while lexer tok next_token do
+            if tok Token.kind ?? TOK_EOL = then ins Instruction.value n !! n return end
+
+            n 1 + let n
+            ins n + let expr
+            tok expr read_instruction
+            if expr Instruction.op ?? keyword_token NULL != then expr unexpected_keyword end
+            if global expr Instruction.op ?? IDENT = && then expr use_constant drop end
+        end
+    end
+
+    ins Instruction.value n !!
+    n
+end
+
+; The name and do in for a b x do become these instructions, which take a and b from the stack.
+; The first two are only kept for a pointer and a count.
+;   over + let cursor limit
+;   while cursor limit < do cursor ?? let x cursor 1 + let cursor
+define FOR_CURSOR 3
+define FOR_LIMIT 4
+define FOR_ITEM 5
+define FOR_WHILE 6
+define FOR_DO 10
+define FOR_READ 12
+define FOR_SIZE 20
+
+func set_operation ins ptr@Instruction op char value int64 : in
+    ins Instruction.op op !!
+    ins Instruction.value value !!
+end
+
+; The space keeps a hidden name apart from every name in the program
+func set_hidden_name ins ptr@Instruction text string : in
+    ins IDENT 0 set_operation
+    ins Instruction.word text !!
+    ins Instruction.length text strlen !!
+end
+
+func expand_for opening ptr@Instruction ins ptr@Instruction outer int64 index int64 : in
+    var name Instruction
+    name ins sizeof@Instruction memcpy
+
+    if ins opening = name Instruction.op ?? IDENT != || then ins 1 + "expected identifier" parse_error end
+    if name Instruction.value ?? then name "this name cannot contain '@'" parse_error end
+    if name Instruction.word ?? name Instruction.length ?? has_namespace? then
+        name "this name cannot contain '::'" parse_error
+    end
+
+    ; The name and do are already counted
+    if token_count ?? FOR_SIZE 2 - + LIMIT > then opening "too many tokens" parse_error end
+    token_count dup ?? FOR_SIZE 2 - + !!
+
+    0 let i
+    while i FOR_SIZE < do
+        ins i + opening sizeof@Instruction memcpy
+        i 1 + let i
+    end
+
+    opening Instruction.op OP_NOP !!
+
+    ins 1 + '+' 0 set_operation
+    ins 2 + OP_LET 2 set_operation
+    ins FOR_CURSOR + "for cursor" set_hidden_name
+    ins FOR_LIMIT + "for limit" set_hidden_name
+
+    ins FOR_ITEM + name sizeof@Instruction memcpy
+    ins FOR_ITEM + Instruction.op OP_NOP !!
+
+    ins FOR_WHILE + OP_WHILE outer set_operation
+    ins 7 + "for cursor" set_hidden_name
+    ins 8 + "for limit" set_hidden_name
+    ins 9 + '<' 0 set_operation
+    ins FOR_DO + OP_DO index FOR_WHILE + set_operation
+
+    ins 11 + "for cursor" set_hidden_name
+    ins FOR_READ + OP_READ 0 set_operation
+    ins 13 + OP_LET 1 set_operation
+    ins 14 + name sizeof@Instruction memcpy
+
+    ins 15 + "for cursor" set_hidden_name
+    ins 16 + PUSH_INT 1 set_operation
+    ins 17 + '+' 0 set_operation
+    ins 18 + OP_LET 1 set_operation
+    ins 19 + "for cursor" set_hidden_name
+end
+
+func parse lexer ptr@Lexer code ptr@Instruction : int64 in
+    var tok Token
+    0 let count
+    -1 let top
+    -1 let binding
+    0 let active
+    0 let arrays
+
+    while lexer tok lex do
+        code count + let ins
+        tok ins read_instruction
+
+        if binding 0 >= then
+            code binding + let keyword
+
+            if ins Instruction.op ?? IDENT = tok Token.newline ?? ! && then
+                tok check_plain_name
+                keyword Instruction.value dup ?? 1 + !!
+
+            else
+                if keyword Instruction.value ?? 0 = then
+                    if tok Token.newline ?? then keyword else ins end "expected identifier after 'let'" parse_error
+                end
+                -1 let binding
+            end
+        end
+
+        in_private_namespace? let hidden
+        if ins Instruction.op ?? OP_PRIVATE = then
+            if active top 0 >= || then ins unexpected_keyword end
+            lexer tok ins parse_private
+            true let hidden
+        end
+        private_declaration hidden !!
+
+        if ins Instruction.op ?? OP_LET = then
+            count let binding
+            ins Instruction.value 0 !!
+        end
+
+        if ins Instruction.op ?? OP_RETURN = then ins Instruction.value active !! end
+
+        ins Instruction.op ?? let op
+
+        if op OP_FUNC = op OP_END = || op OP_ELSE = || op OP_ELIF = || op OP_THEN = || op OP_DO = || then
+            ins Instruction.steps 0 char !!
+        else
+            ins Instruction.steps 1 char !!
+        end
+
+        op OP_STRUCT = op OP_FUNCTYPE = || op OP_TYPEALIAS = || let type_declaration
+        if type_declaration op OP_FUNC = || op OP_NAMESPACE = || op OP_CONST = || active top 0 >= || && then ins unexpected_keyword end
+        if arrays op statement? op starts_loop? || && then ins unexpected_keyword end
+
+        current_namespace ?? NULL != active 0 = && let in_namespace
+        if in_namespace op declaration? ! && op OP_END != && then
+            ins "only declarations are allowed in a namespace" parse_error
+        end
+
+        if op OP_STRUCT = then
+            lexer parse_struct
+
+        elif op OP_FUNCTYPE = then
+            lexer parse_functype
+
+        elif op OP_TYPEALIAS = then
+            lexer parse_typealias
+
+        elif op OP_NAMESPACE = then
+            lexer ins parse_namespace
+
+        elif op OP_END = in_namespace && then
+            ins Instruction.op OP_NOP !!
+            current_namespace current_namespace ?? outer_namespace !!
+
+        elif op OP_FUNC = then
+            lexer ins count parse_signature count + let count
+            function_count ?? let active
+
+        elif op OP_CONST = then
+            count lexer ins parse_constant + let count
+
+        elif op OP_VAR = op OP_DECLARE = || then
+            code count top tok Token.newline ?? link_branch let top
+            count lexer ins active 0 = parse_storage + let count
+
+        elif op OP_IN = op ':' = || then
+            ins unexpected_keyword
+
+        elif op OP_END = top 0 < && active 0 != && then
+            functions active + Function.finish count !!
+            ins Instruction.op OP_RETURN !!
+            ins Instruction.value active !!
+            0 let active
+            generic_index 0 !!
+
+        else
+            code count top tok Token.newline ?? link_branch let top
+
+            if op '[' = then arrays 1 + let arrays
+            elif op ']' = then
+                arrays 1 - let arrays
+                count ARRAY_EXTRA + let count
+
+            elif op OP_DO = then
+                code ins Instruction.value ?? + let opening
+                if opening Instruction.op ?? OP_FOR = then
+                    count 1 - let start
+                    opening code start + opening Instruction.value ?? start expand_for
+                    start FOR_DO + let top
+                    start FOR_SIZE 1 - + let count
+                end
+            end
+        end
+
+        if type_declaration ! then count 1 + let count end
+    end
+
+    if binding 0 >= then
+        code binding + let keyword
+        if keyword Instruction.value ?? 0 = then keyword "expected identifier after 'let'" parse_error end
+    end
+
+    if top 0 >= then
+        code top + let opening
+        opening Instruction.op ?? let op
+
+        if op starts_loop? then opening "expected do" parse_error end
+
+        if op '[' = then opening "expected ]" parse_error end
+
+        if op OP_IF = op OP_ELIF = || then opening "expected then" parse_error end
+
+        opening "expected end" parse_error
+    end
+
+    if active then lexer Lexer.pos "unexpected token in expression: TokEOF" lexer_error end
+    check_namespace_closed
+
+    code count resolve_layouts
+    count
+end

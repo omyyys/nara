@@ -14,14 +14,14 @@ NOISE = 0.02
 
 def gather_programs():
     programs = {}
-    for source in sorted((ROOT / "benchmarks" / "programs").glob("*.sbpl")):
+    for source in sorted((ROOT / "benchmarks" / "programs").glob("*.nara")):
         summary = source.read_text().split("\n", 1)[0].lstrip("; ")
         programs[source.stem] = (summary, source, [])
 
-    pi = ROOT / "examples" / "pi.sbpl"
+    pi = ROOT / "examples" / "pi.nara"
     programs["pi"] = ("decimal arithmetic", pi, ["1000"])
-    programs["compiler"] = ("sbpl itself, interpreting pi",
-                            ROOT / "src" / "sbpl.sbpl", ["-s", "--interpret", pi, "--", "60"])
+    programs["compiler"] = ("Nara itself, interpreting pi",
+                            ROOT / "src" / "nara.nara", ["-s", "--interpret", pi, "--", "60"])
     return programs
 
 
@@ -104,7 +104,7 @@ def main():
     speedups = []
     failures = []
 
-    with tempfile.TemporaryDirectory(prefix="sbpl-bench-") as folder:
+    with tempfile.TemporaryDirectory(prefix="nara-bench-") as folder:
         folder = Path(folder)
         (folder / "std").symlink_to(ROOT / "std", target_is_directory=True)
 

@@ -1,3 +1,0 @@
-namespace geo in
-    include "stdio.sbpl"
-end

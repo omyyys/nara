@@ -1,6 +1,6 @@
 1:1: type error: for requires two int64 values, a pointer and an int64 count, or two pointers of the same type but got [uint8, uint8]
-for_range.sbpl:2:1: type error: for requires two int64 values, a pointer and an int64 count, or two pointers of the same type but got [int64, float64]
-for_range.sbpl:3:1: type error: for requires two int64 values, a pointer and an int64 count, or two pointers of the same type but got [int64, ptr@char]
-for_range.sbpl:4:1: type error: for requires two int64 values, a pointer and an int64 count, or two pointers of the same type but got [ptr@char, ptr@int64]
-for_range.sbpl:5:1: type error: for requires at least 2 elements on stack
+for_range.nara:2:1: type error: for requires two int64 values, a pointer and an int64 count, or two pointers of the same type but got [int64, float64]
+for_range.nara:3:1: type error: for requires two int64 values, a pointer and an int64 count, or two pointers of the same type but got [int64, ptr@char]
+for_range.nara:4:1: type error: for requires two int64 values, a pointer and an int64 count, or two pointers of the same type but got [ptr@char, ptr@int64]
+for_range.nara:5:1: type error: for requires at least 2 elements on stack
 5 errors

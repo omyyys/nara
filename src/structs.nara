@@ -1,0 +1,496 @@
+define TYPE_STRUCT 16
+define MAX_LAYOUT_SIZE 9223372036854775800
+define MAX_LAYOUT_DEPTH 64
+
+struct Field in
+    name string
+    kind int64
+    offset int64
+end
+
+struct Layout in
+    name string
+    first Token
+    pos Position
+    hidden bool
+    signature Position
+    parent ptr@Layout
+    fields ptr@Field
+    count int64
+    alignment int64
+    size int64
+    function Function
+end
+
+declare layouts Layout LIMIT
+declare fields Field LIMIT
+var layout_count int64
+var field_count int64
+
+func struct_type? kind int64 : bool in
+    kind TYPE_STRUCT >= kind TYPE_PARAM < &&
+end
+
+func layout_for int64 : ptr@Layout in TYPE_STRUCT - layouts + end
+
+func function_type? kind int64 : bool in
+    if kind struct_type? ! then false return end
+
+    kind struct_function let fn
+    if fn Function.template ?? then fn Function.template ?? generic_for let fn end
+    fn Function.outputs ?? NULL !=
+end
+
+func undeclared? kind int64 : bool in
+    if kind struct_type? then kind layout_for Layout.pos Position.line ?? 0 = else false end
+end
+
+func type_size kind int64 : int64 in
+    if kind struct_type? then
+        kind layout_for let layout
+        layout NULL ptr@Layout build_layout
+        layout Layout.size ?? return
+    end
+
+    if kind TYPE_INT8 = kind TYPE_UINT8 = || kind TYPE_CHAR = || kind TYPE_ANY = || then 1
+    elif kind TYPE_INT16 = kind TYPE_UINT16 = || then 2
+    elif kind TYPE_INT32 = kind TYPE_UINT32 = || then 4
+    else 8 end
+end
+
+func integer_bits int64 : int64 in
+    if dup 0 = then drop 64 else type_size 8 * end
+end
+
+; The opening instruction of a namespace holds its prefix, such as net::, and the namespace around it
+var current_namespace ptr@Instruction
+
+func outer_namespace ptr@Instruction : ptr@Instruction in Instruction.value ?? ptr@Instruction end
+
+func qualify text string len int64 space ptr@Instruction : string int64 in
+    if space NULL = then text len return end
+
+    space Instruction.length ?? let prefix
+    prefix len + 1 + malloc ptr@char let name
+    if name NULL = then "nara: cannot allocate qualified name" eputs 1 exit end
+
+    name space Instruction.word ?? prefix memcpy
+    name prefix + text len memcpy
+    name prefix len + + '\0' !!
+    name prefix len +
+end
+
+func qualified_as? name string text string len int64 space ptr@Instruction : bool in
+    if space NULL = then 0 else space Instruction.length ?? end let prefix
+    if name strlen prefix len + != then false return end
+
+    if prefix then
+        if name space Instruction.word ?? prefix memeq? ! then false return end
+    end
+    name prefix + text len memeq?
+end
+
+; Set while parsing a declaration that is only visible in its own file
+var private_declaration bool
+
+func private_type? int64 : bool in layout_for Layout.hidden ?? end
+
+; A private type comes before a public one with the same name
+func find_struct text string len int64 space ptr@Instruction : int64 in
+    0 let public
+    0 let i
+
+    while i layout_count ?? < do
+        layouts i + let layout
+        if layout Layout.name ?? text len space qualified_as? then
+            if layout Layout.hidden ?? then
+                if layout Layout.pos Position.file ?? true in_scope? then TYPE_STRUCT i + return end
+            elif public 0 = then
+                TYPE_STRUCT i + let public
+            end
+        end
+        i 1 + let i
+    end
+
+    public
+end
+
+struct TypeAlias in
+    name string
+    kind int64
+    file string
+    hidden bool
+end
+
+declare aliases TypeAlias LIMIT
+var alias_count int64
+
+func find_alias text string len int64 space ptr@Instruction : ptr@TypeAlias in
+    NULL ptr@TypeAlias let public
+    0 let i
+
+    while i alias_count ?? < do
+        aliases i + let entry
+        if entry TypeAlias.name ?? text len space qualified_as? then
+            if entry TypeAlias.hidden ?? then
+                if entry TypeAlias.file ?? true in_scope? then entry return end
+            elif public NULL = then
+                entry let public
+            end
+        end
+        i 1 + let i
+    end
+
+    public
+end
+
+; Tries the innermost namespace first, and returns the namespace that has the type
+func find_type text string len int64 : int64 ptr@Instruction in
+    current_namespace ?? let space
+
+    while true do
+        text len space find_struct let kind
+
+        ; A type that is not declared yet can only belong to the current namespace
+        if kind undeclared? space current_namespace ?? != && then 0 let kind end
+
+        text len space find_alias let alias
+        if kind then kind private_type? else false end let hidden
+        if alias NULL != hidden ! && then alias TypeAlias.kind ?? let kind end
+
+        if kind space NULL = || then kind space return end
+        space outer_namespace let space
+    end
+
+    0 NULL ptr@Instruction
+end
+
+; A name that a file has already used for a type.
+; An outer use is the name the type would have had inside the namespace that used it.
+struct TypeUse in
+    name string
+    file string
+    outer bool
+end
+
+declare type_uses TypeUse LIMIT
+var type_use_count int64
+
+; Returns whether the current file has used the name, then whether another one has
+func find_type_uses text string len int64 space ptr@Instruction outer bool : bool bool in
+    false let here
+    false let elsewhere
+    0 let i
+
+    while i type_use_count ?? < do
+        type_uses i + let entry
+        if entry TypeUse.outer ?? outer = then
+            if entry TypeUse.name ?? text len space qualified_as? then
+                if entry TypeUse.file ?? current_file ?? = then true let here else true let elsewhere end
+            end
+        end
+        i 1 + let i
+    end
+
+    here elsewhere
+end
+
+func record_type_use text string len int64 space ptr@Instruction outer bool : in
+    text len space outer find_type_uses drop let here
+    if here then return end
+
+    type_use_count ?? let i
+    if i LIMIT = then "too many types used" eputs 1 exit end
+
+    type_uses i + let entry
+    entry TypeUse.name text len space qualify copy_text !!
+    entry TypeUse.file current_file ?? !!
+    entry TypeUse.outer outer !!
+    type_use_count i 1 + !!
+end
+
+func use_type text string len int64 : int64 in
+    text len find_type let kind found
+    if kind 0 = then 0 return end
+
+    current_namespace ?? let space
+    while space found != do
+        text len space true record_type_use
+        space outer_namespace let space
+    end
+
+    text len found false record_type_use
+    kind
+end
+
+; References and definitions share one type ID, even before the layout is known.
+func add_struct tok ptr@Token text string len int64 : int64 in
+    layout_count ?? let i
+    layouts i + let layout
+    layout Layout.name text len copy_text !!
+    layout Layout.first tok sizeof@Token memcpy
+    layout_count i 1 + !!
+    TYPE_STRUCT i +
+end
+
+func find_field layout ptr@Layout text string len int64 : ptr@Field in
+    layout Layout.fields ?? let field
+    field layout Layout.count ?? + let last
+
+    while field last < do
+        field Field.name ?? let name
+        if len name strlen = then
+            if text name len memeq? then field return end
+        end
+        field 1 + let field
+    end
+    NULL ptr@Field
+end
+
+func struct_error pos ptr@Position message string name string : in
+    pos "error" diagnostic message eprints name eputs 1 exit
+end
+
+func check_outer_type pos ptr@Position name string : in
+    name name strlen NULL true find_type_uses let here elsewhere
+    if here elsewhere private_declaration ?? ! && || then
+        pos "earlier code in this namespace uses an outer type with this name: " name struct_error
+    end
+end
+
+; Earlier code in the file can only have used the name for the type now being declared
+func claim_private_type pos ptr@Position text string len int64 used int64 : int64 in
+    text len NULL false find_type_uses let here elsewhere
+    if here ! then 0 return end
+    if used undeclared? elsewhere ! && then used return end
+
+    pos "private type must come before its first use: " text len copy_text struct_error
+    0
+end
+
+func function_size_error pos ptr@Position kind int64 : in
+    pos "error" diagnostic
+    "function type has no size (use ptr@" eprints kind print_type ")" eputs 1 exit
+end
+
+func declare_layout lexer ptr@Lexer tok ptr@Token invalid string duplicate string : ptr@Layout in
+    var declared Token
+    lexer tok declared expect_qualified_name
+    if private_declaration ?? ! then declared check_name end
+    declared Token.start ?? declared Token.length ?? let text len
+
+    text len NULL find_alias let alias
+    if alias NULL != then
+        if alias TypeAlias.file ?? private_declaration ?? in_scope? then
+            tok Token.pos duplicate text len copy_text struct_error
+        end
+    end
+
+    text len NULL find_struct let used
+    if private_declaration ?? then
+        used 0 != let own
+        if own then used layout_for Layout.pos Position.file ?? current_file ?? = let own end
+        if own ! then tok Token.pos text len used claim_private_type let used end
+    end
+
+    if used then used else tok text len add_struct end let kind
+    kind layout_for let layout
+    layout Layout.name ?? let name
+
+    tok name_length let plain_len
+    if plain_len 3 = tok Token.start ?? "any" 3 memeq? && name '.' strcontains? || then
+        tok Token.pos invalid name struct_error
+    end
+    if layout Layout.fields ?? NULL != kind function_type? || then
+        tok Token.pos duplicate name struct_error
+    end
+    tok Token.pos name check_outer_type
+
+    layout Layout.pos tok Token.pos sizeof@Position memcpy
+    layout Layout.hidden private_declaration ?? !!
+    if plain_len tok Token.length ?? < then
+        if used then tok Token.pos "generic type must come before its first use: " name struct_error end
+        kind TYPE_STRUCT - LIMIT + let index
+        layout Layout.function Function.template index !!
+        layout Layout.function Function.instances index !!
+        tok plain_len index parse_type_params
+    end
+    layout
+end
+
+func parse_struct lexer ptr@Lexer : in
+    var tok Token
+    lexer tok "invalid struct name: " "duplicate struct: " declare_layout let layout
+    layout Layout.fields fields field_count ?? + !!
+
+    if lexer tok lex ! then lexer Lexer.pos "expected TokIn but got TokEOF" lexer_error end
+    if tok Token.kind ?? TOK_WORD != tok "in" word_is? ! || then
+        tok Token.pos "error" diagnostic "expected TokIn but got " eprints
+        if tok Token.kind ?? TOK_WORD = then
+            tok parse_word let op
+            if op keyword_token NULL != then op keyword_token eputs 1 exit end
+            if op IDENT = then "TokIdent" else "TokStdop" end eprints
+            " \"" eprints
+            STDERR tok Token.start ?? tok Token.length ?? sys_write drop
+            "\"" eputs 1 exit
+        end
+        if tok Token.kind ?? TOK_INT = then "TokIntLit " eprints tok token_integer eprint_int "" eputs 1 exit end
+        if tok Token.op ?? ':' = then "TokColon" eputs 1 exit end
+        "unexpected token" eputs 1 exit
+    end
+
+    while lexer tok lex do
+        if tok Token.kind ?? TOK_WORD = tok "end" word_is? && then
+            if layout Layout.count ?? 0 = then
+                layout Layout.pos "struct must have at least one field" lexer_error
+            end
+            generic_index 0 !!
+            return
+        end
+
+        tok check_name
+        tok check_plain_name
+        tok Token.start ?? let text
+        tok Token.length ?? let len
+        layout text len find_field let previous
+        if previous NULL != then
+            tok Token.pos "duplicate field: " previous Field.name ?? struct_error
+        end
+
+        fields field_count ?? + let field
+        field Field.name text len copy_text !!
+        lexer tok expect_type
+        tok parse_type let kind
+        if kind TYPE_ANY = then tok Token.pos "field type cannot be any (use ptr@any)" lexer_error end
+
+        field Field.kind kind !!
+        field_count dup ?? 1 + !!
+        layout Layout.count dup ?? 1 + !!
+    end
+
+    lexer Lexer.pos "expected identifier" lexer_error
+end
+
+func align_size size int64 alignment int64 : int64 in
+    size alignment 1 - + 0 alignment - &
+end
+
+func report_cycle start ptr@Layout current ptr@Layout : in
+    start let first
+    while current start != do
+        current Layout.name ?? let a
+        first Layout.name ?? let b
+        while a ?? b ?? = do
+            a 1 + let a
+            b 1 + let b
+        end
+        if a ?? b ?? < then current let first end
+        current Layout.parent ?? let current
+    end
+    first Layout.pos "recursive by-value struct: " first Layout.name ?? struct_error
+end
+
+func build_layout layout ptr@Layout parent ptr@Layout : in
+    if layout Layout.fields ?? NULL = then
+        if layout Layout.function Function.template ?? 0 = then return end
+        layout instance_fields
+    end
+    if layout Layout.size ?? -1 = then layout parent report_cycle end
+    if layout Layout.size ?? then return end
+
+    layout Layout.parent parent !!
+    if parent NULL != then
+        parent Layout.function Function.depth ?? 1 + let depth
+        layout Layout.function Function.depth depth !!
+        if depth MAX_LAYOUT_DEPTH > layout Layout.function Function.template ?? 0 != && then
+            layout Layout.pos "generic struct is nested too deeply: " layout Layout.name ?? struct_error
+        end
+    end
+    layout Layout.size -1 !!
+    1 let alignment
+    0 let size
+    0 let i
+    while i layout Layout.count ?? < do
+        layout Layout.fields ?? i + let field
+        field Field.kind ?? let kind
+        if kind struct_type? then
+            kind layout_for let nested
+            if kind function_type? then layout Layout.pos kind function_size_error end
+            nested layout build_layout
+            nested Layout.alignment ??
+        else
+            kind type_size
+        end let a
+
+        if a alignment > then a let alignment end
+        size a align_size let offset
+        field Field.offset offset !!
+
+        kind type_size let width
+        if offset MAX_LAYOUT_SIZE width - > then
+            layout Layout.pos "struct too large: " layout Layout.name ?? struct_error
+        end
+        offset width + let size
+        i 1 + let i
+    end
+
+    layout Layout.alignment alignment !!
+    layout Layout.size size alignment align_size !!
+end
+
+; Sizes that depend on a type parameter wait until the function is instantiated
+func resolve_sizes code ptr@Instruction count int64 : in
+    0 let i
+    while i count < do
+        code i + let ins
+        ins Instruction.op ?? let op
+
+        if op OP_VAR = op OP_DECLARE = || then
+            ins 1 + Instruction.value ?? let kind
+            if kind function_type? then ins Instruction.pos kind function_size_error end
+
+        elif op OP_SIZEOF = then
+            ins Instruction.value ?? let kind
+            if kind function_type? then ins Instruction.pos kind function_size_error end
+
+            if kind open_type? ! then
+                ins Instruction.op PUSH_INT !!
+                ins Instruction.value kind type_size !!
+            end
+        end
+        i 1 + let i
+    end
+end
+
+func resolve_layouts code ptr@Instruction count int64 : in
+    0 let i
+    while i layout_count ?? < do
+        layouts i + let layout
+        TYPE_STRUCT i + function_type? let function
+        layout Layout.function Function.template ?? 0 != let generic
+        if layout Layout.fields ?? NULL = function generic || ! && then
+            layout Layout.first let tok
+            if tok parse_word OP_SIZEOF = then
+                tok Token.pos "unknown struct: " layout Layout.name ?? struct_error
+            end
+            tok Token.pos "error" diagnostic "unknown type: " eprints
+            STDERR tok Token.start ?? tok Token.length ?? sys_write drop
+            "" eputs 1 exit
+        end
+        if layout Layout.signature Position.line ?? then
+            layout Layout.signature "error" diagnostic
+            if function then "function type " else "struct " end eprints
+            layout Layout.name ?? eprints " must be passed by pointer" eputs 1 exit
+        end
+        i 1 + let i
+    end
+
+    0 let i
+    while i layout_count ?? < do
+        layouts i + let layout
+        if layout Layout.function Function.template ?? 0 = then layout NULL ptr@Layout build_layout end
+        i 1 + let i
+    end
+
+    code count resolve_sizes
+end

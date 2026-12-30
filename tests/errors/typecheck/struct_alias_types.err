@@ -1,7 +1,7 @@
 13:26: type error: function Ints.first expects arguments [ptr@Pair@int64@int64] but got [ptr@Pair@char@char]
-struct_alias_types.sbpl:14:24: type error: function Opaque.first expects arguments [ptr@Pair@ptr@any@ptr@any] but got [ptr@Pair@ptr@char@ptr@char]
-struct_alias_types.sbpl:15:28: type error: function Ints.set expects arguments [int64, int64, ptr@Pair@int64@int64] but got [char, int64, ptr@Pair@int64@int64]
-struct_alias_types.sbpl:16:25: type error: cannot infer T for Ints.count_as, write the type after '@'
-struct_alias_types.sbpl:17:22: type error: Ints.count_as requires 1 type arguments but got 3
-struct_alias_types.sbpl:18:21: type error: Ints.first requires 0 type arguments but got 1
+struct_alias_types.nara:14:24: type error: function Opaque.first expects arguments [ptr@Pair@ptr@any@ptr@any] but got [ptr@Pair@ptr@char@ptr@char]
+struct_alias_types.nara:15:28: type error: function Ints.set expects arguments [int64, int64, ptr@Pair@int64@int64] but got [char, int64, ptr@Pair@int64@int64]
+struct_alias_types.nara:16:25: type error: cannot infer T for Ints.count_as, write the type after '@'
+struct_alias_types.nara:17:22: type error: Ints.count_as requires 1 type arguments but got 3
+struct_alias_types.nara:18:21: type error: Ints.first requires 0 type arguments but got 1
 6 errors

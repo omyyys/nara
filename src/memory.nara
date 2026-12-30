@@ -1,0 +1,237 @@
+include "malloc.nara"
+include "types.nara"
+include "assert.nara"
+
+define MEMORY_BASE 4294967296
+define PAGE_SIZE 4096
+
+struct Block in
+    address int64
+    size int64
+    data ptr@char
+    local bool
+end
+
+var blocks ptr@Block
+var block_count int64
+var capacity int64
+var used int64
+
+var guest_argc int64
+var guest_argv int64
+var guest_envp int64
+
+func reserve data ptr@char size int64 local bool : int64 in
+    block_count ?? let i
+    if i capacity ?? = then
+        capacity i 2 * 64 + !!
+        blocks blocks ?? capacity ?? sizeof@Block * realloc ptr@Block !!
+    end
+
+    if blocks ?? NULL = data NULL = || then "nara: cannot allocate guest memory" eputs 1 exit end
+
+    blocks ?? i + let block
+    block Block.address MEMORY_BASE used ?? + !!
+    block Block.size size !!
+    block Block.data data !!
+    block Block.local local !!
+    block_count i 1 + !!
+
+    ; Guest addresses keep increasing even after local storage is released.
+    used dup ?? size 15 + -8 & + !!
+    block Block.address ??
+end
+
+func allocate_object ins ptr@Instruction local bool : int64 in
+    ins 1 + Instruction.value ?? let size
+    if size 0 = then ins Instruction.pos "invalid allocation size" runtime_error end
+
+    if size PAGE_SIZE < wasi_host ?? || then
+        size 1 calloc ptr@char
+    else
+        ; Anonymous mappings keep untouched pages of large arrays sparse.
+        NULL size 3 34 -1 0 sys_mmap let addr
+        if addr int64 0 < then ins Instruction.pos "cannot allocate guest memory" runtime_error end
+        addr ptr@char
+    end
+
+    size local reserve
+end
+
+func release_locals first int64 : in
+    first let dest
+
+    while first block_count ?? < do
+        blocks ?? first + let block
+        if block Block.local ?? then
+            block Block.data ?? let data
+            block Block.size ?? let size
+            if size PAGE_SIZE < wasi_host ?? || then data free
+            else data size sys_munmap drop end
+        else
+            ; A literal first encountered in this call outlives it.
+            if dest first != then blocks ?? dest + block sizeof@Block memcpy end
+            dest 1 + let dest
+        end
+        first 1 + let first
+    end
+
+    block_count dest !!
+end
+
+define HEAP_BASE 1073741824
+define HEAP_LIMIT 268435456
+define MADV_DONTNEED 4
+
+var heap_data ptr@char
+var heap_size int64
+var heap_capacity int64
+
+func change_break requested int64 : int64 in
+    heap_size ?? let old
+    if requested HEAP_BASE < requested HEAP_BASE HEAP_LIMIT + > || then
+        HEAP_BASE old + return
+    end
+
+    requested HEAP_BASE - let size
+    if wasi_host ?? then
+        if size heap_capacity ?? > then
+            PAGE_SIZE let capacity
+            while capacity size < do capacity 2 * let capacity end
+            heap_data ?? capacity realloc ptr@char let data
+            if data NULL = then HEAP_BASE old + return end
+            heap_data data !!
+            heap_capacity capacity !!
+        end
+        if size old > then heap_data ?? old + 0 size old - memset end
+        heap_size size !!
+        requested return
+    end
+
+    if size old > heap_data ?? NULL = && then
+        NULL HEAP_LIMIT 3 34 -1 0 sys_mmap let data
+        if data int64 0 < then HEAP_BASE return end
+        heap_data data ptr@char !!
+    end
+
+    if size old < then
+        size PAGE_SIZE 1 - + 0 PAGE_SIZE - & let page
+        heap_data ?? size + 0 page size - memset
+        if page old < then
+            if heap_data ?? page + old page - MADV_DONTNEED sys_madvise 0 < then
+                heap_data ?? page + 0 old page - memset
+            end
+        end
+    end
+
+    heap_size size !!
+    requested
+end
+
+func guest_region address int64 : ptr@char int64 in
+    if address MEMORY_BASE < then
+        if address HEAP_BASE >= address HEAP_BASE heap_size ?? + < && then
+            address HEAP_BASE - let offset
+            heap_data ?? offset + heap_size ?? offset - return
+        end
+        NULL ptr@char 0 return
+    end
+
+    0 let low
+    block_count ?? let high
+
+    while low high < do
+        low high + 2 / let mid
+        blocks ?? mid + let block
+        block Block.address ?? let base
+
+        if address base < then
+            mid let high
+        elif address base - block Block.size ?? < then
+            address base - let offset
+            block Block.data ?? offset + block Block.size ?? offset - return
+        else
+            mid 1 + let low
+        end
+    end
+
+    NULL ptr@char 0
+end
+
+func guest_range address int64 width int64 : ptr@char in
+    if width 0 <= then NULL ptr@char return end
+    address guest_region let data remaining
+    if width remaining > then NULL ptr@char else data end
+end
+
+func guest_string int64 : string in
+    guest_region let data remaining
+    if remaining 131072 > then 131072 let remaining end
+    0 let i
+    while i remaining < do
+        if data i + ?? 0 = then data return end
+        i 1 + let i
+    end
+    NULL ptr@char
+end
+
+func memory_address address int64 ins ptr@Instruction : ptr@char in
+    ins Instruction.value ?? let width
+    address width guest_range let p
+    if p NULL != then p return end
+
+    ins Instruction.pos
+    if width 8 = then "invalid memory access (8 bytes)"
+    elif width 4 = then "invalid memory access (4 bytes)"
+    elif width 2 = then "invalid memory access (2 bytes)"
+    else "invalid memory access (1 bytes)" end runtime_error
+    NULL ptr@char
+end
+
+func store_string data string len int64 : int64 in
+    data len copy_text len 1 + false reserve
+end
+
+func store_vector strings ptr@ptr@char n int64 : int64 in
+    n 1 + 8 * let bytes
+    bytes malloc ptr@int64 let entries
+    if entries NULL = then "nara: cannot allocate guest memory" eputs 1 exit end
+
+    0 let i
+    while i n < do
+        strings i + ?? let data
+        entries i + data data strlen store_string !!
+        i 1 + let i
+    end
+
+    entries n + 0 !!
+    entries ptr@char bytes false reserve
+end
+
+func init_arguments file string first int64 : in
+    first 1 >= first argc <= && "invalid guest argument offset" assert_msg
+    argc first - 1 + let n
+    ; Reuse the slot before the guest arguments for argv[0].
+    argv first + 1 - let args
+    args ?? let saved
+    args file !!
+
+    0 let vars
+    while envp vars + ?? NULL != do vars 1 + let vars end
+
+    guest_argc n !!
+    guest_argv args n store_vector !!
+    args saved !!
+    guest_envp envp vars store_vector !!
+end
+
+func string_address ins ptr@Instruction : int64 in
+    if ins Instruction.value ?? then ins Instruction.value ?? return end
+
+    ins intern_literal let first
+    if first Instruction.value ?? 0 = then
+        first Instruction.value first Instruction.word ?? first Instruction.length ?? store_string !!
+    end
+    ins Instruction.value first Instruction.value ?? !!
+    ins Instruction.value ??
+end

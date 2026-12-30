@@ -1,0 +1,405 @@
+include "memory.nara"
+include "assert.nara"
+
+func float_op slot ptr@float64 op char : in
+    slot ?? let a
+    slot 1 + ?? let b
+
+    if op '+' = then slot a b + !!
+    elif op '-' = then slot a b - !!
+    elif op '*' = then slot a b * !!
+    elif op '/' = then slot a b / !!
+    else
+        slot ptr@int64
+        if op '=' = then a b =
+        elif op OP_NE = then a b !=
+        elif op '<' = then a b <
+        elif op OP_LE = then a b <=
+        elif op '>' = then a b >
+        else
+            op OP_GE = "unknown floating-point operation" assert_msg
+            a b >=
+        end !!
+    end
+end
+
+func extend_integer value int64 kind int64 : int64 in
+    kind integer_bits let bits
+    if bits 64 = then value return end
+    1 bits << let limit
+    value limit 1 - & let value
+    if kind signed_small? value limit 2 / >= && then value limit - else value end
+end
+
+; Halve the dividend to fit signed division, then correct by at most one.
+func unsigned_divmod a int64 b int64 : int64 int64 in
+    if b 0 < then
+        if a 0 < a b >= && then 1 a b - else 0 a end return
+    end
+    a uint64 1 >> int64 b / 2 * let q
+    a q b * - let r
+    if r 0 < r b >= || then q 1 + r b - else q r end
+end
+
+func binary_value a int64 b int64 ins ptr@Instruction : int64 in
+    ins Instruction.op ?? let op
+
+    if op '+' = then a b + return end
+    if op '-' = then a b - return end
+    if op OFFSET_PTR = then a b ins Instruction.value ?? * + return end
+    if op REVERSE_OFFSET_PTR = then b a ins Instruction.value ?? * + return end
+    if op '*' = then a b * return end
+    if op '=' = then a b = return end
+    if op OP_NE = then a b != return end
+    if ins integer_kind TYPE_UINT64 = op comparison? && then
+        a __NARA_OVERFLOW__ + let a
+        b __NARA_OVERFLOW__ + let b
+    end
+    if op '<' = then a b < return end
+    if op OP_LE = then a b <= return end
+    if op '>' = then a b > return end
+    if op OP_GE = then a b >= return end
+    if op OP_AND = then a b && return end
+    if op OP_OR = then a b || return end
+    if op '&' = then a b & return end
+    if op '|' = then a b | return end
+    if op '^' = then a b ^ return end
+    if op OP_SHL = op OP_SHR = || then
+        ins integer_kind integer_bits let bits
+        b bits 1 - & let b
+        if op OP_SHL = then a b << return end
+        if ins integer_kind signed_integer? then a b >> return end
+        a uint64 b >> int64 return
+    end
+
+    op '/' = op '%' = || "unknown integer operation" assert_msg
+    if b 0 = then
+        if op '%' = then "remainder by zero" else "division by zero" end
+
+        ins Instruction.pos swap runtime_error
+    end
+
+    if ins integer_kind TYPE_UINT64 = then
+        a b unsigned_divmod
+        if op '/' = then drop else swap drop end return
+    end
+
+    if a __NARA_OVERFLOW__ = b -1 = && then
+        ins Instruction.pos "signed division overflow" runtime_error
+    end
+
+    if op '/' = then a b / else a b % end
+end
+
+func binary_op int64 int64 ins ptr@Instruction : int64 in
+    ins binary_value ins integer_kind extend_integer
+end
+
+func store_elements address int64 elements ptr@int64 width int64 n int64 : in
+    address width n * guest_range let dest
+
+    0 let i
+    while i n < do
+        dest i width * + elements i + width memcpy
+        i 1 + let i
+    end
+end
+
+define CALL_DEPTH 1024
+define STEP_LIMIT 500000000
+
+struct Value in
+    object int64
+    initialized bool
+    value int64
+end
+
+struct Frame in
+    caller int64
+    first_block int64
+    locals ptr@Value
+end
+
+declare frames Frame CALL_DEPTH 1 +
+declare globals Value LIMIT
+
+func value_slot bindings ptr@Binding slot int64 frame ptr@Frame : ptr@Value in
+    bindings slot + Binding.local ?? let local
+
+    if local then frame Frame.locals ?? local 1 - + return end
+
+    globals slot +
+end
+
+func binding_slot bindings ptr@Binding slot int64 frame ptr@Frame : ptr@Value in
+    while bindings slot + Binding.slot ?? slot != do
+        bindings slot + Binding.slot ?? let slot
+    end
+
+    bindings slot frame value_slot
+end
+
+func bind_object bindings ptr@Binding slot int64 frame ptr@Frame ins ptr@Instruction : in
+    bindings slot frame value_slot Value.object let object
+    if object ?? 0 = then object ins frame frames != allocate_object !! end
+
+    bindings slot frame binding_slot let entry
+    entry Value.value object ?? !!
+    entry Value.initialized true !!
+end
+
+func load_binding bindings ptr@Binding ins ptr@Instruction frame ptr@Frame : int64 in
+    bindings ins Instruction.value ?? frame binding_slot let entry
+
+    if entry Value.initialized ?? then entry Value.value ?? return end
+
+    if frame frames != then
+        bindings ins Instruction.value ?? + let binding
+        if binding Binding.local ?? 0 = then 0 return end
+
+        binding Binding.fallback ?? let global
+
+        if global then
+            bindings global frame binding_slot let fallback
+
+            if fallback Value.initialized ?? then fallback Value.value ?? return end
+
+            0 return
+        end
+    end
+
+    ins "runtime error" "unknown identifier or function: " identifier_error
+    0
+end
+
+func enter_call frame ptr@Frame fn ptr@Function caller int64 ins ptr@Instruction : ptr@Frame in
+    if frame frames CALL_DEPTH + = then ins Instruction.pos "call depth limit exceeded" runtime_error end
+
+    frame 1 + let frame
+    frame Frame.caller caller !!
+    frame Frame.first_block block_count ?? !!
+    frame Frame.locals NULL ptr@Value !!
+
+    if fn Function.locals ?? then
+        fn Function.locals ?? sizeof@Value calloc ptr@Value let locals
+
+        if locals NULL = then ins Instruction.pos "cannot allocate local bindings" runtime_error end
+
+        frame Frame.locals locals !!
+    end
+
+    frame
+end
+
+func pointer_target ins ptr@Instruction index int64 : ptr@Function in
+    ins Instruction.value ?? layout_for Layout.function let expected
+
+    if index 0 > index function_count ?? <= && then
+        functions index + let fn
+        fn Function.arity ?? expected Function.arity ?? = let matches
+        if matches fn Function.results ?? expected Function.results ?? = && then fn return end
+    end
+
+    ins Instruction.pos "invalid function pointer" runtime_error
+    NULL ptr@Function
+end
+
+func interpret count int64 code ptr@Instruction sp ptr@int64 bindings ptr@Binding : in
+    sp let base
+    LIMIT let slots
+    STEP_LIMIT let steps
+    frames let frame
+    0 let i
+
+    while i count < do
+        code i + let ins
+        if ins Instruction.op ?? OP_GLOBAL = then bindings i 1 + frame ins bind_object end
+        i 1 + let i
+    end
+
+    0 let i
+    while i count < do
+        code i + let ins
+        ins Instruction.op ?? let op
+
+        op OP_ARGC = op OP_ARGV = || op OP_ENVP = || let input
+
+        steps ins Instruction.steps ?? int64 - let steps
+        if steps 0 < then ins Instruction.pos "step limit exceeded" runtime_error end
+
+        if sp base slots + = then
+            slots 2 * sizeof(int64) * malloc ptr@int64 let next
+            if next NULL = then ins Instruction.pos "cannot grow data stack" runtime_error end
+            next base slots sizeof(int64) * memcpy
+            if slots LIMIT != then base free end
+            next let base
+            base slots + let sp
+            slots 2 * let slots
+        end
+
+        if op OP_FUNC = then
+            functions ins Instruction.value ?? + Function.finish ?? let i
+
+        elif op OP_CALL = then
+            functions ins Instruction.value ?? + let fn
+            frame fn i ins enter_call let frame
+            fn Function.start ?? let i
+
+        elif op OP_CALL_PTR = then
+            sp 1 - let sp
+            ins sp ?? pointer_target let fn
+            frame fn i ins enter_call let frame
+            fn Function.start ?? let i
+
+        elif op OP_RETURN = then
+            frame frames > "return without a caller" assert_msg
+            frame Frame.caller ?? let i
+            frame Frame.first_block ?? release_locals
+            frame Frame.locals ?? free
+            frame 1 - let frame
+
+        elif op OP_THEN = op OP_DO = || then
+            sp 1 - let sp
+
+            if sp ?? 0 = then
+                ins Instruction.value ?? let i
+                if code i + Instruction.op ?? OP_ELIF = then
+                    steps 1 - let steps
+                    if steps 0 < then code i + Instruction.pos "step limit exceeded" runtime_error end
+                end
+            end
+
+        elif op OP_IF = then
+            ; A previous iteration may have taken a different path.
+            ins Instruction.value ?? let head
+
+            while head i > do
+                if bindings head + Binding.slot ?? i > then
+                    bindings head frame binding_slot Value.initialized false !!
+                end
+
+                bindings head + Binding.previous_slot ?? let head
+            end
+
+        elif op OP_LOOP = op OP_CONTINUE = || then
+            ins Instruction.value ?? 1 - let i
+
+        elif op OP_ELIF = op OP_ELSE = || op OP_BREAK = || then
+            ins Instruction.value ?? let i
+
+        elif op PUSH_INT = op PUSH_CHAR = || op PUSH_FUNCTION = || then
+            sp ins Instruction.value ?? !!
+            sp 1 + let sp
+
+        elif input then
+            if op OP_ARGC = then guest_argc
+            elif op OP_ARGV = then guest_argv
+            else guest_envp end let value
+
+            sp value ?? !!
+            sp 1 + let sp
+
+        elif op PUSH_STRING = then
+            sp ins string_address !!
+            sp 1 + let sp
+
+        elif op OP_SYSCALL = then
+            ins Instruction.value ?? let arity
+            sp arity - let sp
+            sp 1 - dup ?? sp arity guest_syscall !!
+
+        elif op CAST_FLOAT = then
+            sp 1 - dup ptr@float64 swap ?? float64 !!
+
+        elif op FLOAT_TO_INT = then
+            sp 1 - dup ptr@float64 ?? int64 !!
+
+        elif op FLOAT_BINARY = then
+            sp 1 - let sp
+            sp 1 - ptr@float64 ins Instruction.value ?? char float_op
+
+        elif op CAST_FIXED = then
+            sp 1 - dup ?? ins integer_kind extend_integer !!
+
+        elif op OP_FIELD = then
+            sp 1 - dup ?? ins Instruction.value ?? + !!
+
+        elif op OP_READ = then
+            sp 1 - let slot
+            slot ?? ins memory_address let p
+            ins Instruction.value ?? let width
+            if width 8 = then slot p ptr@int64 ?? !!
+            elif width 1 = then slot p ?? int64 ins integer_kind extend_integer !!
+            else
+                slot 0 !!
+                slot p width memcpy
+                slot dup ?? ins integer_kind extend_integer !!
+            end
+
+        elif op OP_WRITE = then
+            sp 2 - let sp
+            sp ?? ins memory_address let p
+            sp 1 + ?? let value
+            ins Instruction.value ?? let width
+            if width 8 = then p ptr@int64 value !!
+            elif width 1 = then p value char !!
+            else p sp 1 + width memcpy end
+
+        elif op STORE_ARRAY = then
+            ins 1 + Instruction.value ?? let n
+            sp 1 - ?? let address
+            sp n - let sp
+
+            address sp 1 - ins Instruction.value ?? n store_elements
+            sp 1 - address !!
+
+        elif op OP_VAR = op OP_DECLARE = || op OP_GLOBAL = || then
+            bindings i 1 + frame ins bind_object
+            i ins Instruction.value ?? + let i
+
+        elif op OP_LET = then
+            ins Instruction.value ?? let n
+            i n + let last
+
+            while n do
+                bindings i n + frame binding_slot let entry
+                sp 1 - let sp
+                entry Value.value sp ?? !!
+                entry Value.initialized true !!
+                n 1 - let n
+            end
+
+            last let i
+
+        elif op IDENT = then
+            sp bindings ins frame load_binding !!
+            sp 1 + let sp
+
+        elif op stack_inputs then
+            sp op stack_op let sp
+
+        elif op '!' = then
+            sp 1 - dup ?? ! !!
+
+        elif op '~' = then
+            sp 1 - dup ?? ~ ins integer_kind extend_integer !!
+
+        elif op OP_END != op OP_WHILE != && op OP_NOP != && then
+            sp 1 - let sp
+
+            if op PRINT_INT = then
+                if STDOUT guest_fd? then
+                    if ins integer_kind TYPE_UINT64 = sp ?? 0 < && then
+                        sp ?? 10 unsigned_divmod let q r
+                        q printi64 '0' r + putchar '\n' putchar
+                    else sp ?? print end
+                end
+
+            else
+                sp 1 - dup ?? sp ?? ins binary_op !!
+            end
+        end
+
+        i 1 + let i
+    end
+end

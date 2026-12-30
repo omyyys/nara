@@ -1,0 +1,89 @@
+include "buffer.nara"
+
+struct Array@T in
+    storage Buffer
+end
+
+functype Mapper@A@B A : B end
+functype Predicate@T T : bool end
+functype Folder@T@R R T : R end
+
+func Array.len@T ptr@Array@T : int64 in
+    Array.storage Buffer.len sizeof@T /
+end
+
+; The pointer is NULL when the array is empty, and valid until the array grows
+func Array.items@T a ptr@Array@T : ptr@T int64 in
+    a Array.storage Buffer.data ?? ptr@T a Array.len
+end
+
+; The returned address is valid until the array grows or the element is removed
+func Array.&@T a ptr@Array@T index int64 : ptr@T in
+    index 0 >= index a Array.len < && "array: index out of bounds" assert_msg
+    a Array.storage Buffer.data ?? ptr@T index +
+end
+
+func Array.append@T a ptr@Array@T src ptr@T count int64 : in
+    count 0 >= count i64::MAX sizeof@T / <= && "Array.append: invalid count" assert_msg
+    a Array.storage src count sizeof@T * Buffer.append
+end
+
+func Array.push@T ptr@Array@T T : in
+    var value T
+    value swap !!
+    value 1 Array.append
+end
+
+func Array.pop@T a ptr@Array@T dest ptr@T : bool in
+    a Array.len let n
+    if n 0 = then false return end
+    dest NULL != "Array.pop: null destination" assert_msg
+
+    dest a n 1 - Array.& sizeof@T memmove
+    a Array.storage n 1 - sizeof@T * Buffer.__set_length__
+    true
+end
+
+func Array.clear@T ptr@Array@T : in
+    Array.storage Buffer.clear
+end
+
+func Array.free@T ptr@Array@T : in
+    Array.storage Buffer.free
+end
+
+func Array.map@A@B f ptr@Mapper@A@B src ptr@Array@A dest ptr@Array@B : in
+    src ptr@any dest ptr@any != "Array.map: source and destination must differ" assert_msg
+    dest Array.clear
+
+    0 let i
+
+    while i src Array.len < do
+        dest src i Array.& ?? f () Array.push
+        i 1 + let i
+    end
+end
+
+func Array.filter@T f ptr@Predicate@T src ptr@Array@T dest ptr@Array@T : in
+    src dest != "Array.filter: source and destination must differ" assert_msg
+    dest Array.clear
+
+    0 let i
+
+    while i src Array.len < do
+        src i Array.& ?? let x
+        if x f () then dest x Array.push end
+        i 1 + let i
+    end
+end
+
+func Array.fold@T@R f ptr@Folder@T@R result R src ptr@Array@T : R in
+    0 let i
+
+    while i src Array.len < do
+        result src i Array.& ?? f () let result
+        i 1 + let i
+    end
+
+    result
+end

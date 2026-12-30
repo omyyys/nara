@@ -21,7 +21,7 @@ def wasm(compiler, tmp_path, monkeypatch):
     return run
 
 
-@pytest.mark.parametrize("source", sorted(SHARED.glob("*.sbpl")), ids=lambda p: p.stem)
+@pytest.mark.parametrize("source", sorted(SHARED.glob("*.nara")), ids=lambda p: p.stem)
 def test_wasm_execution(source, wasm, tmp_path):
     result = wasm("--run", "-o", "my program", source)
     assert result.stdout == source.with_suffix(".txt").read_bytes()
@@ -31,8 +31,8 @@ def test_wasm_execution(source, wasm, tmp_path):
 
 
 def test_playground_square(wasm, tmp_path):
-    source = tmp_path / "square.sbpl"
-    source.write_text('''include "stdio.sbpl"
+    source = tmp_path / "square.nara"
+    source.write_text('''include "stdio.nara"
 
 func square int64 : int64 in
     dup *
@@ -58,8 +58,8 @@ func unused : in argc print end
 
 
 def test_wasm_inputs(wasm, tmp_path):
-    source = tmp_path / "inputs.sbpl"
-    source.write_text('''include "stdio.sbpl"
+    source = tmp_path / "inputs.nara"
+    source.write_text('''include "stdio.nara"
 argc print
 1 let i
 while i argc < do
@@ -82,8 +82,8 @@ j print
 
 
 def test_wasm_dynamic_stack(wasm, tmp_path):
-    source = tmp_path / "stack.sbpl"
-    program = '''include "stdio.sbpl"
+    source = tmp_path / "stack.nara"
+    program = '''include "stdio.nara"
 func order int64 int64 int64 : int64 int64 in reach drop swap end
 100 1 2 3 order - +
 0 while dup 5 < do
@@ -115,7 +115,7 @@ end
 
 
 def test_wasm_frame_growth(wasm, tmp_path):
-    source = tmp_path / "frames.sbpl"
+    source = tmp_path / "frames.nara"
     source.write_text('''func descend int64 : int64 in
     let n
     declare buf int64 10000
@@ -132,7 +132,7 @@ end
 
 @pytest.mark.parametrize("operation", ["0 ptr@int64 ?? print", "64 ptr@char 'x' !!"])
 def test_wasm_reserved_memory(operation, wasm, tmp_path):
-    source = tmp_path / "reserved.sbpl"
+    source = tmp_path / "reserved.nara"
     source.write_text(operation + "\n")
     wasm(source.name)
     result = subprocess.run(["wasmtime", "reserved.wasm"], cwd=tmp_path, capture_output=True, timeout=10)
@@ -145,7 +145,7 @@ def test_wasm_reserved_memory(operation, wasm, tmp_path):
     ("Unary.same", b"indirect call type mismatch"),
 ])
 def test_wasm_function_pointer_traps(pointer, error, wasm, tmp_path):
-    source = tmp_path / "pointer.sbpl"
+    source = tmp_path / "pointer.nara"
     source.write_text(f'''functype Unary int64 : int64 end
 functype Action : end
 func same int64 : int64 in end
@@ -158,7 +158,7 @@ func same int64 : int64 in end
 
 
 def test_target_errors(compiler, tmp_path):
-    source = tmp_path / "demo.sbpl"
+    source = tmp_path / "demo.nara"
     source.write_text("".join(f"declare a{i} char 1073741824\n" for i in range(4)))
     for flags, expected in [
         (["--target"], b"--target requires a target"),
@@ -175,8 +175,8 @@ def test_target_errors(compiler, tmp_path):
 
 
 def test_wasm_syscalls(wasm, tmp_path):
-    source = tmp_path / "io.sbpl"
-    source.write_text('''include "stdio.sbpl"
+    source = tmp_path / "io.nara"
+    source.write_text('''include "stdio.nara"
 var t int64
 t sys_time t ?? = print
 time 0 > print
@@ -208,8 +208,8 @@ sys_fork print
 
 
 def test_wasm_files(wasm, tmp_path):
-    source = tmp_path / "files.sbpl"
-    source.write_text('''include "stdio.sbpl"
+    source = tmp_path / "files.nara"
+    source.write_text('''include "stdio.nara"
 "output" fopenw let fd
 fd "hello" 5 sys_write print
 fd sys_close print
@@ -229,8 +229,8 @@ STDOUT buf 5 sys_write drop
 
 
 def test_wasm_heap_and_frames(wasm, tmp_path):
-    source = tmp_path / "heap.sbpl"
-    source.write_text('''include "malloc.sbpl"
+    source = tmp_path / "heap.nara"
+    source.write_text('''include "malloc.nara"
 func big : in
     declare bytes char 17000000
     bytes 16999999 + 'x' !!
@@ -250,24 +250,24 @@ guard ?? print
     assert wasm("-r", source.name).stdout == b"120\n42\n99\n"
 
 
-@pytest.mark.parametrize("entry", ["web_main", "sbpl"])
+@pytest.mark.parametrize("entry", ["web_main", "nara"])
 def test_wasm_interpreter(entry, wasm, tmp_path):
     root = SHARED.parents[1]
     shutil.copytree(root / "std", tmp_path / "std")
-    wasm("--output", "sbpl.wasm", root / "src" / f"{entry}.sbpl")
-    args = ["wasmtime", "run", "--dir=.", "sbpl.wasm"]
-    if entry == "sbpl":
-        args += ["-s", "--interpret", "main.sbpl", "--"]
+    wasm("--output", "nara.wasm", root / "src" / f"{entry}.nara")
+    args = ["wasmtime", "run", "--dir=.", "nara.wasm"]
+    if entry == "nara":
+        args += ["-s", "--interpret", "main.nara", "--"]
     else:
-        args += ["main.sbpl"]
+        args += ["main.nara"]
 
-    source = tmp_path / "main.sbpl"
-    source.write_text('''include "stdio.sbpl"
-include "malloc.sbpl"
-include "./std/stdio.sbpl"
+    source = tmp_path / "main.nara"
+    source.write_text('''include "stdio.nara"
+include "malloc.nara"
+include "./std/stdio.nara"
 argc print argv 1 + ?? puts
 getchar putchar
-"main.sbpl" fopenr print
+"main.nara" fopenr print
 sys_fork print
 3 NULL 0 sys_read print
 time 0 > print
@@ -288,4 +288,4 @@ q free
     result = subprocess.run(args, cwd=tmp_path, capture_output=True, timeout=10)
     assert result.returncode == 1
     assert result.stdout == b"42\n"
-    assert result.stderr == b"main.sbpl:1:14: runtime error: division by zero\n"
+    assert result.stderr == b"main.nara:1:14: runtime error: division by zero\n"

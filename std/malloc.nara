@@ -1,0 +1,264 @@
+include "stdio.nara"
+include "assert.nara"
+
+private const MALLOC_CHUNK_SIZE 65536
+private const MALLOC_ALIGNMENT sizeof(ptr)
+private const MALLOC_MIN_PAYLOAD MALLOC_ALIGNMENT
+
+; A live block points to itself; free blocks link in increasing address order
+private struct Malloc_Block in
+    size int64
+    next ptr@Malloc_Block
+end
+
+private var malloc_free_list ptr@Malloc_Block
+private var malloc_base ptr@char
+private var malloc_end ptr@char
+
+func align_up n int64 : int64 in
+    MALLOC_ALIGNMENT 1 - let mask
+    if n i64::MAX mask - > then 0 return end
+    n mask + mask ~ &
+end
+
+func sbrk increment int64 : ptr@any in
+    NULL sys_brk let old
+    if old int64 0 <= then NULL return end
+    if increment i64::MAX old int64 - > then NULL return end
+
+    old increment + let target
+    if target int64 0 <= target ptr@char malloc_end ?? < || then NULL return end
+    if target sys_brk target = then old else NULL end
+end
+
+private func malloc_size n int64 : int64 in
+    if n 0 <= then 0 return end
+    n align_up let size
+    if size i64::MAX sizeof@Malloc_Block - > then 0 else size end
+end
+
+private func malloc_limit ptr@Malloc_Block : ptr@char in
+    dup 1 + ptr@char swap Malloc_Block.size ?? +
+end
+
+private func malloc_grow b ptr@Malloc_Block size int64 : ptr@Malloc_Block in
+    NULL ptr@Malloc_Block let failed
+    NULL sys_brk ptr@char let old
+    if old int64 0 <= then failed return end
+
+    if malloc_end ?? NULL = then
+        old int64 align_up ptr@Malloc_Block let b
+        if b NULL = then failed return end
+    elif old malloc_end ?? != then
+        failed return
+    end
+
+    if b int64 i64::MAX sizeof@Malloc_Block - > then failed return end
+    b 1 + ptr@char let data
+    if size i64::MAX data int64 - > then failed return end
+    data size + let needed
+    needed let limit
+
+    if needed old - MALLOC_CHUNK_SIZE < old int64 i64::MAX MALLOC_CHUNK_SIZE - <= && then
+        old MALLOC_CHUNK_SIZE + int64 MALLOC_ALIGNMENT 1 - ~ & ptr@char let limit
+    end
+
+    if limit sys_brk limit != then
+        if limit needed = then failed return end
+        if needed sys_brk needed != then failed return end
+        needed let limit
+    end
+
+    if malloc_base ?? NULL = then malloc_base b ptr@char !! end
+    malloc_end limit !!
+    b Malloc_Block.size limit data - !!
+    b
+end
+
+private func malloc_position b ptr@Malloc_Block : ptr@Malloc_Block ptr@ptr@Malloc_Block in
+    NULL ptr@Malloc_Block let prev
+    malloc_free_list let link
+
+    while link ?? NULL != link ?? b < && do
+        link ?? let prev
+        prev Malloc_Block.next let link
+    end
+
+    prev link
+end
+
+private func malloc_merge b ptr@Malloc_Block : in
+    b Malloc_Block.next ?? let next
+    if next NULL = b malloc_limit next ptr@char != || then return end
+
+    b Malloc_Block.size next malloc_limit b 1 + ptr@char - !!
+    b Malloc_Block.next next Malloc_Block.next ?? !!
+end
+
+private func malloc_insert b ptr@Malloc_Block link ptr@ptr@Malloc_Block : in
+    b Malloc_Block.next link ?? !!
+    link b !!
+    b malloc_merge
+end
+
+private func malloc_use b ptr@Malloc_Block size int64 link ptr@ptr@Malloc_Block : ptr@any in
+    b Malloc_Block.size ?? size - let spare
+    spare 0 >= "allocator selected an undersized block" assert_msg
+    b Malloc_Block.next b !!
+
+    if spare sizeof@Malloc_Block MALLOC_MIN_PAYLOAD + >= then
+        b Malloc_Block.size size !!
+        b malloc_limit ptr@Malloc_Block let rest
+        rest Malloc_Block.size spare sizeof@Malloc_Block - !!
+        rest link malloc_insert
+    end
+
+    b 1 + ptr@any
+end
+
+func malloc int64 : ptr@any in
+    malloc_size let size
+    if size 0 = then NULL return end
+
+    malloc_free_list let link
+    while link ?? NULL != do
+        link ?? let b
+        if b Malloc_Block.size ?? size >= b malloc_limit malloc_end ?? = || then
+            if b Malloc_Block.size ?? size < then
+                if b size malloc_grow NULL = then NULL return end
+            end
+
+            link b Malloc_Block.next ?? !!
+            b size link malloc_use return
+        end
+
+        b Malloc_Block.next let link
+    end
+
+    malloc_end ?? ptr@Malloc_Block size malloc_grow let b
+    if b NULL = then NULL return end
+    b size link malloc_use
+end
+
+private func malloc_block ptr@any : ptr@Malloc_Block in
+    ptr@char let p
+    if p malloc_base ?? sizeof@Malloc_Block + >= p malloc_end ?? < && then
+        if p int64 MALLOC_ALIGNMENT % 0 = then
+            p ptr@Malloc_Block 1 - let b
+            if b Malloc_Block.next ?? b = then b return end
+        end
+    end
+
+    "malloc: invalid or already freed pointer" eputs
+    1 exit
+    NULL ptr@Malloc_Block
+end
+
+func free ptr@any : in
+    if dup NULL = then drop return end
+    malloc_block let b
+    b malloc_position let prev link
+    b link malloc_insert
+    if prev NULL != then prev malloc_merge end
+end
+
+func calloc count int64 width int64 : ptr@any in
+    if count 0 <= width 0 <= || then NULL return end
+    if count i64::MAX width / > then NULL return end
+
+    count width * let size
+    size malloc let p
+    if p NULL != then p 0 size memset end
+    p
+end
+
+func realloc p ptr@any n int64 : ptr@any in
+    if p NULL = then n malloc return end
+    if n 0 = then p free NULL return end
+
+    n malloc_size let size
+    if size 0 = then NULL return end
+
+    p malloc_block let b
+    b Malloc_Block.size ?? let old
+    if old size >= old size - sizeof@Malloc_Block MALLOC_MIN_PAYLOAD + < && then p return end
+
+    b malloc_position let unused link
+    if size old < then b size link malloc_use return end
+
+    link ?? let next
+    b malloc_limit let limit
+    next ptr@char limit = let adjacent
+    if adjacent then next malloc_limit let limit end
+    limit p ptr@char - let available
+
+    if available size >= then b Malloc_Block.size available !!
+    elif limit malloc_end ?? = then b size malloc_grow drop end
+
+    if b Malloc_Block.size ?? size >= then
+        if adjacent then link next Malloc_Block.next ?? !! end
+        b size link malloc_use return
+    end
+
+    size malloc let replacement
+    if replacement NULL = then NULL return end
+    replacement p old memcpy
+    p free
+    replacement
+end
+
+private func malloc_inspect report bool : bool in
+    malloc_base ?? let start
+    malloc_end ?? let limit
+    malloc_free_list ?? let next
+    if start NULL = limit NULL = != then false return end
+    if start limit > start int64 MALLOC_ALIGNMENT % 0 != || then false return end
+    if limit NULL sys_brk ptr@char > then false return end
+
+    0 let allocated
+    0 let available
+    0 let largest
+    0 let count
+    start let p
+
+    ; Walk through physical blocks and the free list together without following unchecked links
+    while p limit < do
+        if limit p - sizeof@Malloc_Block < then false return end
+        p ptr@Malloc_Block let b
+        b Malloc_Block.size ?? let size
+        if size MALLOC_MIN_PAYLOAD < size MALLOC_ALIGNMENT % 0 != || then false return end
+        if size limit p - sizeof@Malloc_Block - > then false return end
+        b malloc_limit let p
+
+        if b next = then
+            b Malloc_Block.next ?? let next
+            if next NULL != next ptr@char p <= && then false return end
+            available size + let available
+            count 1 + let count
+            if size largest > then size let largest end
+        else
+            if b Malloc_Block.next ?? b != then false return end
+            allocated size + let allocated
+        end
+    end
+
+    if next NULL != then false return end
+    if report then
+        limit start - let total
+        "Heap size: " prints total print
+        "Allocated capacity: " prints allocated print
+        "Free capacity: " prints available print
+        "Metadata: " prints total allocated - available - print
+        "Free blocks: " prints count print
+        "Largest free block: " prints largest print
+    end
+    true
+end
+
+func malloc_validate : bool in
+    false malloc_inspect
+end
+
+func malloc_stats : in
+    if true malloc_inspect ! then "malloc: invalid heap" eputs end
+end

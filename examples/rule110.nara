@@ -1,0 +1,53 @@
+include "stdio.nara"
+
+define WIDTH 50
+define STEPS 25
+
+func print_row row ptr@int64 : in
+    for row WIDTH cell do
+        if cell then '#' putchar else ' ' putchar end
+    end
+
+    '\n' putchar
+end
+
+func rule110_next_cell left int64 center int64 right int64 : int64 in
+    left 2 << center 1 << | right | let neighborhood
+    110 neighborhood >> 1 &
+end
+
+declare current int64 WIDTH
+declare next int64 WIDTH
+
+current 0 sizeof(int64) WIDTH * memset
+next 0 sizeof(int64) WIDTH * memset
+
+current WIDTH 2 / 1 int64$$
+
+for 0 STEPS step do
+    current print_row
+
+    for 0 WIDTH i do
+        i 1 - let left_i
+        if i 0 = then
+            WIDTH 1 - let left_i
+        end
+
+        i 1 + let right_i
+        if i WIDTH 1 - = then
+            0 let right_i
+        end
+
+        current left_i int64??
+        current i int64??
+        current right_i int64??
+
+        rule110_next_cell let next_cell
+        next i next_cell int64$$
+    end
+
+    for 0 WIDTH i do
+        current i next i int64?? int64$$
+        next i 0 int64$$
+    end
+end

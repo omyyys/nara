@@ -1,0 +1,252 @@
+include "extras/bigint.nara"
+
+; The value is coefficient / 10^scale
+struct Decimal in
+    coefficient BigInt
+    scale int64
+end
+
+define d+ Decimal.add
+define d- Decimal.sub
+define d* Decimal.mul
+define d/ Decimal.div
+
+define d= Decimal.cmp 0 =
+define d!= Decimal.cmp 0 !=
+define d< Decimal.cmp 0 <
+define d<= Decimal.cmp 0 <=
+define d> Decimal.cmp 0 >
+define d>= Decimal.cmp 0 >=
+
+func Decimal.clear x ptr@Decimal : in
+    x Decimal.coefficient BigInt.clear
+    x Decimal.scale 0 !!
+end
+
+func Decimal.free ptr@Decimal : in
+    if dup NULL = then drop return end
+    dup Decimal.clear free
+end
+
+func Decimal.set value int64 result ptr@Decimal : in
+    value result Decimal.coefficient BigInt.set
+    result Decimal.scale 0 !!
+end
+
+func Decimal.new value int64 : ptr@Decimal in
+    1 sizeof@Decimal calloc ptr@Decimal let result
+    if result NULL != then value result Decimal.set end
+    result
+end
+
+func Decimal.parse text string result ptr@Decimal : in
+    text '.' strchr let point
+
+    if point NULL = then
+        text result Decimal.coefficient BigInt.parse
+        result Decimal.scale 0 !!
+        return
+    end
+
+    point text - let whole
+    point 1 + let fraction
+    fraction ?? isdigit? "decimal: expected a digit after the decimal point" assert_msg
+
+    text strlen malloc ptr@char let digits
+    digits NULL != "decimal: allocation failed" assert_msg
+
+    digits text whole memcpy
+    digits whole + fraction strcpy
+
+    digits result Decimal.coefficient BigInt.parse
+    result Decimal.scale fraction strlen !!
+    digits free
+end
+
+func Decimal.copy dest ptr@Decimal src ptr@Decimal : in
+    dest Decimal.coefficient src Decimal.coefficient BigInt.copy
+    dest Decimal.scale src Decimal.scale ?? !!
+end
+
+; result = x * 10^places, a negative number of places drops digits
+private func dec_shift x ptr@BigInt places int64 result ptr@BigInt : in
+    x BigInt.digits ?? x BigInt.length ?? let source length
+    length places + let n
+    if n 0 <= then result BigInt.clear return end
+
+    n __big_digits__ let digits
+
+    if places 0 >= then
+        digits places + source length memcpy
+    else
+        digits source places - n memcpy
+    end
+
+    digits n x BigInt.negative ?? result BigInt.__set__
+end
+
+; Halves round away from zero, extra places are filled with zeros
+func Decimal.round x ptr@Decimal places int64 result ptr@Decimal : in
+    places 0 >= "decimal: the number of places must not be negative" assert_msg
+
+    x Decimal.coefficient let source
+    source BigInt.negative ?? let negative
+    x Decimal.scale ?? places - let dropped
+    false let round_up
+
+    if dropped 0 > dropped source BigInt.length ?? <= && then
+        source BigInt.digits ?? dropped 1 - char?? 5 char >= let round_up
+    end
+
+    result Decimal.coefficient let rounded
+    source dropped neg rounded dec_shift
+    result Decimal.scale places !!
+
+    if round_up then
+        var step BigInt
+        if negative then -1 else 1 end step BigInt.set
+        rounded step rounded BigInt.add
+        step BigInt.clear
+    end
+end
+
+; Writes both coefficients at the larger scale and returns that scale
+private func Decimal.align a ptr@Decimal b ptr@Decimal x ptr@BigInt y ptr@BigInt : int64 in
+    a Decimal.scale ?? b Decimal.scale ?? let a_scale b_scale
+    if a_scale b_scale > then a_scale else b_scale end let scale
+
+    a Decimal.coefficient scale a_scale - x dec_shift
+    b Decimal.coefficient scale b_scale - y dec_shift
+    scale
+end
+
+func Decimal.cmp a ptr@Decimal b ptr@Decimal : int64 in
+    var x BigInt
+    var y BigInt
+    a b x y Decimal.align drop
+
+    x y BigInt.cmp
+    x BigInt.clear
+    y BigInt.clear
+end
+
+private func Decimal.combine a ptr@Decimal b ptr@Decimal result ptr@Decimal subtract bool : in
+    var x BigInt
+    var y BigInt
+    a b x y Decimal.align let scale
+
+    x y result Decimal.coefficient subtract BigInt.__add__
+    result Decimal.scale scale !!
+    x BigInt.clear
+    y BigInt.clear
+end
+
+func Decimal.add ptr@Decimal ptr@Decimal ptr@Decimal : in
+    false Decimal.combine
+end
+
+func Decimal.sub ptr@Decimal ptr@Decimal ptr@Decimal : in
+    true Decimal.combine
+end
+
+func Decimal.mul a ptr@Decimal b ptr@Decimal result ptr@Decimal : in
+    a Decimal.scale ?? b Decimal.scale ?? + let scale
+
+    a Decimal.coefficient b Decimal.coefficient result Decimal.coefficient BigInt.mul
+    result Decimal.scale scale !!
+end
+
+func Decimal.div a ptr@Decimal b ptr@Decimal places int64 result ptr@Decimal : in
+    places 1 + b Decimal.scale ?? + a Decimal.scale ?? - let shift
+
+    var dividend BigInt
+    a Decimal.coefficient shift dividend dec_shift
+    dividend b Decimal.coefficient result Decimal.coefficient BigInt.div
+    dividend BigInt.clear
+
+    result Decimal.scale places 1 + !!
+    result places result Decimal.round
+end
+
+private func dec_isqrt x ptr@BigInt result ptr@BigInt : in
+    x BigInt.digits ?? x BigInt.length ?? let digits length
+    length 1 + 2 / let count
+
+    count __big_digits__ let root
+    count 2 * __big_digits__ let rest
+    count 2 + __big_digits__ let odd
+    odd 1 char !!
+
+    0 1 let rest_length odd_length
+    count let i
+
+    while i 0 > do
+        i 1 - let i
+
+        rest 2 + rest rest_length memmove
+        rest digits i 2 * + ?? !!
+        rest 1 + if i 2 * 1 + length < then digits i 2 * 1 + char?? else 0 char end !!
+        rest rest_length 2 + __big_length__ let rest_length
+
+        odd 1 + odd odd_length memmove
+        odd 1 + dup ?? 1 char - !!
+        odd 1 char !!
+        odd odd_length 1 + __big_length__ let odd_length
+
+        0 let digit
+        while rest rest_length odd odd_length __big_cmp__ 0 >= do
+            rest rest_length odd odd_length __big_sub__ let rest_length
+            digit 1 + let digit
+
+            ; The second digit was even, so the carry stops there
+            odd ?? 2 char + let low
+            if low 10 char >= then
+                low 10 char - let low
+                odd 1 + dup ?? 1 char + !!
+                odd odd_length 1 + __big_length__ let odd_length
+            end
+            odd low !!
+        end
+
+        root i digit char char$$
+    end
+
+    rest free
+    odd free
+    root count false result BigInt.__set__
+end
+
+func Decimal.sqrt x ptr@Decimal places int64 result ptr@Decimal : in
+    x Decimal.coefficient BigInt.negative ?? ! "decimal: square root of a negative number" assert_msg
+    places 1 + 2 * x Decimal.scale ?? - let shift
+
+    var radicand BigInt
+    x Decimal.coefficient shift radicand dec_shift
+    radicand result Decimal.coefficient dec_isqrt
+    radicand BigInt.clear
+
+    result Decimal.scale places 1 + !!
+    result places result Decimal.round
+end
+
+func Decimal.print x ptr@Decimal : in
+    x Decimal.coefficient let source
+    source BigInt.digits ?? source BigInt.length ?? let digits length
+    x Decimal.scale ?? let scale
+
+    if source BigInt.negative ?? then '-' putchar end
+
+    length let i
+    if i scale <= then scale 1 + let i end
+
+    while i 0 > do
+        if i scale = then '.' putchar end
+
+        i 1 - let i
+        if i length < then digits i char?? '0' + else '0' end putchar
+    end
+end
+
+func Decimal.put ptr@Decimal : in
+    Decimal.print '\n' putchar
+end

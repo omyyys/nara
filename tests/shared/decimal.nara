@@ -1,0 +1,67 @@
+include "extras/decimal.nara"
+
+var a Decimal
+var b Decimal
+var result Decimal
+var zero Decimal
+2 Decimal.new let two
+
+"-0012.50" a Decimal.parse
+"+.125" b Decimal.parse
+a Decimal.put
+b Decimal.put
+a b result d+
+result Decimal.put
+a b result d-
+result Decimal.put
+a b result d*
+result Decimal.put
+a b 0 result d/
+result Decimal.put
+
+b a Decimal.copy
+"-12.5" a Decimal.parse
+a b d= a b d<= && a b d>= && "equal at different scales" assert_msg
+a zero d< zero a d> && a two d!= && "ordering" assert_msg
+a a a d-
+a zero d= "subtract from itself" assert_msg
+zero 2 a Decimal.round
+a Decimal.put
+
+"0.9995" a Decimal.parse
+a 3 result Decimal.round
+result Decimal.put
+a 6 result Decimal.round
+result Decimal.put
+"-0.05" a Decimal.parse
+a 1 result Decimal.round
+result Decimal.put
+a 0 a Decimal.round
+a Decimal.put
+
+1 a Decimal.set
+-3 b Decimal.set
+a b 20 b d/
+b Decimal.put
+two a 3 a d/
+a Decimal.put
+two two 0 two d/
+two Decimal.put
+
+2 a Decimal.set
+a 40 result Decimal.sqrt
+result Decimal.put
+"15241578750190521" a Decimal.parse
+a 0 a Decimal.sqrt
+a Decimal.put
+"0.000099" a Decimal.parse
+a 2 a Decimal.sqrt
+a Decimal.put
+zero 3 a Decimal.sqrt
+a Decimal.put
+
+a Decimal.clear
+b Decimal.clear
+result Decimal.clear
+two Decimal.free
+malloc_validate "heap after decimal arithmetic" assert_msg

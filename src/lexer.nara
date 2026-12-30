@@ -1,0 +1,459 @@
+include "diagnostics.nara"
+include "malloc.nara"
+
+struct Lexer in
+    cursor ptr@char
+    limit ptr@char
+    pos Position
+end
+
+; The file of the code being parsed or lowered, which decides the private names it can use
+var current_file string
+
+; A private name is only visible to, and only conflicts with, code in its own file
+func in_scope? file string hidden bool : bool in
+    hidden ! file current_file ?? = ||
+end
+
+define TOK_INT 1
+define TOK_WORD 2
+define TOK_OP 3
+define TOK_CHAR 4
+define TOK_STRING 5
+define TOK_EOL 6
+define TOK_FLOAT 7
+
+define OP_READ 'R'
+define OP_WRITE 'M'
+define OP_CALL_PTR '4'
+
+define OP_NE 'N'
+define OP_LE 'L'
+define OP_GE 'G'
+define OP_AND 'A'
+define OP_OR 'O'
+define OP_SHL 'l'
+define OP_SHR 'h'
+
+struct Token in
+    kind int64
+    newline bool
+    op char
+    start ptr@char
+    length int64
+    pos Position
+end
+
+func word_is? tok ptr@Token word string : bool in
+    tok Token.length ?? let len
+
+    if len word strlen != then false return end
+
+    tok Token.start ?? word len memeq?
+end
+
+func paired_op first char second char : char in
+    if second '=' = then
+        if first '!' = then OP_NE return end
+
+        if first '<' = then OP_LE return end
+
+        if first '>' = then OP_GE return end
+
+    elif first second = then
+        if first '!' = then OP_WRITE return end
+
+        if first '&' = then OP_AND return end
+
+        if first '|' = then OP_OR return end
+
+        if first '<' = then OP_SHL return end
+
+        if first '>' = then OP_SHR return end
+    end
+
+    '\0'
+end
+
+func init_lexer lexer ptr@Lexer file string source string size int64 : in
+    lexer Lexer.cursor source !!
+    lexer Lexer.limit source size + !!
+    lexer Lexer.pos Position.file file !!
+    lexer Lexer.pos Position.line 1 !!
+    lexer Lexer.pos Position.col 1 !!
+end
+
+func current ptr@Lexer : char in Lexer.cursor ?? ?? end
+
+func advance lexer ptr@Lexer : in
+    lexer Lexer.pos let pos
+    lexer current let c
+
+    if c '\n' = then
+        pos Position.line dup ?? 1 + !!
+        pos Position.col 1 !!
+
+    elif c int64 192 & 128 != then
+        pos Position.col dup ?? 1 + !!
+    end
+
+    lexer Lexer.cursor dup ?? 1 + !!
+end
+
+func word_start? char : bool in
+    dup isalpha? swap '_' = ||
+end
+
+func word_char? c char : bool in
+    c word_start? c isdigit? || "&?!$()@.+-/*" c strcontains? ||
+end
+
+func word_end lexer ptr@Lexer : in
+    while true do
+        if lexer current word_char? then
+            lexer advance
+
+        elif lexer Lexer.cursor ?? "::" 2 memeq? then
+            if lexer Lexer.cursor ?? 2 + ?? word_start? ! then return end
+            lexer advance lexer advance
+
+        else
+            return
+        end
+    end
+end
+
+func line_end lexer ptr@Lexer : in
+    while lexer current '\n' != lexer current 0 != && do lexer advance end
+end
+
+func skip_inline lexer ptr@Lexer : in
+    while lexer current 0 != do
+        lexer current let c
+
+        if c ';' = then
+            lexer line_end
+
+        elif c '\n' = then
+            return
+
+        elif c isspace? c '\r' = || then
+            lexer advance
+
+        else
+            return
+        end
+    end
+end
+
+func lexer_error pos ptr@Position message string : in
+    pos "error" diagnostic message eputs 1 exit
+end
+
+include "preprocess.nara"
+
+func hex_digit c char : int64 in
+    if c isdigit? then c int64 48 - return end
+
+    if c 'A' >= c 'F' <= && then c int64 55 - return end
+
+    if c 'a' >= c 'f' <= && then c int64 87 - return end
+
+    -1
+end
+
+func codepoint_end start string limit string : string in
+    start let p
+
+    if p limit < then
+        p 1 + let p
+
+        while p limit < p ?? int64 192 & 128 = && do
+            p 1 + let p
+        end
+    end
+
+    p
+end
+
+func escape_byte lexer ptr@Lexer quote char : char in
+    lexer Lexer.cursor ?? 1 + let p
+    lexer Lexer.limit ?? let limit
+
+    if p limit = then lexer Lexer.pos "incomplete escape sequence at end of string" lexer_error end
+
+    p ?? let c
+
+    if c 'x' = quote '"' = && then
+        p 1 + limit codepoint_end let second
+        second limit codepoint_end let finish
+
+        if second limit = then
+            lexer Lexer.pos "incomplete hex escape sequence in string literal (expected \\xHH)" lexer_error
+        end
+
+        p 1 + ?? hex_digit let high
+        second ?? hex_digit let low
+
+        if high 0 < low 0 < || then
+            lexer Lexer.pos "error" diagnostic
+            "invalid hex escape sequence '\\x" eprints
+            STDERR p 1 + finish p - 1 - sys_write drop
+            "' in string literal (expected two hex digits)" eputs 1 exit
+        end
+
+        lexer advance lexer advance lexer advance lexer advance
+        high 16 * low + char return
+    end
+
+    if c 'n' = then '\n'
+
+    elif c 't' = then '\t'
+
+    elif c 'r' = then '\r'
+
+    elif c '0' = then '\0'
+
+    elif c '\\' = c quote = || then c
+
+    else
+        lexer Lexer.pos "error" diagnostic
+        "invalid escape sequence '\\" eprints
+        STDERR p p limit codepoint_end p - sys_write drop
+
+        if quote '"' = then "' in string literal" else "' in character literal" end eputs
+        1 exit
+        '\0'
+    end
+
+    lexer advance lexer advance
+end
+
+func lex_character lexer ptr@Lexer tok ptr@Token : in
+    lexer advance
+    lexer Lexer.cursor ?? let p
+    lexer Lexer.limit ?? let limit
+    p limit codepoint_end let next
+
+    if next limit = then
+        tok Token.pos "unterminated character literal (missing closing ''')" lexer_error
+    end
+
+    if p ?? '\\' = then
+        tok Token.op lexer '\'' escape_byte !!
+
+        if lexer Lexer.cursor ?? limit = then
+            tok Token.pos "unterminated character literal (missing closing ''')" lexer_error
+
+        elif lexer current '\'' != then
+            lexer Lexer.pos "expected closing ''' after character escape sequence" lexer_error
+        end
+
+    else
+        if next ?? '\'' != then
+            lexer Lexer.pos "error" diagnostic
+            "character literal must contain exactly one character (found '" eprints
+            STDERR p next p - sys_write drop
+            "' followed by '" eprints
+            STDERR next next limit codepoint_end next - sys_write drop
+            "')" eputs 1 exit
+        end
+
+        p ?? int64 let value
+        lexer advance
+
+        while lexer Lexer.cursor ?? next < do
+            value 6 << lexer current int64 63 & | let value
+            lexer advance
+        end
+
+        tok Token.op value char !!
+    end
+
+    lexer advance
+    tok Token.kind TOK_CHAR !!
+end
+
+func lex_string lexer ptr@Lexer tok ptr@Token : in
+    ; Decoded bytes always fit behind the cursor, including the terminator.
+    tok Token.start ?? let out
+    lexer advance
+
+    while lexer current '"' != do
+        if lexer Lexer.cursor ?? lexer Lexer.limit ?? = then
+            tok Token.pos "unterminated string literal (missing closing '\"')" lexer_error
+
+        elif lexer current '\n' = then
+            lexer Lexer.pos "unterminated string literal (newline in string)" lexer_error
+
+        elif lexer current '\\' = then
+            out lexer '"' escape_byte !!
+
+        else
+            out lexer current !!
+            lexer advance
+        end
+
+        out 1 + let out
+    end
+
+    lexer advance
+    out '\0' !!
+    tok Token.kind TOK_STRING !!
+    tok Token.length out tok Token.start ?? - !!
+end
+
+; The source has a trailing zero, only the byte at limit is EOF
+func lex_token lexer ptr@Lexer tok ptr@Token : bool in
+    lexer skip_inline
+
+    lexer Lexer.cursor ?? let start
+
+    if start lexer Lexer.limit ?? = then false return end
+
+    tok Token.start start !!
+    tok Token.pos lexer Lexer.pos sizeof@Position memcpy
+    current_file lexer Lexer.pos Position.file ?? !!
+    start ?? let c
+
+    if c '\n' = then
+        tok Token.kind TOK_EOL !!
+        lexer advance
+
+    elif c '"' = then
+        lexer tok lex_string
+        true return
+
+    elif c '\'' = then
+        lexer tok lex_character
+
+    elif c '?' = start 1 + ?? '?' = && then
+        tok Token.kind TOK_OP !!
+        tok Token.op OP_READ !!
+        lexer advance lexer advance
+
+    elif c '(' = start 1 + ?? ')' = && then
+        tok Token.kind TOK_OP !!
+        tok Token.op OP_CALL_PTR !!
+        lexer advance lexer advance
+
+    elif c isdigit? c '-' = start 1 + ?? isdigit? && || then
+        tok Token.kind TOK_INT !!
+
+        if c '-' = then lexer advance end
+
+        if lexer current '0' = lexer Lexer.cursor ?? 1 + ?? 'x' = && then
+            lexer advance lexer advance
+            if lexer current hex_digit 0 < then lexer Lexer.pos "expected hexadecimal digit after 0x" lexer_error end
+            while lexer current hex_digit 0 >= do lexer advance end
+
+        else
+            while lexer current isdigit? do lexer advance end
+
+            if lexer current '.' = then
+                tok Token.kind TOK_FLOAT !!
+                lexer advance
+                if lexer current isdigit? ! then lexer Lexer.pos "expected digit after decimal point" lexer_error end
+                while lexer current isdigit? do lexer advance end
+            end
+
+            if lexer current 'e' = lexer current 'E' = || then
+                tok Token.kind TOK_FLOAT !!
+                lexer advance
+                if lexer current '+' = lexer current '-' = || then lexer advance end
+                if lexer current isdigit? ! then lexer Lexer.pos "expected exponent digits" lexer_error end
+                while lexer current isdigit? do lexer advance end
+            end
+        end
+
+    elif c word_start? then
+        tok Token.kind TOK_WORD !!
+
+        lexer word_end
+
+    elif ":+-*/%=!<>&|^~[]" c strcontains? then
+        tok Token.kind TOK_OP !!
+        lexer advance
+
+        c lexer current paired_op let pair
+
+        if pair then
+            tok Token.op pair !!
+            lexer advance
+
+        else
+            tok Token.op c !!
+        end
+
+    else
+        tok Token.pos "error" diagnostic
+
+        if c 0 = then "invalid source byte" eputs 1 exit end
+
+        "unexpected character " eprints
+        lexer advance
+
+        while lexer current int64 192 & 128 = do lexer advance end
+        STDERR start lexer Lexer.cursor ?? start - sys_write drop
+        "" eputs 1 exit
+    end
+
+    tok Token.length lexer Lexer.cursor ?? start - !!
+    true
+end
+
+; Expansions reuse consumed input. Instructions retain their text through execution.
+declare token_text char SOURCE_LIMIT 2 *
+var token_count int64
+var text_size int64
+
+func keep_token tok ptr@Token : in
+    tok Token.kind ?? let kind
+    tok Token.length ?? let len
+    if kind TOK_STRING = then len 2 + let len end
+
+    if token_count ?? LIMIT = then tok Token.pos "too many tokens" lexer_error end
+    token_count dup ?? 1 + !!
+    if text_size ?? len + SOURCE_LIMIT 2 * > then
+        tok Token.pos "expanded program exceeds 2 MiB" lexer_error
+    end
+
+    if kind TOK_WORD = kind TOK_OP = || kind TOK_STRING = || then
+        token_text text_size ?? + let dest
+        dest tok Token.start ?? len memcpy
+        tok Token.start dest !!
+    end
+
+    text_size dup ?? len + !!
+end
+
+func next_token lexer ptr@Lexer tok ptr@Token : bool in
+    while true do
+        if lexer tok lex_token ! then
+            if include_depth ?? 0 = then false return end
+            check_namespace_closed
+
+            include_depth dup ?? 1 - !!
+            lexer parents include_depth ?? + sizeof@Lexer memcpy
+
+        elif tok Token.kind ?? TOK_EOL = then
+            true return
+
+        elif lexer tok preprocess ! then
+            tok keep_token
+            true return
+        end
+    end
+    false
+end
+
+func lex lexer ptr@Lexer tok ptr@Token : bool in
+    tok Token.newline false !!
+
+    while lexer tok next_token do
+        if tok Token.kind ?? TOK_EOL != then true return end
+        tok Token.newline true !!
+    end
+
+    false
+end

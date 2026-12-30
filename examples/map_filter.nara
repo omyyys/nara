@@ -1,0 +1,47 @@
+include "array.nara"
+
+func square int64 : int64 in dup * end
+func even? int64 : bool in 2 % 0 = end
+func half int64 : float64 in float64 2.0 / end
+func add int64 int64 : int64 in + end
+
+func print_ints xs ptr@Array@int64 : in
+    "[ " prints
+
+    for xs Array.items x do
+        x printi64 " " prints
+    end
+
+    "]" puts
+end
+
+var xs Array@int64
+var squares Array@int64
+var evens Array@int64
+var halves Array@float64
+
+xs [ 1 2 3 4 5 6 7 8 9 10 ] Array.append
+
+Mapper.square xs squares Array.map
+Predicate.even? squares evens Array.filter
+Mapper.half xs halves Array.map
+
+"numbers: " prints
+xs print_ints
+
+"squares: " prints
+squares print_ints
+
+"even squares: " prints
+evens print_ints
+
+"sum of squares: " prints
+Folder.add 0 squares Array.fold print
+
+"half of the first: " prints
+halves 0 Array.& ?? putf64
+
+xs Array.free
+squares Array.free
+evens Array.free
+halves Array.free

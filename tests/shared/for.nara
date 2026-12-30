@@ -1,0 +1,92 @@
+include "array.nara"
+
+struct Point in
+    x int64
+    y int8
+end
+
+; Bounds are read once, and changing the item does not affect the loop
+4 let n
+for 0 n i do
+    if i 1 = then continue end
+    i print
+    0 let n
+    i 100 + let i
+end
+for 4 0 i do i print end
+for 2 2 i do i print end
+for 0x7ffffffffffffffd 0x7fffffffffffffff i do i print end
+
+0 for [ 1 2 3 4 ] x do x + end print
+for [ 1.5 2.5 ] x do x putf64 end
+for [ -1 int8 300 int8 ] x do x print end
+for [ 1 2 ] drop -1 x do x print end
+for "hi" dup strlen c do c putchar end
+'\n' putchar
+
+; The item hides an earlier name, even one of another type
+2.5 let x
+[ 7 8 9 ] let xs count
+for xs xs count + x do x dup ?? 2 * !! end
+for xs count x do x print end
+x putf64
+
+declare points Point 3
+for points points 3 + p do
+    p Point.x p points - !!
+    p Point.y 1 int8 !!
+end
+points 2 + Point.x ?? sizeof@Point 2 * = "point address" assert_msg
+
+func sum@T ptr@T int64 : T in
+    let data size
+    0 T
+    for data size x do x + end
+end
+
+func find data ptr@int64 size int64 wanted int64 : int64 in
+    for 0 size i do
+        if data i + ?? wanted = then i return end
+    end
+    -1
+end
+
+func table size int64 : int64 in
+    0
+    for 0 size i do
+        for 0 size j do
+            if j i > then break end
+            for [ i j ] i do i + end
+        end
+        while i 0 > do
+            i 1 - let i
+            continue
+        end
+    end
+end
+
+func nested depth int64 : int64 in
+    if depth 0 = then 1 return end
+    0
+    for 0 3 i do
+        depth 1 - nested +
+    end
+end
+
+[ 200 uint8 100 uint8 ] sum print
+[ 0.5 0.25 ] sum putf64
+xs count 18 find print
+xs count 5 find print
+4 table print
+3 nested print
+
+; A name bound outside keeps the value from the last iteration
+NULL ptr@int64 let last
+for xs xs count + p do p let last end
+last ?? print
+
+var a Array@int64
+for a Array.items x do x print end
+a [ 10 20 30 ] Array.append
+0 for a Array.items x do x + end print
+a Array.free

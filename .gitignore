@@ -10,8 +10,8 @@
 .pytest_cache/
 __pycache__/
 
-sbpl_cloc.txt
-/example.sbpl
+nara_cloc.txt
+/example.nara
 
 *.wasm
 update_config.sh

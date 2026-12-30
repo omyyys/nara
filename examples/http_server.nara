@@ -1,0 +1,98 @@
+include "net.nara"
+include "buffer.nara"
+
+define DEFAULT_PORT 8080
+define BACKLOG 16
+define REQUEST_SIZE 4096
+
+define SO_RCVTIMEO 20
+define SO_SNDTIMEO 21
+define TIMEOUT_S 2
+
+define PAGE "<!DOCTYPE html>\n<html>\n<head><title>Nara</title></head>\n<body><h1>Hello from Nara!</h1></body>\n</html>\n"
+
+struct Timeout in
+    seconds int64
+    microseconds int64
+end
+
+func set_timeout fd int64 option int64 : in
+    var timeout Timeout
+    timeout Timeout.seconds TIMEOUT_S !!
+    fd net::SOL_SOCKET option timeout sizeof@Timeout sys_setsockopt 0 = "sys_setsockopt" assert_msg
+end
+
+func read_request fd int64 request string : bool in
+    0 let length
+    request '\0' !!
+
+    while request "\r\n\r\n" strsubstr? ! do
+        REQUEST_SIZE 1 - length - let space
+        if space 0 = then false return end
+
+        fd request length + space net::tcp_recv let n
+        if n 0 <= then false return end
+
+        length n + let length
+        request length '\0' char$$
+    end
+
+    true
+end
+
+func respond fd int64 status string body string with_body bool : in
+    declare length char stdio::INT64_TEXT_SIZE
+    body strlen length itos10
+
+    var response Buffer
+    response "HTTP/1.1 " Buffer.append_str
+    response status Buffer.append_str
+    response "\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " Buffer.append_str
+    response length Buffer.append_str
+    response "\r\nAllow: GET, HEAD\r\nConnection: close\r\n\r\n" Buffer.append_str
+    if with_body then response body Buffer.append_str end
+
+    fd response Buffer.str response Buffer.len net::tcp_send_all drop
+    response Buffer.free
+    status puts
+end
+
+func handle fd int64 : in
+    declare request char REQUEST_SIZE
+    if fd request read_request ! then return end
+
+    ; The request line is "METHOD TARGET VERSION"
+    request ' ' strsplit_once let target
+    if target NULL = then fd "400 Bad Request" "Bad request\n" true respond return end
+    if target ' ' strsplit_once NULL = then fd "400 Bad Request" "Bad request\n" true respond return end
+    target '?' strsplit_once drop
+
+    request "HEAD" streq? let head
+    if request "GET" streq? head || ! then
+        fd "405 Method Not Allowed" "Method not allowed\n" true respond
+    elif target "/" streq? then
+        fd "200 OK" PAGE head ! respond
+    else
+        fd "404 Not Found" "Not found\n" head ! respond
+    end
+end
+
+if argc 1 > then argv 1 + ?? stoi else DEFAULT_PORT end let port
+
+var address net::IPv4Addr
+"127.0.0.1" port address net::IPv4Addr.parse "invalid port" assert_msg
+address BACKLOG net::tcp_listen let listener
+listener 0 >= "cannot listen on this port" assert_msg
+
+"Serving http://127.0.0.1:" prints port puti64
+
+while true do
+    var peer net::IPv4Addr
+    listener peer net::tcp_accept let connection
+    connection 0 >= "tcp_accept" assert_msg
+
+    connection SO_RCVTIMEO set_timeout
+    connection SO_SNDTIMEO set_timeout
+    connection handle
+    connection sys_close drop
+end

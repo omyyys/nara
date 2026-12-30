@@ -1,0 +1,106 @@
+include "stdio.nara"
+
+; A function can use the name of a struct that is declared later.
+func Point.set int64 int64 ptr@Point : in
+    let x y p
+    p Point.x x !!
+    p Point.y y !!
+end
+
+struct Point in
+    x int64
+    y int64
+end
+
+typealias Vec Point
+
+func Point.sum ptr@Point : int64 in
+    let p
+    p Point.x ?? p Vec.y ?? +
+end
+
+func Point.scaled_sum ptr@Point int64 : int64 in
+    swap Point.sum *
+end
+
+var p Point
+3 4 p Point.set
+p Point.sum print
+p 10 Point.scaled_sum print
+
+; An alias finds the same functions and fields.
+var v Vec
+5 6 v Vec.set
+v Vec.sum print
+v Point.sum v Vec.x ?? - print
+
+struct Pair@A@B in
+    left A
+    right B
+end
+
+typealias Ints Pair@int64@int64
+
+func Pair.set@A@B A B ptr@Pair@A@B : in
+    let left right p
+    p Pair.left left !!
+    p Pair.right right !!
+end
+
+func Pair.swap@A@B ptr@Pair@A@B ptr@Pair@B@A : in
+    let from to
+    from Pair.right ?? from Pair.left ?? to Pair.set
+end
+
+func Pair.size@A@B : int64 in sizeof@Pair@A@B end
+
+var mixed Pair@int64@float64
+var swapped Pair@float64@int64
+7 2.5 mixed Pair.set
+mixed swapped Pair.swap
+swapped Pair.left ?? putf64
+swapped Pair.right ?? print
+Pair.size@char@int8 print
+
+var ints Ints
+8 9 ints Ints.set
+ints Ints.right ?? print
+
+; An alias supplies the struct's types, which leaves only the extra ones.
+func Pair.first@X@Y ptr@Pair@X@Y : X in Pair.left ?? end
+func Pair.count_as@A@B@T ptr@Pair@A@B : int64 in drop sizeof@Pair@A@B sizeof@T / end
+
+functype Folder@A@B@R R A B : R end
+
+func Pair.fold@A@B@R R ptr@Pair@A@B ptr@Folder@A@B@R : R in
+    let start p f
+    start p Pair.left ?? p Pair.right ?? f ()
+end
+
+functype First@P@R ptr@P : R end
+functype Size : int64 end
+
+func add_all int64 int64 int64 : int64 in + + end
+
+typealias Small Pair@char@int8
+
+Ints.size print
+Small.size print
+ints Ints.first print
+ints Ints.count_as@int32 print
+ints Pair.count_as@int64@int64@char print
+100 ints Folder.add_all Ints.fold print
+ints First.Ints.first () print
+Size.Small.size () print
+
+functype Measure ptr@Point : int64 end
+functype Setter@A@B@P A B ptr@P : end
+
+p Measure.Point.sum () print
+v Measure.Vec.sum () print
+1 2 ints Setter.Pair.set@int64@int64 ()
+ints Pair.left ?? print
+
+; Without a matching type the dot is part of an ordinary name.
+func Other.sum int64 int64 : int64 in + end
+20 22 Other.sum print

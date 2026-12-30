@@ -1,0 +1,109 @@
+define LIMIT 65536
+define SOURCE_LIMIT 1048576
+
+include "frontend.nara"
+include "linux_runtime.nara"
+include "codegen.nara"
+
+var run_after bool
+var keep_asm bool
+var output_file string
+var interpret_mode bool
+var wasm_target bool
+
+func parse_options : string int64 in
+    false let interpreting
+    false let run
+    false let target_set
+    0 let files
+    NULL ptr@char let file
+    argc let first_guest
+    1 let i
+
+    while i first_guest < do
+        argv i + ?? let arg
+
+        if arg "--" streq? then
+            if interpreting ! then "nara: guest arguments require --interpret" eputs 1 exit end
+            i 1 + let first_guest
+
+        elif arg "--interpret" streq? then
+            true let interpreting
+
+        elif arg "--run" streq? arg "-r" streq? || then
+            true let run
+
+        elif arg "--target" streq? then
+            if target_set then "nara: target specified more than once" eputs 1 exit end
+            true let target_set
+            i 1 + let i
+            if i first_guest >= then "nara: --target requires a target" eputs 1 exit end
+            argv i + ?? let target
+            if target "wasm" streq? then wasm_target true !!
+            elif target "x86_64" streq? ! then
+                "nara: unknown target: " eprints target eputs 1 exit
+            end
+
+        elif arg "-o" streq? arg "--output" streq? || then
+            if output_file ?? NULL != then "nara: output filename specified more than once" eputs 1 exit end
+            
+            i 1 + let i
+            if i argc < then argv i + ?? else "" end let path
+            if path ?? 0 = path ?? '-' = || then
+                "nara: " eprints arg eprints " requires an output filename" eputs 1 exit
+            end
+
+            output_file path !!
+
+        elif arg "--unsafe" streq? then
+            unsafe_mode true !!
+
+        elif arg "--silent" streq? arg "-s" streq? || then
+            silent true !!
+
+        elif arg "--keep-asm" streq? then
+            keep_asm true !!
+
+        elif arg ?? '-' != then
+            arg let file
+            files 1 + let files
+
+        else
+            "nara: unknown flag: " eprints arg eputs 1 exit
+        end
+
+        i 1 + let i
+    end
+
+    if interpreting run unsafe_mode ?? || && then
+        "nara: --interpret cannot be combined with --run (-r) or --unsafe" eputs 1 exit
+    end
+
+    if interpreting output_file ?? NULL != && then
+        "nara: --interpret cannot be combined with --output (-o)" eputs 1 exit
+    end
+
+    if interpreting target_set && then
+        "nara: --interpret cannot be combined with --target" eputs 1 exit
+    end
+
+    if files 1 != then "nara: expected exactly one input file" eputs 1 exit end
+
+    interpret_mode interpreting !!
+    run_after run !!
+    file first_guest
+end
+
+wasi_host sys_getpid 0 ENOSYS - = !!
+parse_options let file first_guest
+file load_program let count
+
+if interpret_mode ?? then
+    file "running in interpreter mode" log_msg
+    if wasi_host ?? ! then start_guest end
+    file first_guest init_arguments
+    count program stack bindings interpret
+else
+    if wasi_host ?? then file "compilation requires a native host" file_error end
+    file count program bindings compile_program
+end

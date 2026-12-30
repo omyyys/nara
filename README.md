@@ -1,37 +1,37 @@
-# sbpl
+# Nara
 
-sbpl is a self-hosted compiler and interpreter for SBPL, a statically typed, [concatenative](https://concatenative.org/wiki/view/Concatenative%20language), stack-based programming language. Both are written in SBPL. The compiler generates NASM assembly for Linux x86-64 and uses NASM and GNU `ld` to produce a native executable without a C runtime. It can also target WebAssembly.
+Nara is a statically typed, [concatenative](https://concatenative.org/wiki/view/Concatenative%20language), stack-based programming language. Its compiler and interpreter are written in Nara. The compiler generates NASM assembly for Linux x86-64 and uses NASM and GNU `ld` to produce a native executable without a C runtime. It can also target WebAssembly.
 
-> **Try SBPL in your browser:** [SBPL playground](https://omyyys.github.io/sbpl-playground/), [source](https://github.com/omyyys/sbpl-playground)
+> **Try Nara in your browser:** [Nara playground](https://omyyys.github.io/nara-playground/), [source](https://github.com/omyyys/nara-playground)
 
-SBPL uses postfix notation. Values go onto a data stack, and operators and function calls take their arguments from that stack. The language supports functions with declared stack effects, local and global bindings, constants, typed pointers, arrays, structs, generics, namespaces, file-private declarations, conditionals, loops, and a simple source preprocessor.
+Nara uses postfix notation. Values go onto a data stack, and operators and function calls take their arguments from that stack. The language supports functions with declared stack effects, local and global bindings, constants, typed pointers, arrays, structs, generics, namespaces, file-private declarations, conditionals, loops, and a simple source preprocessor.
 
 ## Build the compiler
 
-On Linux x86-64, install GNU Make 4.3 or later, NASM, and GNU binutils (`ld`). You can build sbpl from a single checkout without a previously installed SBPL compiler.
+On Linux x86-64, install GNU Make 4.3 or later, NASM, and GNU binutils (`ld`). You can build Nara from a single checkout without a previously installed Nara compiler.
 
 ```sh
-git clone https://github.com/omyyys/sbplsbpl.git
-cd sbplsbpl
+git clone https://github.com/omyyys/nara.git
+cd nara
 make
 ```
 
 On a fresh checkout, `make` builds the compiler in three steps.
 
 1. NASM and `ld` assemble and link [bootstrap/linux-x86_64.asm](bootstrap/linux-x86_64.asm), a snapshot of the compiler's assembly, into `build/seed`.
-2. The seed compiles [src/sbpl.sbpl](src/sbpl.sbpl) into `build/stage1`. Make moves this executable to `./sbpl`.
-3. `./sbpl` compiles the same source into `build/stage2` and saves the generated assembly in `build/stage2.asm`.
+2. The seed compiles [src/nara.nara](src/nara.nara) into `build/stage1`. Make moves this executable to `./nara`.
+3. `./nara` compiles the same source into `build/stage2` and saves the generated assembly in `build/stage2.asm`.
 
-Once `./sbpl` exists, `make` skips the first two steps. After editing the compiler, run `make` and try your changes with `build/stage2`. Run `make install` when you're ready to replace `./sbpl`.
+Once `./nara` exists, `make` skips the first two steps. After editing the compiler, run `make` and try your changes with `build/stage2`. Run `make install` when you're ready to replace `./nara`.
 
 | Command | Effect |
 | --- | --- |
 | `make verify` | Use stage 2 to build stage 3 and compare their assembly byte for byte. |
-| `make bench` | Compare the speed of programs compiled by `./sbpl` and stage 2. See [Benchmarks](#benchmarks). |
-| `make install` | Run verification, then replace `./sbpl` with stage 2. |
+| `make bench` | Compare the speed of programs compiled by `./nara` and stage 2. See [Benchmarks](#benchmarks). |
+| `make install` | Run verification, then replace `./nara` with stage 2. |
 | `make rollback` | Restore the previous compiler from `build/previous` if available. |
-| `make bootstrap` | Rebuild `./sbpl` from the assembly seed and save any existing compiler as `build/previous`. |
-| `make wasm` | Build the interpreter used by the [playground](https://github.com/omyyys/sbpl-playground) as `build/sbpl.wasm`. |
+| `make bootstrap` | Rebuild `./nara` from the assembly seed and save any existing compiler as `build/previous`. |
+| `make wasm` | Build the interpreter used by the [playground](https://github.com/omyyys/nara-playground) as `build/nara.wasm`. |
 
 ### Refresh the bootstrap seed
 
@@ -48,25 +48,25 @@ make verify test &&
 
 ## Run a program
 
-The [variable binding test](tests/shared/let.sbpl) shows how to update named values with `let`. Its `while` loop counts down from 3, adding 10, 20, and 30 to a running total. The last two lines of output show the total (`60`) and the final counter value (`0`).
+The [variable binding test](tests/shared/let.nara) shows how to update named values with `let`. Its `while` loop counts down from 3, adding 10, 20, and 30 to a running total. After the loop, the program prints the total (`60`) and the final counter value (`0`) before testing two more bindings.
 
 From the repository root, use `-o` to keep the executable in the `build/` directory created by `make`.
 
 ```sh
-./sbpl -o build/let tests/shared/let.sbpl
+./nara -o build/let tests/shared/let.nara
 ./build/let
 ```
 
 This creates `build/let`. Without `-o`, the compiler writes `let` beside the source file. To compile and run in one step, use `--run`.
 
 ```sh
-./sbpl --run --output build/let tests/shared/let.sbpl
+./nara --run --output build/let tests/shared/let.nara
 ```
 
 The interpreter uses the same parser and type checker and runs the program directly without generating any files. It reports runtime errors such as integer division by zero with their source locations.
 
 ```sh
-./sbpl --interpret tests/shared/let.sbpl
+./nara --interpret tests/shared/let.nara
 ```
 
 ### Command-line options
@@ -81,25 +81,25 @@ The interpreter uses the same parser and type checker and runs the program direc
 | `--interpret` | Run the program in the interpreter. |
 | `--unsafe` | Skip type validation when compiling for either target. Some checks, including those for dereferencing opaque pointers, still apply. |
 
-Pass exactly one source file. In interpreter mode, put program arguments after `--`, as in `./sbpl --interpret program.sbpl -- one two`. You cannot combine `--interpret` with `--target`, `--output`, `--run`, or `--unsafe`. Both the compiler and interpreter prefix status messages with `sbpl:`. Use `--silent` to suppress them.
+Pass exactly one source file. In interpreter mode, put program arguments after `--`, as in `./nara --interpret program.nara -- one two`. You cannot combine `--interpret` with `--target`, `--output`, `--run`, or `--unsafe`. Both the compiler and interpreter prefix status messages with `nara:`. Use `--silent` to suppress them.
 
 For more programs, see [examples/](examples/) and [tests/shared/](tests/shared/).
 
 ### Vim
 
-To try the [Vim syntax file](editor/sbpl.vim) from the repository root, open an SBPL file in Vim and run `:source editor/sbpl.vim`. To enable highlighting automatically, copy `editor/sbpl.vim` to `~/.vim/syntax/sbpl.vim` and add these lines to `~/.vimrc`.
+To try the [Vim syntax file](editor/nara.vim) from the repository root, open a Nara file in Vim and run `:source editor/nara.vim`. To enable highlighting automatically, copy `editor/nara.vim` to `~/.vim/syntax/nara.vim` and add these lines to `~/.vimrc`.
 
 ```vim
 syntax enable
-autocmd BufRead,BufNewFile *.sbpl setfiletype sbpl
+autocmd BufRead,BufNewFile *.nara setfiletype nara
 ```
 
-## SBPL basics
+## Nara basics
 
 This complete program prints `25`.
 
-```sbpl
-include "stdio.sbpl"
+```nara
+include "stdio.nara"
 
 func square int64 : int64 in
     dup *
@@ -123,7 +123,7 @@ Integer literals have type `int64` and can be written in decimal or hexadecimal,
 
 Write a type after a value to cast it. Narrowing keeps the low bits. Widening extends the sign of a signed value and fills with zeros for an unsigned value. Use matching integer types for arithmetic and comparisons. Addition, subtraction, and multiplication wrap at the operand width.
 
-```sbpl
+```nara
 255 uint8 int8 print        ; -1
 255 uint8 1 uint8 + print   ; 0
 255 uint8 int64 1 + print   ; 256
@@ -132,7 +132,7 @@ Write a type after a value to cast it. Narrowing keeps the low bits. Widening ex
 
 Integers and `float64` support arithmetic (`+`, `-`, `*`, `/`) and comparisons (`=`, `!=`, `<`, `<=`, `>`, `>=`). Integers also support remainder (`%`) and bitwise operations (`&`, `|`, `^`, `~`, `<<`, `>>`). A shift count can be an `int64` or have the same type as the value being shifted. Right shift keeps the sign of a signed value and fills with zeros for an unsigned one, so `-8 1 >>` is `-4`. Comparisons and logical operations (`!`, `&&`, `||`) return `0` or `1` as an `int64`.
 
-`char` is a distinct one-byte type. String literals are null-terminated character arrays and evaluate to `ptr@char`. Pointers use the form `ptr@T` and can nest, as in `ptr@ptr@char`. Cast an opaque `ptr@any` to a concrete pointer type before dereferencing it. To convert a pointer or `float64` to a smaller integer, cast to `int64` first. [std/prelude.sbpl](std/prelude.sbpl) defines `bool` (`int64`), `string` (`ptr@char`), `true`, `false`, and `NULL`.
+`char` is a distinct one-byte type. String literals are null-terminated character arrays and evaluate to `ptr@char`. Pointers use the form `ptr@T` and can nest, as in `ptr@ptr@char`. Cast an opaque `ptr@any` to a concrete pointer type before dereferencing it. To convert a pointer or `float64` to a smaller integer, cast to `int64` first. [std/prelude.nara](std/prelude.nara) defines `bool` (`int64`), `string` (`ptr@char`), `true`, `false`, and `NULL`.
 
 Common stack operators are `dup` (duplicate the top value), `drop` (discard it), `swap` (exchange the top two), `over` (copy the second value to the top), and `reach` (move the third value to the top). The built-in `print` prints an integer followed by a newline. The library provides other output functions.
 
@@ -140,7 +140,7 @@ Common stack operators are `dup` (duplicate the top value), `drop` (discard it),
 
 `let` consumes stack values and binds them to names. In the first line below, `x` gets `5` and `y` gets `6`. Another `let` can rebind a name.
 
-```sbpl
+```nara
 5 6 let x y
 x y + print       ; 11
 
@@ -152,8 +152,8 @@ x print          ; 10
 
 `??` reads a value of the pointed-to type. `!!` takes an address followed by a value of that type and stores the value. Adding an `int64` to a typed pointer advances it by that many elements. Subtracting two pointers gives a distance in bytes.
 
-```sbpl
-include "prelude.sbpl"
+```nara
+include "prelude.nara"
 
 declare fds int32 2
 fds 1 + -1 int32 !!
@@ -164,8 +164,8 @@ sizeof(int32) print   ; 4
 
 The standard prelude provides size constants such as `sizeof(int32)` and indexed helpers such as `int64??`, `int64$$`, `char??`, and `char$$`.
 
-```sbpl
-include "prelude.sbpl"
+```nara
+include "prelude.nara"
 
 declare numbers int64 4
 numbers 0 42 int64$$
@@ -174,8 +174,8 @@ numbers 0 int64?? print   ; 42
 
 An array literal stores one or more values of the same type and pushes a pointer to the first element, then the element count. Inside a function the array is local, so its pointer cannot be returned.
 
-```sbpl
-include "prelude.sbpl"
+```nara
+include "prelude.nara"
 
 [ 10 20 30 ] let xs n
 xs 2 int64?? print   ; 30
@@ -186,8 +186,8 @@ n print              ; 3
 
 `const` names a value that is computed at compile time. The value is a postfix expression on the same line, and its type comes from that expression.
 
-```sbpl
-include "stdio.sbpl"
+```nara
+include "stdio.nara"
 
 const WIDTH 8
 const HEIGHT WIDTH 2 /
@@ -210,7 +210,7 @@ Declare constants at the top level. Functions and top-level code can use a const
 
 Declare a struct at the top level with a name and a type for each field.
 
-```sbpl
+```nara
 struct Point in
     x int64
     y int64
@@ -231,7 +231,7 @@ sizeof@Point print                  ; 16
 
 `typealias` gives an existing type another name. The two names are interchangeable, and an alias must be declared at the top level before its first use.
 
-```sbpl
+```nara
 typealias Count uint8
 typealias Counts ptr@Count
 
@@ -243,8 +243,8 @@ sizeof@Counts print     ; 8
 
 A function declares the types it consumes before `:` and the types it leaves on the stack after it. Either side can be empty.
 
-```sbpl
-include "stdio.sbpl"
+```nara
+include "stdio.nara"
 
 func add_three int64 : int64 in
     3 +
@@ -260,7 +260,7 @@ greet
 
 Inputs can be named by writing a name before the type, as in a struct field. The values are then taken off the stack and bound to those names when the function starts, just as if its body began with `let`.
 
-```sbpl
+```nara
 func rectangle_area width int64 height int64 : int64 in
     width height *
 end
@@ -277,10 +277,10 @@ Named inputs must come last. Any unnamed ones before them stay on the stack, lik
 
 A function is invoked by writing its name. The type checker tracks stack types through operations, validates function inputs and outputs, and requires compatible stack effects across control-flow branches and loops.
 
-At `then` or `do`, SBPL pops the top value to decide whether to enter the block. Zero is false and nonzero is true.
+At `then` or `do`, Nara pops the top value to decide whether to enter the block. Zero is false and nonzero is true.
 
-```sbpl
-include "stdio.sbpl"
+```nara
+include "stdio.nara"
 
 10 let n
 
@@ -306,7 +306,7 @@ Inside a loop, `break` leaves the innermost loop and `continue` starts its next 
 | A `ptr@T` and an `int64` count | The value of each element, a `T`. |
 | Two `ptr@T` addresses | The address of each element, a `ptr@T`, from the first up to, but not including, the second. |
 
-```sbpl
+```nara
 for 0 3 i do i print end                ; 0, 1 and 2
 
 [ 10 20 30 ] let xs n
@@ -318,7 +318,7 @@ for xs xs n + p do p p ?? 1 + !! end
 
 An array literal already pushes a pointer and a count, so `for [ 10 20 30 ] x do` works too. Structs cannot be loaded onto the stack, so loop over their addresses instead.
 
-```sbpl
+```nara
 struct Point in
     x int64
     y int64
@@ -339,7 +339,7 @@ The name is only visible inside the loop, where it hides any earlier binding wit
 
 A function can belong to a struct. Put the struct's name and a dot before the function's name.
 
-```sbpl
+```nara
 struct Point in
     x int64
     y int64
@@ -365,7 +365,7 @@ These are ordinary functions, so the signature lists every argument, including t
 
 A function pointer lets you store a function or pass it to another function. Declare its signature at the top level with `functype`, using the same `inputs : outputs` form as `func` and ending with `end`.
 
-```sbpl
+```nara
 functype Unary int64 : int64 end
 
 func square int64 : int64 in
@@ -384,8 +384,8 @@ end
 
 Function pointers can be bound with `let`, stored in variables, arrays, and struct fields, and compared with `=` and `!=`. Load a stored pointer with `??` before calling it.
 
-```sbpl
-include "prelude.sbpl"
+```nara
+include "prelude.nara"
 
 functype Unary int64 : int64 end
 
@@ -409,14 +409,14 @@ The type checker requires the function to match the signature when you take its 
 
 Casting through `ptr@any` bypasses these checks. If the pointer is null or its function takes or returns a different number of values, the interpreter reports `invalid function pointer` and WebAssembly traps. Native programs do not check the pointer, so calling a null one crashes.
 
-Function pointers do not capture bindings. Pass any extra data the function needs as an argument. They follow SBPL's own calling convention, so they cannot be used as Linux signal handlers. See [examples/map_filter.sbpl](examples/map_filter.sbpl) for mapping, filtering, and folding an array.
+Function pointers do not capture bindings. Pass any extra data the function needs as an argument. They follow Nara's own calling convention, so they cannot be used as Linux signal handlers. See [examples/map_filter.nara](examples/map_filter.nara) for mapping, filtering, and folding an array.
 
 ### Generics
 
 Functions, structs, and function types can take type parameters, written after the name with `@`. The compiler makes a separate copy of a generic function for each set of types it is used with.
 
-```sbpl
-include "stdio.sbpl"
+```nara
+include "stdio.nara"
 
 func max@T a T b T : T in
     if a b > then a else b end
@@ -447,7 +447,7 @@ Type arguments are inferred from the stack. Write them after `@` when they canno
 
 A reference to a function takes the type arguments of a generic `functype` from the function's signature. If the function is generic too, write its type arguments, as in `Mapper.negate@int64`.
 
-```sbpl
+```nara
 functype Mapper@A@B A : B end
 
 func apply@A@B A ptr@Mapper@A@B : B in () end
@@ -459,7 +459,7 @@ func half int64 : float64 in float64 2.0 / end
 
 A function that belongs to a generic struct starts with the struct's type parameters, in the same order, followed by any of its own. The names can differ. An alias supplies the struct's types, so only the remaining ones are inferred or written after `@`.
 
-```sbpl
+```nara
 struct Pair@A@B in
     left A
     right B
@@ -487,8 +487,8 @@ Generic structs and function types must be declared before their first use. A ty
 
 A namespace groups declarations so that their names do not clash with others. Outside it, write the namespace and `::` before a name.
 
-```sbpl
-include "stdio.sbpl"
+```nara
+include "stdio.nara"
 
 namespace geo in
     const SCALE 10
@@ -533,9 +533,9 @@ Use a type alias for a shorter name, as in `typealias Point geo::Point`. In othe
 
 ### Includes and definitions
 
-`include "file.sbpl"` inserts another source file during lexing, and repeated includes of the same resolved file are skipped. `define NAME replacement` creates a textual macro expanded by the lexer. Definitions can refer to other definitions. Because the replacement is text, it can hold code as well as a value. Use [`const`](#constants) for plain values.
+`include "file.nara"` inserts another source file during lexing, and repeated includes of the same resolved file are skipped. `define NAME replacement` creates a textual macro expanded by the lexer. Definitions can refer to other definitions. Because the replacement is text, it can hold code as well as a value. Use [`const`](#constants) for plain values.
 
-```sbpl
+```nara
 define SIZE 8
 define DOUBLE dup +
 
@@ -548,9 +548,9 @@ Definitions are not part of a namespace, even when they are written inside one. 
 
 Put `private` before a declaration to use its name only in the file that declares it. In any other file the name is undefined, so it can be declared there again.
 
-```sbpl
-; counter.sbpl
-include "prelude.sbpl"
+```nara
+; counter.nara
+include "prelude.nara"
 
 private const STEP 5
 private var total int64
@@ -563,9 +563,9 @@ func count : int64 in
 end
 ```
 
-```sbpl
-; main.sbpl
-include "counter.sbpl"
+```nara
+; main.nara
+include "counter.nara"
 
 const STEP 100
 
@@ -585,13 +585,13 @@ If an included file has a public declaration with the same name, the private one
 
 ## Standard library
 
-The standard library is written in SBPL. `include` looks first in the directory of the including file, then in [std/](std/) next to the compiler executable. Modules include their own dependencies, so `include "stdio.sbpl"` also loads `string.sbpl` and `prelude.sbpl`. Most functions that work on a library struct [belong to it](#struct-functions), such as `Buffer.append` and `Array.push`.
+The standard library is written in Nara. `include` looks first in the directory of the including file, then in [std/](std/) next to the compiler executable. Modules include their own dependencies, so `include "stdio.nara"` also loads `string.nara` and `prelude.nara`. Most functions that work on a library struct [belong to it](#struct-functions), such as `Buffer.append` and `Array.push`.
 
-The names in `math.sbpl`, `net.sbpl`, and `random.sbpl` are in the [namespaces](#namespaces) `math`, `net`, and `random`. The other modules declare global names, except for some constants. `prelude.sbpl` puts the limits of `int64` in `i64`, and the limits and bit layout of `float64` in `f64`, as in `i64::MIN` and `f64::MAX`. Some modules also keep constants of their own in a namespace named after the module, such as `stdio::INT64_TEXT_SIZE`.
+The names in `math.nara`, `net.nara`, and `random.nara` are in the [namespaces](#namespaces) `math`, `net`, and `random`. The other modules declare global names, except for some constants. `prelude.nara` puts the limits of `int64` in `i64`, and the limits and bit layout of `float64` in `f64`, as in `i64::MIN` and `f64::MAX`. Some modules also keep constants of their own in a namespace named after the module, such as `stdio::INT64_TEXT_SIZE`.
 
-```sbpl
-include "math.sbpl"
-include "random.sbpl"
+```nara
+include "math.nara"
+include "random.nara"
 
 2.0 math::sqrt putf64           ; 1.4142135624
 math::PI math::cos putf64       ; -1.0000000000
@@ -602,21 +602,21 @@ math::PI math::cos putf64       ; -1.0000000000
 
 | Module | Contents |
 | --- | --- |
-| [`linux.sbpl`](std/linux.sbpl) | Linux x86-64 system call numbers (`SYS_*`) and wrappers (`sys_*`). |
-| [`prelude.sbpl`](std/prelude.sbpl) | Common aliases and constants, typed memory access, character predicates, process and time helpers. |
-| [`string.sbpl`](std/string.sbpl) | Memory and string operations, character classes, case conversion, searching, copying, and integer conversion with `stoi`, `try_stoi`, and `itos`. |
-| [`stdio.sbpl`](std/stdio.sbpl) | Character, line, and byte I/O, plus printing integers, floats, and strings. |
-| [`assert.sbpl`](std/assert.sbpl) | Runtime checks with `assert` and `assert_msg`. |
-| [`malloc.sbpl`](std/malloc.sbpl) | `malloc`, `calloc`, `realloc`, `free`, and heap inspection with `malloc_validate` and `malloc_stats`. |
-| [`buffer.sbpl`](std/buffer.sbpl) | Growable byte buffers with a trailing null byte. |
-| [`array.sbpl`](std/array.sbpl) | Growable typed arrays (`Array@T`) with bounds-checked access, `Array.items` for looping with `for`, `Array.map`, `Array.filter`, and `Array.fold`. |
-| [`math.sbpl`](std/math.sbpl) | Mathematical constants and functions, including trigonometry, powers, and logarithms. |
-| [`net.sbpl`](std/net.sbpl) | IPv4 addresses, byte order conversion, and TCP and UDP sockets. |
-| [`random.sbpl`](std/random.sbpl) | Seeded pseudorandom integers and floating-point values. |
-| [`extras/bigint.sbpl`](std/extras/bigint.sbpl) | Signed arbitrary-precision integers, decimal input and output, arithmetic, and comparisons. |
-| [`extras/complex.sbpl`](std/extras/complex.sbpl) | Complex numbers, arithmetic, conjugates, magnitudes, and exponentials. |
-| [`extras/decimal.sbpl`](std/extras/decimal.sbpl) | Signed arbitrary-precision decimals, exact addition, subtraction, and multiplication, plus division, square roots, and rounding to a chosen number of places. |
-| [`extras/linalg.sbpl`](std/extras/linalg.sbpl) | Matrices, including products, determinants, inverses, linear systems, QR decomposition, and symmetric eigenvalues. |
+| [`linux.nara`](std/linux.nara) | Linux x86-64 system call numbers (`SYS_*`) and wrappers (`sys_*`). |
+| [`prelude.nara`](std/prelude.nara) | Common aliases and constants, typed memory access, character predicates, process and time helpers. |
+| [`string.nara`](std/string.nara) | Memory and string operations, character classes, case conversion, searching, copying, and integer conversion with `stoi`, `try_stoi`, and `itos`. |
+| [`stdio.nara`](std/stdio.nara) | Character, line, and byte I/O, plus printing integers, floats, and strings. |
+| [`assert.nara`](std/assert.nara) | Runtime checks with `assert` and `assert_msg`. |
+| [`malloc.nara`](std/malloc.nara) | `malloc`, `calloc`, `realloc`, `free`, and heap inspection with `malloc_validate` and `malloc_stats`. |
+| [`buffer.nara`](std/buffer.nara) | Growable byte buffers with a trailing null byte. |
+| [`array.nara`](std/array.nara) | Growable typed arrays (`Array@T`) with bounds-checked access, `Array.items` for looping with `for`, `Array.map`, `Array.filter`, and `Array.fold`. |
+| [`math.nara`](std/math.nara) | Mathematical constants and functions, including trigonometry, powers, and logarithms. |
+| [`net.nara`](std/net.nara) | IPv4 addresses, byte order conversion, and TCP and UDP sockets. |
+| [`random.nara`](std/random.nara) | Seeded pseudorandom integers and floating-point values. |
+| [`extras/bigint.nara`](std/extras/bigint.nara) | Signed arbitrary-precision integers, decimal input and output, arithmetic, and comparisons. |
+| [`extras/complex.nara`](std/extras/complex.nara) | Complex numbers, arithmetic, conjugates, magnitudes, and exponentials. |
+| [`extras/decimal.nara`](std/extras/decimal.nara) | Signed arbitrary-precision decimals, exact addition, subtraction, and multiplication, plus division, square roots, and rounding to a chosen number of places. |
+| [`extras/linalg.nara`](std/extras/linalg.nara) | Matrices, including products, determinants, inverses, linear systems, QR decomposition, and symmetric eigenvalues. |
 
 ### Linux system calls
 
@@ -624,7 +624,7 @@ Use a wrapper such as `sys_write` or pass the system call number followed by its
 
 Use fixed-width fields to match Linux data structures. For example, `sys_poll` expects a pointer to an array of records with this layout.
 
-```sbpl
+```nara
 struct PollFd in
     fd int32
     events int16
@@ -638,8 +638,8 @@ sizeof@PollFd print   ; 8
 
 Use `assert` to check a condition or `assert_msg` to explain a failure. Both consume their arguments and leave earlier stack values untouched. A nonzero condition succeeds silently. On zero, the assertion writes `error: assertion failed` to standard error, appends the supplied message if present, and exits with status 1. Assertions still run with `--unsafe`.
 
-```sbpl
-include "assert.sbpl"
+```nara
+include "assert.nara"
 
 2 3 + 5 = assert
 42 let size
@@ -650,8 +650,8 @@ size 0 > "size must be positive" assert_msg
 
 Use `try_stoi` when you want to handle invalid input. It leaves the integer followed by a success flag on the stack. Malformed or out-of-range input produces `0 false`. The simpler `stoi` reports the error and exits.
 
-```sbpl
-include "string.sbpl"
+```nara
+include "string.nara"
 
 "42" try_stoi let value ok
 if ok then value print end
@@ -669,8 +669,8 @@ Include modules in [std/extras/](std/extras/) with the `extras/` prefix.
 
 Use `BigInt.parse` for a decimal string or `BigInt.set` for an `int64`. The arithmetic aliases `b+`, `b-`, `b*`, and `b/` take two inputs followed by a destination, which can be either input. The comparisons `b=`, `b!=`, `b<`, `b<=`, `b>`, and `b>=` take two inputs and return a boolean. Use `BigInt.clear` to release the digits of a `var` and `BigInt.free` to release a heap value allocated by `BigInt.new`.
 
-```sbpl
-include "extras/bigint.sbpl"
+```nara
+include "extras/bigint.nara"
 
 var n BigInt
 "99999999999999999999" n BigInt.parse
@@ -683,9 +683,9 @@ one BigInt.free
 
 Use `Complex.set` to set the real and imaginary parts of an existing `Complex` value. `Complex.new` allocates a new value on the heap and returns `NULL` on failure. Release a heap-allocated value with `free`.
 
-```sbpl
-include "extras/complex.sbpl"
-include "assert.sbpl"
+```nara
+include "extras/complex.nara"
+include "assert.nara"
 
 var z Complex
 3.0 4.0 z Complex.set
@@ -694,8 +694,8 @@ z Complex.abs 5.0 = "expected magnitude 5" assert_msg
 
 `Matrix.from_array` builds a matrix from an array literal and its dimensions, listed row by row. Functions ending in `_new`, such as `Matrix.mul_new`, allocate their result, while `Matrix.mul` writes to a matrix you pass in. Release matrices with `free`.
 
-```sbpl
-include "extras/linalg.sbpl"
+```nara
+include "extras/linalg.nara"
 
 [ 1.0 2.0 3.0 4.0 ] 2 2 Matrix.from_array let a
 [ 5.0 6.0 ] 2 1 Matrix.from_array let b
@@ -720,29 +720,29 @@ Use `python3 -m pytest -m native`, `python3 -m pytest -m interpreter`, or `pytho
 | `tests/shared/` | Native, interpreter, and Wasm when `wat2wasm` and Wasmtime are available | Exact stdout in a matching `.txt` file |
 | `tests/errors/lexer/`, `tests/errors/parser/`, `tests/errors/typecheck/`, `tests/errors/runtime/` | Interpreter | Exact diagnostic in a matching `.err` file and optional stdout in a `.txt` file |
 
-To add a case, place a `.sbpl` program and its expected result in the same directory with the same base name. For checks that produce no output, use assertions and an empty `.txt` file as in [the allocator test](tests/shared/allocator.sbpl). In `.err` files, omit the filename and start with the line and column. Include any additional diagnostic lines.
+To add a case, place a `.nara` program and its expected result in the same directory with the same base name. For checks that produce no output, use assertions and an empty `.txt` file as in [the allocator test](tests/shared/allocator.nara). In `.err` files, omit the filename and start with the line and column. Include any additional diagnostic lines.
 
 Run `python3 -m pytest --update-golden` to regenerate shared `.txt` files from the interpreter. The native tests compare their output against those files. The command leaves `.err` files unchanged. Review the changes before committing.
 
 ## Benchmarks
 
-After editing the compiler, run `make bench` to see how the change affects the speed of compiled programs. It builds each benchmark with `./sbpl` and `build/stage2`, then prints the median run times and the speedup. It needs Python 3 and takes about half a minute.
+After editing the compiler, run `make bench` to see how the change affects the speed of compiled programs. It builds each benchmark with `./nara` and `build/stage2`, then prints the median run times and the speedup. It needs Python 3 and takes about half a minute.
 
 Set `OLD` and `NEW` to compare any two compilers. Each needs the standard library in a `std` directory beside it, as in the repository root and `build/`.
 
 ```sh
-make bench OLD=build/previous NEW=./sbpl
+make bench OLD=build/previous NEW=./nara
 ```
 
 To run only some of the benchmarks or change the number of timed runs, call the script directly.
 
 ```sh
-python3 benchmarks/compare.py ./sbpl build/stage2 sort strings --rounds 3
+python3 benchmarks/compare.py ./nara build/stage2 sort strings --rounds 3
 ```
 
-To add a benchmark, place a `.sbpl` program in [benchmarks/programs/](benchmarks/programs/) and describe it in a comment on the first line.
+To add a benchmark, place a `.nara` program in [benchmarks/programs/](benchmarks/programs/) and describe it in a comment on the first line.
 
-## Stuff written in SBPL
+## Stuff written in Nara
 
 - This compiler
 
