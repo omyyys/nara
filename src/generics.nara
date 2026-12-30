@@ -47,16 +47,16 @@ func substitute_type kind int64 args ptr@int64 : int64 in
     end kind base - +
 end
 
-func print_type_param int64 : in
-    type_base TYPE_PARAM - let index
+func fprint_type_param fd int64 kind int64 : in
+    kind type_base TYPE_PARAM - let index
     index MAX_TYPE_PARAMS / generic_for Function.type_params ?? index MAX_TYPE_PARAMS % + let param
-    STDERR param TypeParam.name ?? param TypeParam.length ?? sys_write drop
+    fd param TypeParam.name ?? param TypeParam.length ?? sys_write drop
 end
 
-func print_type_args fn ptr@Function args ptr@int64 : in
+func fprint_type_args fd int64 fn ptr@Function args ptr@int64 : in
     0 let i
     while i fn Function.type_param_count ?? < do
-        "@" eprints args i + ?? print_type
+        fd "@" fprints fd args i + ?? fprint_type
         i 1 + let i
     end
 end
@@ -76,7 +76,7 @@ func instance_notes ptr@Position : in
                 site "note" diagnostic
                 functions fn Function.template ?? + let template
                 "in " eprints template Function.declaration ?? write_name
-                template fn Function.type_args ?? print_type_args
+                STDERR template fn Function.type_args ?? fprint_type_args
                 ", called from here" eputs
                 return
             end
@@ -120,7 +120,7 @@ func infer_type ins ptr@Instruction declared int64 actual int64 : bool in
     end
 
     ins lowering_diagnostic
-    "conflicting types for " eprints base print_type_param
+    "conflicting types for " eprints STDERR base fprint_type_param
     " in " eprints ins write_name
     ": " eprints previous print_type " and " eprints kind print_type "" eputs
     abandon
@@ -415,7 +415,7 @@ func instantiate ins ptr@Instruction template int64 : int64 in
 
     if i fn Function.type_param_count ?? < then
         ins lowering_diagnostic
-        "cannot infer " eprints template MAX_TYPE_PARAMS * i + TYPE_PARAM + print_type_param
+        "cannot infer " eprints STDERR template MAX_TYPE_PARAMS * i + TYPE_PARAM + fprint_type_param
         " for " eprints ins write_name
         ", write the type after '@'" eputs
         abandon

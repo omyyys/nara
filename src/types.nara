@@ -126,6 +126,7 @@ struct Binding in
     conditional bool
     origin int64
     loop_item bool
+    used_by_function bool
 end
 
 func latest_slot bindings ptr@Binding head int64 : int64 in
@@ -160,6 +161,7 @@ func lookup bindings ptr@Binding head int64 word ptr@Instruction : int64 in
 end
 
 var global_names int64
+var global_types int64
 
 ; Lowering rewrites instructions in place. Each check keeps the original
 ; stack and one operand (type, arity, function index or stack at a join).

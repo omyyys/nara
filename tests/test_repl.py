@@ -1,5 +1,9 @@
+import os
 from pathlib import Path
+import select
+import signal
 import subprocess
+import termios
 
 import pytest
 
@@ -19,3 +23,90 @@ def test_session(script, narai, tmp_path):
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=10)
     assert result.returncode == 0, result.stdout
     assert result.stdout == script.with_suffix(".txt").read_bytes() + b"narai> "
+
+
+@pytest.mark.interpreter
+def test_interrupt(narai, tmp_path):
+    with subprocess.Popen([narai], cwd=tmp_path, start_new_session=True,
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT) as repl:
+        repl.stdin.write(b"0 let n\n" + b"n 1 + let n\n" * 100)
+        repl.stdin.write(b"0 let n 123 print while 1 do end\n")
+        repl.stdin.flush()
+
+        output = b""
+        while not output.endswith(b"123\n"):
+            assert select.select([repl.stdout], [], [], 5)[0], output
+            chunk = repl.stdout.read1()
+            assert chunk, output
+            output += chunk
+
+        os.killpg(repl.pid, signal.SIGINT)
+        result, _ = repl.communicate(b"n print\n:quit\n", timeout=5)
+        assert repl.returncode == 0
+        assert result == b"narai: interrupted\nnarai> 100\nnarai> "
+
+
+UP, DOWN, RIGHT, LEFT = b"\x1b[A", b"\x1b[B", b"\x1b[C", b"\x1b[D"
+HOME, END, DELETE = b"\x1b[H", b"\x1b[F", b"\x1b[3~"
+CTRL_A, CTRL_C, CTRL_D, CTRL_E = b"\x01", b"\x03", b"\x04", b"\x05"
+CTRL_K, CTRL_L, CTRL_U, CTRL_W = b"\x0b", b"\x0c", b"\x15", b"\x17"
+
+
+@pytest.fixture
+def terminal(narai, tmp_path):
+    master, slave = os.openpty()
+    original = termios.tcgetattr(slave)
+    repl = subprocess.Popen([narai], cwd=tmp_path, start_new_session=True,
+                            stdin=slave, stdout=slave, stderr=slave)
+
+    def send(keys, until=b"narai> "):
+        if keys:
+            os.write(master, keys)
+        output = b""
+        while not output.endswith(until):
+            assert select.select([master], [], [], 5)[0], output
+            output += os.read(master, 4096)
+        return output
+
+    try:
+        send(b"")
+        assert not termios.tcgetattr(slave)[3] & (termios.ICANON | termios.ECHO)
+        yield send
+        os.write(master, CTRL_D)
+        assert repl.wait(timeout=5) == 0
+        assert termios.tcgetattr(slave) == original
+    finally:
+        if repl.poll() is None:
+            os.killpg(repl.pid, signal.SIGKILL)
+            repl.wait()
+        os.close(master)
+        os.close(slave)
+
+
+@pytest.mark.interpreter
+def test_line_editing(terminal):
+    keys = b"13" + LEFT + b"2" + RIGHT + b"4" + HOME + DELETE + END + b"\x7f print\r"
+    assert b"\r\n23\r\n" in terminal(keys)
+    keys = b"bad" + CTRL_U + b"42 wrong" + CTRL_W + b"print junk" + LEFT * 5 + CTRL_K
+    assert b"\r\n42\r\n" in terminal(keys + b"\r")
+    assert b"\r\n9\r\n" in terminal("9é".encode() + LEFT + DELETE + b" print\r")
+    assert b"\r\n9\r\n" in terminal(b"'\t' int64 print\r")
+    assert b"\x1b[2J" in terminal(b"123" + CTRL_L + CTRL_C, b"^C\r\nnarai> ")
+    terminal(b":begin\r", b"...> ")
+    terminal(b"99\r", b"...> ")
+    terminal(b"ignored" + CTRL_C)
+    assert b"\r\n[]\r\n" in terminal(b":s\r")
+
+
+@pytest.mark.interpreter
+def test_line_history(terminal):
+    terminal(b"1 print\r")
+    terminal(b"2 print\r")
+    terminal(b"2 print\r")
+    terminal(b"\r")
+    assert b"\r\n1\r\n" in terminal(UP + UP + b"\r")
+    assert b"\r\n34\r\n" in terminal(b"3 print" + CTRL_A + RIGHT + UP + DOWN + b"4\r")
+    assert b"division by zero" in terminal(b"6 0 /\r")
+    keys = UP + CTRL_A + RIGHT * 2 + CTRL_D + b"2" + CTRL_E + b" print\r"
+    assert b"\r\n3\r\n" in terminal(keys)

@@ -1,8 +1,12 @@
 SOURCES := Makefile $(wildcard src/*.nara std/*.nara std/extras/*.nara)
+NARAI_SOURCES := $(wildcard src/narai/*.nara)
 
 .PHONY: all bootstrap verify test bench install rollback wasm
 
 all: build/stage2 build/stage2.asm
+
+narai: build/narai
+	cp $< build/narai.tmp && mv build/narai.tmp $@
 
 wasm: build/nara.wasm
 
@@ -23,8 +27,8 @@ bootstrap: bootstrap/linux-x86_64.asm | build/std
 build/stage2 build/stage2.asm &: nara $(SOURCES) | build/std
 	./nara --keep-asm -o build/stage2 src/nara.nara
 
-build/narai: build/stage2 $(SOURCES)
-	build/stage2 -o $@ src/narai.nara
+build/narai: build/stage2 $(SOURCES) $(NARAI_SOURCES)
+	build/stage2 -o $@ src/narai/narai.nara
 
 verify: all
 	build/stage2 --keep-asm -o build/stage3 src/nara.nara

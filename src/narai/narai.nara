@@ -1,0 +1,72 @@
+define LIMIT 65536
+define SOURCE_LIMIT 1048576
+
+include "../frontend.nara"
+include "runtime.nara"
+include "inspect.nara"
+include "commands.nara"
+include "lineedit.nara"
+
+func read_stream_line offset int64 : int64 in
+    offset let n
+    while true do
+        STDIN source n + 1 fread let rc
+        if rc 0 < then "narai: cannot read input" eputs 1 exit end
+        if rc 0 = n offset = && then END_OF_INPUT return end
+        if rc 0 = source n + ?? '\n' = || then break end
+        if n SOURCE_LIMIT = source n + ?? '\0' = || then
+            if n SOURCE_LIMIT = then "narai: input exceeds 1 MiB" else "narai: invalid source byte" end eputs
+            drain_stdin_line
+            INVALID_LINE return
+        end
+        n 1 + let n
+    end
+    source n + '\0' !!
+    n
+end
+
+func multiline : in
+    0 let offset
+    false let discard
+    while true do
+        "...> " offset read_line let n
+        if n CANCEL_LINE = then return end
+        if n END_OF_INPUT = then 0 exit end
+        if n INVALID_LINE = n SOURCE_LIMIT = || then
+            if n SOURCE_LIMIT = then "narai: input exceeds 1 MiB" eputs end
+            true let discard
+            0 let offset
+            continue
+        end
+
+        source offset + let line
+        while line ?? isspace? do line 1 + let line end
+        if line ?? ':' = then line strtrim end
+        if line ":cancel" streq? then return end
+        if line ":end" streq? then
+            source offset + '\0' !!
+            if offset discard ! && then submit end
+            return
+        end
+        if discard then continue end
+        source n + '\n' !!
+        n 1 + let offset
+    end
+end
+
+func session : in
+    init_session
+
+    while true do
+        "narai> " 0 read_line let n
+        if n END_OF_INPUT = then return end
+        if n 0 < then continue end
+        source strtrim
+
+        if source ?? 0 = source ?? ';' = || then continue end
+        if source ?? ':' = then handle_command else submit end
+    end
+end
+
+"Nara interactive REPL. :help or :h for help.\n" puts
+supervise

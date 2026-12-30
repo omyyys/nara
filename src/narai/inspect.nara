@@ -1,0 +1,39 @@
+func show_char c char : in
+    '\'' putchar
+    if c '\n' = then "\\n" prints
+    elif c '\t' = then "\\t" prints
+    elif c '\r' = then "\\r" prints
+    elif c '\0' = then "\\0" prints
+    elif c isprint? then
+        if c '\'' = c '\\' = || then '\\' putchar end
+        c putchar
+    else
+        "\\x" prints
+        "0123456789abcdef" let digits
+        digits c int64 16 / char?? putchar
+        digits c int64 16 % char?? putchar
+    end
+    '\'' putchar
+end
+
+func show_value value int64 kind int64 : in
+    if kind TYPE_FLOAT64 = then value bitcast@int64@float64 printf64
+    elif kind TYPE_CHAR = then value char show_char
+    elif kind pointer_type? kind TYPE_UINT64 = || then value print_uint64
+    else value printi64 end
+end
+
+func inspect_stack : in
+    global_types ?? let types
+    if types 0 = then "[]" puts return end
+
+    while types do
+        types type_depth 1 - let i
+        "  " prints i printi64 "  " prints
+        STDOUT types top_type fprint_type "  " prints
+        base ?? i + ?? types top_type show_value
+        if types global_types ?? = then "  <- top" prints end
+        '\n' putchar
+        types pop_type let types
+    end
+end

@@ -1,0 +1,22 @@
+func help : in
+    ":s :stack   inspect values and types" puts
+    ":begin      enter multiple lines, then :end to run or :cancel to discard" puts
+    ":clear      empty the stack and keep bindings and definitions" puts
+    ":reset      start a fresh session" puts
+    ":h :help    show commands" puts
+    ":q :quit    exit" puts
+
+    "Left/Right move the cursor. Up/Down browse history. Ctrl-C cancels input or evaluation." puts
+    "Guest programs can write to stdout and stderr, but the prompt reserves stdin." puts
+end
+
+func handle_command : in
+    if source ":q" streq? source ":quit" streq? || then 0 exit
+    elif source ":s" streq? source ":stack" streq? || then inspect_stack
+    elif source ":begin" streq? then multiline
+    elif source ":clear" streq? then global_types 0 !! inspect_stack
+    elif source ":reset" streq? then "[]" puts RESET_SESSION exit
+    elif source ":h" streq? source ":help" streq? || then help
+    else "narai: unknown command (try :help)" eputs
+    end
+end

@@ -1,0 +1,217 @@
+include "terminal.nara"
+
+const END_OF_INPUT -1
+const INVALID_LINE -2
+const CANCEL_LINE -3
+private const READ_ERROR -4
+private const INVALID_BYTE -5
+
+private const CTRL_A 1
+private const CTRL_C 3
+private const CTRL_D 4
+private const CTRL_E 5
+private const BACKSPACE 8
+private const CTRL_K 11
+private const CTRL_L 12
+private const CTRL_U 21
+private const CTRL_W 23
+private const DEL 127
+private const BYTE_MAX 0xff
+
+private const HISTORY_LIMIT 1000
+private declare history string HISTORY_LIMIT
+private var history_count int64
+private declare draft char SOURCE_LIMIT 1 +
+
+private func previous_input distance int64 : string in
+    history_count ?? distance - HISTORY_LIMIT % history + ??
+end
+
+private func remember text string : in
+    text strlen let length
+    if text " \t" strspn length = then return end
+    history_count ?? let count
+    if count then
+        if text 1 previous_input streq? then return end
+    end
+
+    history count HISTORY_LIMIT % + let slot
+    slot ?? free
+    slot text length copy_text !!
+    history_count count 1 + !!
+end
+
+private func continuation? c char : bool in
+    c int64 0xc0 & 0x80 =
+end
+
+private func previous_char line string p string : string in
+    if p line = then line return end
+    p 1 - let p
+    while p line > p ?? continuation? && do p 1 - let p end
+    p
+end
+
+private func previous_word line string p string : string in
+    while p line > do
+        if p 1 - ?? isspace? ! then break end
+        p 1 - let p
+    end
+    while p line > do
+        if p 1 - ?? isspace? then break end
+        p 1 - let p
+    end
+    p
+end
+
+private func erase first string last string finish string : string in
+    first last finish last - 1 + memmove
+    finish last first - -
+end
+
+private const DEFAULT_COLUMNS 80
+
+private func display_width prompt string : int64 in
+    var size terminal::WindowSize
+    DEFAULT_COLUMNS let cols
+    if STDOUT size terminal::window_size 0 = then
+        size terminal::WindowSize.cols ?? int64 let reported
+        if reported then reported let cols end
+    end
+    cols prompt strlen - 1 - let width
+    if width 1 < then 1 else width end
+end
+
+private func display_text first string last string : in
+    while first last < do
+        first '\t' int64 last first - memchr ptr@char let tab
+        if tab NULL = then STDOUT first last first - sys_write drop return end
+        STDOUT first tab first - sys_write drop
+        ' ' putchar
+        tab 1 + let first
+    end
+end
+
+; Keep the editable part on one row, with both ends on UTF-8 boundaries.
+private func redraw prompt string line string p string finish string width int64 : in
+    line let first
+    if finish line - width > then
+        p width 2 / - let first
+        if first line < then line let first end
+        if finish first - width < then finish width - let first end
+    end
+    while first p < first ?? continuation? && do first 1 + let first end
+    if finish first - width > then first width + else finish end let last
+    while last p > last ?? continuation? && do last 1 - let last end
+
+    prompt strlen 1 + terminal::column
+    first p display_text
+    terminal::clear_to_end
+    if last p > then
+        terminal::save_cursor
+        p last display_text
+        terminal::restore_cursor
+    end
+end
+
+private func edit_line prompt string line string limit string : int64 in
+    line '\0' !!
+    line let p
+    line let finish
+    0 let distance
+    0 let saved_cursor
+    prompt prints
+
+    while true do
+        STDIN terminal::read_key let key
+        if key 0 < then READ_ERROR return end
+        if key 0 = then drain_stdin_line INVALID_BYTE return end
+        if key terminal::KEY_EOF = key CTRL_D = finish line = && || then END_OF_INPUT return end
+        if key CTRL_C = then "^C" prints CANCEL_LINE return end
+        if key '\n' = key '\r' = || then finish line - return end
+        prompt display_width let width
+
+        if key terminal::KEY_UP = key terminal::KEY_DOWN = || then
+            if key terminal::KEY_UP = then
+                if distance history_count ?? = distance HISTORY_LIMIT = || then continue end
+                if distance 0 = then
+                    draft line strcpy
+                    p line - let saved_cursor
+                end
+                distance 1 + let next
+            else
+                if distance 0 = then continue end
+                distance 1 - let next
+            end
+
+            if next then next previous_input else draft end let text
+            text strlen let length
+            if length limit line - > then continue end
+            next let distance
+            line text length 1 + memcpy
+            line length + let finish
+            if distance then finish else line saved_cursor + end let p
+
+        elif key terminal::KEY_LEFT = then line p previous_char let p
+        elif key terminal::KEY_RIGHT = then p finish codepoint_end let p
+        elif key terminal::KEY_HOME = key CTRL_A = || then line let p
+        elif key terminal::KEY_END = key CTRL_E = || then finish let p
+        elif key terminal::KEY_DELETE = key CTRL_D = || then
+            p p finish codepoint_end finish erase let finish
+
+        elif key BACKSPACE = key DEL = || key CTRL_W = || key CTRL_U = || then
+            if key CTRL_U = then line
+            elif key CTRL_W = then line p previous_word
+            else line p previous_char end let first
+            first p finish erase let finish
+            first let p
+
+        elif key CTRL_K = then
+            p '\0' !!
+            p let finish
+
+        elif key CTRL_L = then
+            terminal::clear_screen terminal::home prompt prints
+
+        elif key '\t' = key ' ' >= key BYTE_MAX <= && || then
+            if finish limit = then
+                drain_stdin_line
+                INVALID_LINE return
+            end
+            p 1 + p finish p - 1 + memmove
+            p key char !!
+            p 1 + let p
+            finish 1 + let finish
+            if p finish = p line - width <= && then
+                if key '\t' = then ' ' else key char end putchar
+                continue
+            end
+
+        else continue end
+
+        prompt line p finish width redraw
+    end
+    END_OF_INPUT
+end
+
+func read_line prompt string offset int64 : int64 in
+    var saved terminal::Termios
+    if STDOUT terminal::isatty? then
+        if STDIN saved terminal::begin_edit then
+            source offset + let line
+            prompt line source SOURCE_LIMIT + edit_line let n
+            if STDIN saved terminal::setattr 0 < then "narai: cannot restore terminal" eputs 1 exit end
+            '\n' putchar
+
+            if n READ_ERROR = then "narai: cannot read input" eputs 1 exit end
+            if n INVALID_BYTE = then "narai: invalid source byte" eputs INVALID_LINE return end
+            if n INVALID_LINE = then "narai: input exceeds 1 MiB" eputs end
+            if n 0 < then n return end
+            line remember
+            offset n + return
+        end
+    end
+
+    prompt prints
+    offset read_stream_line
+end

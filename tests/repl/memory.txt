@@ -1,0 +1,13 @@
+Nara interactive REPL. :help or :h for help.
+
+narai> narai> narai> once
+narai> narai> 42
+narai> narai> narai> 8
+narai> narai> ...> ...> ...> ...> ...> <narai>:4:5: runtime error: division by zero
+narai> <narai>:1:1: type error: undefined symbol or function: discarded
+narai> []
+narai> 8
+narai> nara
+narai> narai> narai> 30
+narai> []
+narai> <narai>:1:1: type error: undefined symbol or function: cell

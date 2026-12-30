@@ -6,6 +6,6 @@
 3 +
 dup print
 1 +
-60 0 __syscall1__
+10 * 60 0 __syscall1__
 2 *
 :s

@@ -212,15 +212,14 @@ func print_uint64 value int64 : in
 end
 
 func interpret count int64 code ptr@Instruction sp ptr@int64 bindings ptr@Binding : in
-    count code sp bindings 0 interpret_stack drop drop
+    0 count code sp bindings 0 LIMIT interpret_stack drop drop drop
 end
 
-func interpret_stack count int64 code ptr@Instruction base ptr@int64 bindings ptr@Binding depth int64 : ptr@int64 int64 in
+func interpret_stack start int64 count int64 code ptr@Instruction base ptr@int64 bindings ptr@Binding depth int64 slots int64 : ptr@int64 int64 int64 in
     base depth + let sp
-    LIMIT let slots
     STEP_LIMIT let steps
     frames let frame
-    0 let i
+    start let i
 
     while i count < do
         code i + let ins
@@ -228,8 +227,9 @@ func interpret_stack count int64 code ptr@Instruction base ptr@int64 bindings pt
         i 1 + let i
     end
 
-    0 let i
-    while i count < do
+    ; A call can enter a generic instance appended after the top-level code.
+    start let i
+    while i count < frame frames != || do
         code i + let ins
         ins Instruction.op ?? let op
 
@@ -413,5 +413,5 @@ func interpret_stack count int64 code ptr@Instruction base ptr@int64 bindings pt
         i 1 + let i
     end
 
-    base sp base - sizeof(int64) /
+    base sp base - sizeof(int64) / slots
 end

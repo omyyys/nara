@@ -13,21 +13,23 @@ func same_types? a int64 b int64 : bool in
     true
 end
 
-func print_type kind int64 : in
+func print_type int64 : in STDERR swap fprint_type end
+
+func fprint_type fd int64 kind int64 : in
     while kind pointer_type? do
-        "ptr@" eprints
+        fd "ptr@" fprints
         kind pointee let kind
     end
 
-    if kind type_param? then kind print_type_param return end
+    if kind type_param? then fd kind fprint_type_param return end
 
     if kind struct_type? then
         kind layout_for let layout
-        layout Layout.name ?? eprints
-        layout Layout.function layout Layout.function Function.type_args ?? print_type_args return
+        fd layout Layout.name ?? fprints
+        fd layout Layout.function layout Layout.function Function.type_args ?? fprint_type_args return
     end
 
-    kind primitive_name eprints
+    fd kind primitive_name fprints
 end
 
 func primitive_name kind int64 : string in

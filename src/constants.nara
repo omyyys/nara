@@ -67,6 +67,10 @@ func parse_constant lexer ptr@Lexer ins ptr@Instruction : int64 in
     declared name read_instruction
     name private_declaration ?? mark_private
     tok Token.pos name "duplicate constant: " check_duplicate
+    bindings global_names ?? name lookup let previous
+    if previous then
+        tok Token.pos name "cannot redefine binding: " bindings previous + Binding.name ?? check_conflict
+    end
 
     name Instruction.word ?? name Instruction.length ?? copy_text let text
     if text '.' strcontains? then tok Token.pos "invalid constant name: " text struct_error end
@@ -186,11 +190,10 @@ func evaluate_constant constant ptr@Constant : in
 end
 
 ; Constants are always checked, because their values are computed here
-func evaluate_constants : in
+func evaluate_constants i int64 : in
     next_check ?? let saved
     next_check checks !!
 
-    1 let i
     while i constant_count ?? <= do
         constants i + evaluate_constant
         i 1 + let i

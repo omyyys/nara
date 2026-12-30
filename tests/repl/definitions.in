@@ -1,0 +1,26 @@
+4 2 let scale
+:begin
+func scaled n int64 : int64 in
+    n scale *
+end
+func square@T T : T in dup * end
+:end
+scaled square print
+3 let scale
+2 scaled print
+1.5 square
+:s
+2 square print
+:begin
+5 let n
+n scaled print
+:end
+:begin
+99 let scale
+:cancel
+scale print
+3.5 let scale
+2 scaled print
+:reset
+scale
+scaled

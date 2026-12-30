@@ -101,15 +101,18 @@ func remember_file fd int64 name string : string in
     name
 end
 
+func init_source lexer ptr@Lexer file string size int64 : in
+    pending SOURCE_LIMIT 2 * + size - let start
+    start source size 1 + memcpy
+    lexer file start size init_lexer
+end
+
 func open_source lexer ptr@Lexer file string : in
     file fopenr let fd
     if fd 0 < then file "cannot open input" file_error end
 
     fd file remember_file drop
-    file fd read_source let size
-    pending SOURCE_LIMIT 2 * + size - let start
-    start source size 1 + memcpy
-    lexer file start size init_lexer
+    lexer file file fd read_source init_source
 end
 
 func directory? fd int64 : bool in

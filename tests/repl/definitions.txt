@@ -1,0 +1,14 @@
+Nara interactive REPL. :help or :h for help.
+
+narai> narai> ...> ...> ...> ...> ...> narai> 64
+narai> narai> 6
+narai> narai>   0  float64  2.2500000000  <- top
+narai> 4
+narai> ...> ...> ...> 15
+narai> ...> ...> narai> 3
+narai> <narai>:1:9: type error: conflicting types for binding scale: float64
+<narai>:1:7: note: other binding has type int64
+narai> 6
+narai> []
+narai> <narai>:1:1: type error: undefined symbol or function: scale
+narai> <narai>:1:1: type error: undefined symbol or function: scaled

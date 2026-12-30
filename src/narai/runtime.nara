@@ -1,0 +1,120 @@
+include "../web_runtime.nara"
+
+const PR_SET_CHILD_SUBREAPER 36
+const SIGINT 2
+const SIG_DFL 0
+const EINTR 4
+const ECHILD 10
+const RESET_SESSION 2
+
+; Constant evaluation uses the frontend's scratch stack.
+declare values int64 LIMIT
+var base ptr@int64
+var slots int64
+
+func init_session : in
+    base values !!
+    slots LIMIT !!
+    silent true !!
+    "<narai>" argc init_arguments
+end
+
+; The prompt owns stdin. Guests can write to stdout and stderr
+func guest_fd? int64 : bool in STDOUT = end
+
+func guest_syscall number int64 args ptr@int64 arity int64 : int64 in
+    if number SYS_READ = then 0 EBADF - return end
+    if number SYS_EXIT = arity 1 = && then
+        "narai: guest exited with status " eprints args ?? prelude::WAIT_EXIT_MASK & eprint_int "" eputs
+    end
+    number args arity web_syscall
+end
+
+func set_interrupt handler int64 : in
+    var action Sigaction
+    action 0 sizeof@Sigaction memset
+    action Sigaction.handler handler !!
+    if SIGINT action NULL sizeof(int64) sys_rt_sigaction 0 < then
+        "narai: cannot configure interrupts" eputs 1 exit
+    end
+end
+
+func wait_worker pid int64 : int64 in
+    var status int64
+    status 0 !!
+    pid status 0 NULL sys_wait4 let rc
+    while rc 0 EINTR - = do pid status 0 NULL sys_wait4 let rc end
+    if rc 0 ECHILD - = pid -1 = && then rc return end
+    if rc 0 < then "narai: cannot wait for worker" eputs 1 exit end
+
+    if status ?? wait_signaled? then
+        status ?? wait_term_sig let signal
+        if signal SIGINT = then "narai: interrupted" eputs
+        else "narai: worker terminated by signal " eprints signal eprint_int "" eputs end
+        prelude::EXIT_SIGNAL_BASE signal + return
+    end
+    status ?? wait_exit_code
+end
+
+func evaluate : in
+    program_size ?? let start
+    global_types ?? type_depth let depth
+    var lexer Lexer
+    lexer "<narai>" source strlen init_source
+    lexer check_source let finish
+
+    start finish program base ?? bindings depth slots ?? interpret_stack let data size capacity
+    size global_types ?? type_depth = "runtime and type stack depths differ" assert_msg
+    base data !!
+    slots capacity !!
+end
+
+; The child takes over the prompt only after it has checked and executed the submission.
+func submit : in
+    declare pipe int32 2
+    if pipe sys_pipe 0 < then "narai: cannot create control pipe" eputs return end
+    pipe ?? int64 pipe 1 + ?? int64 let reader writer
+
+    sys_fork let pid
+    if pid 0 = then
+        reader sys_close drop
+        SIG_DFL set_interrupt
+        evaluate
+        SIG_IGN set_interrupt
+        if writer "Y" 1 sys_write 1 != then "narai: cannot commit submission" eputs 1 exit end
+        writer sys_close drop
+        return
+    end
+
+    writer sys_close drop
+    if pid 0 < then reader sys_close drop "narai: cannot start worker" eputs return end
+
+    var reply char
+    reader reply 1 sys_read let rc
+    while rc 0 EINTR - = do reader reply 1 sys_read let rc end
+    reader sys_close drop
+    if rc 1 = then 0 exit end
+    pid wait_worker drop
+end
+
+; Adopt successful workers as their predecessors exit. Reset forks from this clean process.
+func supervise : in
+    if PR_SET_CHILD_SUBREAPER 1 0 0 0 sys_prctl 0 < then
+        "narai: cannot supervise workers" eputs 1 exit
+    end
+    SIG_IGN set_interrupt
+
+    while true do
+        sys_fork let pid
+        if pid 0 < then "narai: cannot start session" eputs 1 exit end
+        if pid 0 = then session 0 exit end
+
+        0 let result
+        -1 wait_worker let status
+        while status 0 >= do
+            if status then status let result end
+            -1 wait_worker let status
+        end
+        if result RESET_SESSION != then result exit end
+    end
+end

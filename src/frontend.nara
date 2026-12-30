@@ -34,18 +34,26 @@ func lowering_diagnostic ptr@Instruction : in
     Instruction.pos "type error" diagnostic
 end
 
-func load_program file string : int64 in
-    var lexer Lexer
-    lexer file open_source
-    lexer program parse let count
+func check_source lexer ptr@Lexer : int64 in
+    lexer Lexer.pos Position.file ?? let file
+    function_count ?? 1 + let first_function
+    constant_count ?? 1 + let first_constant
+    lexer program program_size ?? parse let count
 
     if unsafe_mode ?? ! then
         file "checking types" log_msg
         next_check checks !!
     end
 
-    count program branches bindings lower_program let count
+    count first_function first_constant lower_program
     validate_pending
     stop_on_errors
     count
+end
+
+func load_program file string : int64 in
+    var lexer Lexer
+    lexer file open_source
+    lexer check_source drop
+    program_size ??
 end

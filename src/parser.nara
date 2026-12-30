@@ -1205,9 +1205,11 @@ func expand_for opening ptr@Instruction ins ptr@Instruction outer int64 index in
     ins 19 + "for cursor" set_hidden_name
 end
 
-func parse lexer ptr@Lexer code ptr@Instruction : int64 in
+func parse lexer ptr@Lexer code ptr@Instruction first int64 : int64 in
     var tok Token
-    0 let count
+    ; Earlier generic instances occupy instructions without consuming tokens.
+    if first token_count ?? > then token_count first !! end
+    first let count
     -1 let top
     -1 let binding
     0 let active
@@ -1344,6 +1346,6 @@ func parse lexer ptr@Lexer code ptr@Instruction : int64 in
     if active then lexer Lexer.pos "unexpected token in expression: TokEOF" lexer_error end
     check_namespace_closed
 
-    code count resolve_layouts
+    code first + count first - resolve_layouts
     count
 end

@@ -347,7 +347,18 @@ func lower_instruction ins ptr@Instruction stack int64 bindings ptr@Binding head
 
         bindings slot + let entry
         if entry Binding.conditional ?? then bindings entry ins check_initialized end
-        ins Instruction.value entry Binding.slot ?? !!
+        entry Binding.slot ?? let target
+        ins Instruction.value target !!
+
+        ; A previously lowered function relies on the type of each global it reads.
+        if current_function ?? then
+            bindings target + let storage
+            if storage Binding.local ?? 0 = then storage Binding.used_by_function true !!
+            elif entry Binding.conditional ?? entry Binding.fallback ?? 0 != && then
+                bindings entry Binding.fallback ?? + Binding.slot ?? let fallback
+                bindings fallback + Binding.used_by_function true !!
+            end
+        end
         stack entry Binding.kind ?? entry Binding.origin ?? push_value return
     end
 
@@ -490,6 +501,9 @@ func bind_name bindings ptr@Binding head int64 name ptr@Instruction index int64 
     entry Binding.previous_slot bindings head latest_slot !!
     entry Binding.slot slot !!
     entry Binding.kind kind !!
+    if previous bindings slot + Binding.used_by_function ?? && abandoned ?? ! && then
+        bindings previous + entry check_binding
+    end
     index
 end
 
@@ -837,11 +851,12 @@ func condition_end code ptr@Instruction i int64 : int64 in
     i
 end
 
-func lower_body count int64 code ptr@Instruction branches ptr@Branch bindings ptr@Binding fn_index int64 : int64 in
+func lower_body start int64 count int64 fn_index int64 : int64 int64 in
     functions fn_index + let fn
+    program let code
+    branches let branch
     0 let head
     0 let stack
-    branches let branch
     0 let i
 
     if fn_index then
@@ -852,6 +867,10 @@ func lower_body count int64 code ptr@Instruction branches ptr@Branch bindings pt
 
         fn Function.start ?? 1 + let i
         fn Function.finish ?? let count
+    else
+        start let i
+        global_names ?? let head
+        global_types ?? let stack
     end
 
     while i count < do
@@ -1017,7 +1036,7 @@ func lower_body count int64 code ptr@Instruction branches ptr@Branch bindings pt
                 if fn Function.failed ?? ! then code i + Instruction.op OP_NOP !! end
                 i 1 + let i
             end
-            if branch branches = then head return end
+            if branch branches = then head 0 return end
 
         else
             i 1 + let i
@@ -1028,7 +1047,7 @@ func lower_body count int64 code ptr@Instruction branches ptr@Branch bindings pt
         fn Function.declaration ?? OP_RETURN stack fn_index record_types
     end
 
-    head
+    head stack
 end
 
 func function_name_error ins ptr@Instruction message string : in
@@ -1050,9 +1069,7 @@ func outer_owner? fn ptr@Function : bool in
     owner 0 !=
 end
 
-func check_function_names : in
-    1 let i
-
+func check_function_names i int64 : in
     while i function_count ?? <= do
         functions i + Function.declaration ?? let ins
         current_file ins Instruction.pos Position.file ?? !!
@@ -1086,13 +1103,16 @@ func check_function_names : in
     stop_on_errors
 end
 
-func lower_program count int64 code ptr@Instruction branches ptr@Branch bindings ptr@Binding : int64 in
-    check_function_names
+func lower_program count int64 first_function int64 first_constant int64 : in
+    first_function check_function_names
+    program_size ?? let start
     program_size count !!
-    evaluate_constants
-    global_names count code branches bindings 0 lower_body !!
+    first_constant evaluate_constants
+    start count 0 lower_body let names types
+    global_names names !!
+    global_types types !!
     validate_pending
-    1 let i
+    first_function let i
 
     while i function_count ?? <= do
         functions i + let fn
@@ -1104,7 +1124,7 @@ func lower_program count int64 code ptr@Instruction branches ptr@Branch bindings
             current_function i !!
             current_namespace fn Function.space ?? !!
             error_count ?? let errors
-            count code branches bindings i lower_body drop
+            start count i lower_body drop drop
             validate_pending
             if template error_count ?? errors != && then functions template + Function.failed true !! end
         end
@@ -1112,5 +1132,6 @@ func lower_program count int64 code ptr@Instruction branches ptr@Branch bindings
     end
 
     join_count ?? 0 = "unresolved binding joins after lowering" assert_msg
-    program_size ??
+    current_function 0 !!
+    current_namespace NULL ptr@Instruction !!
 end

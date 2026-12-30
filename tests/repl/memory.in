@@ -1,0 +1,24 @@
+42
+include "stdio.nara"
+"once" puts
+const VALUE 8
+print
+var cell int64
+cell VALUE !!
+cell ?? print
+"nara" let text
+:begin
+cell 99 !!
+text 'X' !!
+func discarded : int64 in 0 end
+1 0 /
+:end
+discarded
+:clear
+cell ?? print
+text puts
+[ 10 20 ] drop let xs
+xs 1 + 30 !!
+xs 1 + ?? print
+:reset
+cell
