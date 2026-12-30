@@ -37,3 +37,104 @@ func inspect_stack : in
         types pop_type let types
     end
 end
+
+func show_named_type name string kind int64 : in
+    name prints " : " prints STDOUT kind fprint_type "" puts
+end
+
+func show_layout kind int64 : in
+    kind layout_for let layout
+    kind open_type? ! let concrete
+    if concrete then layout NULL ptr@Layout build_layout end
+
+    "struct " prints STDOUT kind fprint_type
+    if concrete then
+        " (size " prints layout Layout.size ?? printi64
+        ", alignment " prints layout Layout.alignment ?? printi64 ")" prints
+    end
+    "" puts
+
+    0 let i
+    while i layout Layout.count ?? < do
+        layout Layout.fields ?? i + let field
+        "  " prints
+        if concrete then "+" prints field Field.offset ?? printi64 "  " prints end
+        field Field.name ?? field Field.kind ?? show_named_type
+        i 1 + let i
+    end
+end
+
+func show_function tok ptr@Token ins ptr@Instruction fn ptr@Function : in
+    var instance Function
+    fn let signature
+    tok ins read_instruction
+    if ins Instruction.value ?? then program 0 resolve_layouts end
+    ins fn explicit_types let complete
+    stop_on_errors
+    if fn generic? complete && then
+        instance Function.type_args type_choices !!
+        ins instance fn instance_signature
+        stop_on_errors
+        instance let signature
+    end
+
+    "func " prints
+    fn Function.declaration ?? let name
+    STDOUT name Instruction.word ?? name Instruction.length ?? sys_write drop
+    STDOUT fn signature Function.type_args ?? fprint_type_args
+    " " prints STDOUT signature fprint_effect
+end
+
+func show_type tok ptr@Token ins ptr@Instruction kind int64 : in
+    tok Token.start ?? let text
+    if ins Instruction.length ?? tok Token.length ?? < then
+        tok parse_type let kind
+        program 0 resolve_layouts
+    elif text tok Token.length ?? NULL find_struct kind != then
+        "typealias " prints text prints " " prints STDOUT kind fprint_type "" puts
+        if kind struct_type? ! then return end
+    end
+
+    if kind function_type? then
+        ins kind call_signature let fn
+        stop_on_errors
+        "functype " prints STDOUT kind fprint_type " " prints STDOUT fn fprint_effect
+    else
+        kind show_layout
+    end
+end
+
+func inspect_name text string : in
+    text strlen let len
+    text len REPL_FILE find_definition let definition
+    if definition then
+        "define " prints text prints " " prints definition Definition.text ?? puts return
+    end
+
+    var lexer Lexer
+    var tok Token
+    lexer REPL_FILE text len init_lexer
+    if lexer tok lex_token ! then "usage: :info NAME" eputs return end
+    if tok Token.kind ?? TOK_WORD != tok Token.length ?? len != || then "usage: :info NAME" eputs return end
+
+    var ins Instruction
+    tok name_length let plain
+    ins Instruction.word text !!
+    ins Instruction.length plain !!
+    ins Instruction.pos tok Token.pos sizeof@Position memcpy
+    bindings global_names ?? ins resolve_name let slot constant function
+    ins field_owner let owner prefix
+    if owner then ins owner prefix find_member let function end
+
+    if slot plain len = && then
+        text bindings slot + Binding.kind ?? show_named_type return
+    elif constant plain len = && then
+        "const " prints text constants constant + Constant.kind ?? show_named_type return
+    elif function then
+        tok ins functions function + show_function return
+    end
+
+    text plain find_type drop let kind
+    if kind 0 = then "narai: unknown name: " eprints text eputs return end
+    tok ins kind show_type
+end

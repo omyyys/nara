@@ -1,5 +1,7 @@
 func help : in
     ":s :stack   inspect values and types" puts
+    ":type EXPR  show the resulting stack types without running EXPR" puts
+    ":info NAME  show a signature, type or struct layout" puts
     ":begin      enter multiple lines, then :end to run or :cancel to discard" puts
     ":clear      empty the stack and keep bindings and definitions" puts
     ":reset      start a fresh session" puts
@@ -10,6 +12,38 @@ func help : in
     "Guest programs can write to stdout and stderr, but the prompt reserves stdin." puts
 end
 
+; Checking and resolving generic types can change compiler state. Discard the worker either way.
+func inspect_command : in
+    source source " \t\r" strcspn + let arg
+    if arg ?? then
+        arg '\0' !!
+        arg 1 + let arg
+        arg strtrim
+    end
+
+    source ":type" streq? let expression
+    if expression ! source ":info" streq? ! && then
+        "narai: unknown command (try :help)" eputs return
+    end
+    if arg ?? 0 = then
+        if expression then "usage: :type EXPR" else "usage: :info NAME" end eputs return
+    end
+
+    sys_fork let pid
+    if pid 0 < then "narai: cannot start worker" eputs return end
+    if pid then pid wait_worker drop return end
+
+    SIG_DFL set_interrupt
+    if expression then
+        source arg arg strlen 1 + memmove
+        check_submission drop
+        STDOUT global_types ?? fprint_types
+    else
+        arg inspect_name
+    end
+    0 exit
+end
+
 func handle_command : in
     if source ":q" streq? source ":quit" streq? || then 0 exit
     elif source ":s" streq? source ":stack" streq? || then inspect_stack
@@ -17,6 +51,6 @@ func handle_command : in
     elif source ":clear" streq? then global_types 0 !! inspect_stack
     elif source ":reset" streq? then "[]" puts RESET_SESSION exit
     elif source ":h" streq? source ":help" streq? || then help
-    else "narai: unknown command (try :help)" eputs
+    else inspect_command
     end
 end

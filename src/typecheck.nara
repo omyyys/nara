@@ -117,18 +117,21 @@ func print_constructor kind int64 : in
     end
 end
 
-func print_types stack int64 : in
-    stack type_depth let i
-    "[" eprints
+func print_types int64 : in STDERR swap fprint_types end
 
-    while i do
-        i 1 - let i
-        stack i drop_types top_type print_type
+func fprint_types fd int64 stack int64 : in
+    stack type_depth let n
+    n sizeof(int64) * malloc ptr@int64 let types
+    if n types NULL = && then "nara: cannot allocate type list" eputs 1 exit end
 
-        if i then ", " eprints end
+    while stack do
+        types stack type_depth 1 - + stack top_type !!
+        stack pop_type let stack
     end
 
-    "]" eputs
+    fd types n fprint_signature
+    fd "" fputs
+    types free
 end
 
 func compatible? a int64 b int64 : bool in
@@ -140,25 +143,27 @@ func compatible? a int64 b int64 : bool in
     a b = a TYPE_ANY = || b TYPE_ANY = ||
 end
 
-func print_signature types ptr@int64 n int64 : in
-    "[" eprints
+func print_signature types ptr@int64 n int64 : in STDERR types n fprint_signature end
+
+func fprint_signature fd int64 types ptr@int64 n int64 : in
+    fd "[" fprints
     0 let i
 
     while i n < do
-        if i then ", " eprints end
+        if i then fd ", " fprints end
 
-        types i + ?? print_type
+        fd types i + ?? fprint_type
         i 1 + let i
     end
 
-    "]" eprints
+    fd "]" fprints
 end
 
-func print_effect fn ptr@Function : in
-    fn Function.inputs ?? fn Function.arity ?? print_signature
-    " : " eprints
-    fn Function.outputs ?? fn Function.results ?? print_signature
-    "" eputs
+func fprint_effect fd int64 fn ptr@Function : in
+    fd fn Function.inputs ?? fn Function.arity ?? fprint_signature
+    fd " : " fprints
+    fd fn Function.outputs ?? fn Function.results ?? fprint_signature
+    fd "" fputs
 end
 
 func underflow ins ptr@Instruction op char needed int64 depth int64 : in
@@ -322,8 +327,8 @@ func check_reference ins ptr@Instruction owner int64 : in
 
     ins Instruction.pos "type error" diagnostic
     "function " eprints ins write_name " does not match " eprints owner print_type "" eputs
-    "  expected: " eprints expected print_effect
-    "  actual:   " eprints fn print_effect
+    "  expected: " eprints STDERR expected fprint_effect
+    "  actual:   " eprints STDERR fn fprint_effect
     add_error
 end
 

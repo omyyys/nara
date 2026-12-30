@@ -120,6 +120,19 @@ narai> 3 / print
 10
 ```
 
+Use `:type EXPR` to see which types would be on the stack after running an expression. It checks the expression against the current stack without running it or changing your session. Use `:info NAME` to look up a function’s signature, a struct’s layout, or the type of a binding or constant.
+
+```text
+narai> func square int64 : int64 in dup * end
+narai> :info square
+func square [int64] : [int64]
+narai> 5
+narai> :type square
+[int64]
+narai> square print
+25
+```
+
 For several lines of code, enter `:begin`, then type `:end` on its own line to run the block or `:cancel` to discard it. Use the up and down arrows to recall earlier lines.
 
 Use `:clear` to empty the stack while keeping your definitions, `:reset` to start fresh, `:help` to list commands, and `:quit` to exit.

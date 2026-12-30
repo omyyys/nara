@@ -1,0 +1,32 @@
+10
+:type 0 /
+:type print
+:type 1.5 +
+:type 2 let temporary
+:info temporary
+:s
+private const N 3
+N let n
+func id@T T : T in end
+:type   n + id 'a' id
+:info id
+:info id@char
+:info n
+struct Box@T in tag char value T end
+func Box.get@T ptr@Box@T : T in Box.value ?? end
+typealias IntBox Box@int32
+:info Box
+:info Box@int64
+:info IntBox.get
+:info Box@Missing
+functype Mapper@T T : T end
+:info Mapper@float64
+include "stdio.nara"
+:info puts
+:info N
+:info i64::MAX
+:info string
+:type
+:info
+:info n N
+n + print

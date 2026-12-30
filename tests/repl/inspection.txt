@@ -1,0 +1,29 @@
+Nara interactive REPL. :help or :h for help.
+
+narai> narai> [int64]
+narai> []
+narai> <narai>:1:5: type error: arithmetic operator + type mismatch, got TInt64 and TFloat64
+narai> [int64]
+narai> narai: unknown name: temporary
+narai>   0  int64  10  <- top
+narai> narai> narai> narai> [int64, char]
+narai> func id@T [T] : [T]
+narai> func id@char [char] : [char]
+narai> n : int64
+narai> narai> narai> narai> struct Box@T
+  tag : char
+  value : T
+narai> struct Box@int64 (size 16, alignment 8)
+  +0  tag : char
+  +8  value : int64
+narai> func Box.get@int32 [ptr@Box@int32] : [int32]
+narai> <narai>:1:5: error: unknown type: Missing
+narai> narai> functype Mapper@float64 [float64] : [float64]
+narai> narai> func puts [ptr@char] : []
+narai> const N : int64
+narai> const i64::MAX : int64
+narai> typealias string ptr@char
+narai> usage: :type EXPR
+narai> usage: :info NAME
+narai> usage: :info NAME
+narai> 13

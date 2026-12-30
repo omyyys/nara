@@ -6,6 +6,7 @@ const SIG_DFL 0
 const EINTR 4
 const ECHILD 10
 const RESET_SESSION 2
+const REPL_FILE "<narai>"
 
 ; Constant evaluation uses the frontend's scratch stack.
 declare values int64 LIMIT
@@ -16,7 +17,7 @@ func init_session : in
     base values !!
     slots LIMIT !!
     silent true !!
-    "<narai>" argc init_arguments
+    REPL_FILE argc init_arguments
 end
 
 ; The prompt owns stdin. Guests can write to stdout and stderr
@@ -56,12 +57,16 @@ func wait_worker pid int64 : int64 in
     status ?? wait_exit_code
 end
 
+func check_submission : int64 in
+    var lexer Lexer
+    lexer REPL_FILE source strlen init_source
+    lexer check_source
+end
+
 func evaluate : in
     program_size ?? let start
     global_types ?? type_depth let depth
-    var lexer Lexer
-    lexer "<narai>" source strlen init_source
-    lexer check_source let finish
+    check_submission let finish
 
     start finish program base ?? bindings depth slots ?? interpret_stack let data size capacity
     size global_types ?? type_depth = "runtime and type stack depths differ" assert_msg
