@@ -1,21 +1,32 @@
-define LIMIT 65536
-define SOURCE_LIMIT 1048576
-
 include "../frontend.nara"
 include "runtime.nara"
 include "inspect.nara"
 include "commands.nara"
 include "lineedit.nara"
 
+var input_data string
+var input_capacity int64
+
+func source : string in input_data ?? end
+
+func reserve_input length int64 : in
+    if length input_capacity ?? < then return end
+
+    source input_capacity ?? length 1 + grow_source let data capacity
+    input_data data !!
+    input_capacity capacity !!
+end
+
 func read_stream_line offset int64 : int64 in
     offset let n
     while true do
+        n reserve_input
         STDIN source n + 1 fread let rc
         if rc 0 < then "narai: cannot read input" eputs 1 exit end
         if rc 0 = n offset = && then END_OF_INPUT return end
         if rc 0 = source n + ?? '\n' = || then break end
-        if n SOURCE_LIMIT = source n + ?? '\0' = || then
-            if n SOURCE_LIMIT = then "narai: input exceeds 1 MiB" else "narai: invalid source byte" end eputs
+        if source n + ?? '\0' = then
+            "narai: invalid source byte" eputs
             drain_stdin_line
             INVALID_LINE return
         end
@@ -32,8 +43,7 @@ func multiline : in
         "...> " offset read_line let n
         if n CANCEL_LINE = then return end
         if n END_OF_INPUT = then 0 exit end
-        if n INVALID_LINE = n SOURCE_LIMIT = || then
-            if n SOURCE_LIMIT = then "narai: input exceeds 1 MiB" eputs end
+        if n INVALID_LINE = then
             true let discard
             0 let offset
             continue

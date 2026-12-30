@@ -1,6 +1,3 @@
-define LIMIT 65536
-define SOURCE_LIMIT 1048576
-
 include "frontend.nara"
 include "web_runtime.nara"
 
@@ -13,4 +10,4 @@ silent true !!
 argv 1 + ?? let file
 file load_program let count
 file 2 init_arguments
-count program stack bindings interpret
+count program bindings interpret

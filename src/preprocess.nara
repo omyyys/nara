@@ -4,32 +4,42 @@ define S_IFDIR 16384
 
 var wasi_host bool
 
-declare source char SOURCE_LIMIT 1 +
-; Unread input grows backwards, with each included file just before its parent.
-declare pending char SOURCE_LIMIT 2 * 1 +
-declare parents Lexer LIMIT
+define INITIAL_SOURCE_SIZE 4096
+
+var parents_table Table@Lexer
+func parents : ptr@Lexer in parents_table Table.data ?? end
 var include_depth int64
-declare included string LIMIT
+var included_table Table@ptr@char
+func included : ptr@ptr@char in included_table Table.data ?? end
 var file_count int64
 
-func read_source file string fd int64 : int64 in
+func grow_source data string capacity int64 needed int64 : string int64 in
+    if capacity 0 = then INITIAL_SOURCE_SIZE let capacity end
+    while capacity needed < do
+        if capacity i64::MAX 2 / > then needed let capacity break end
+        capacity 2 * let capacity
+    end
+
+    data capacity realloc ptr@char let data
+    if data NULL = then "nara: cannot allocate source text" eputs 1 exit end
+    data capacity
+end
+
+func read_source lexer ptr@Lexer file string fd int64 : in
+    NULL ptr@char 0 1 grow_source let data capacity
     0 let size
-    1 let n
 
-    while n 0 > do
-        fd source size + SOURCE_LIMIT 1 + size - fread let n
-
+    while true do
+        if size capacity = then data capacity size 1 + grow_source let data capacity end
+        fd data size + capacity size - fread let n
         if n 0 < then file "cannot read input" file_error end
+        if n 0 = then break end
         size n + let size
-
-        if size SOURCE_LIMIT > then
-            file "input exceeds 1 MiB" file_error
-        end
     end
 
     fd sys_close drop
-    source size + '\0' !!
-    size
+    data size + '\0' !!
+    lexer file data size init_lexer
 end
 
 func copy_text text string len int64 : string in
@@ -94,17 +104,11 @@ func remember_file fd int64 name string : string in
     if path included? then NULL ptr@char return end
 
     file_count ?? let i
-    if i LIMIT = then path "too many included files" file_error end
+    included_table i 1 + Table.ensure
     path path strlen copy_text let name
     included i + name !!
     file_count i 1 + !!
     name
-end
-
-func init_source lexer ptr@Lexer file string size int64 : in
-    pending SOURCE_LIMIT 2 * + size - let start
-    start source size 1 + memcpy
-    lexer file start size init_lexer
 end
 
 func open_source lexer ptr@Lexer file string : in
@@ -112,7 +116,7 @@ func open_source lexer ptr@Lexer file string : in
     if fd 0 < then file "cannot open input" file_error end
 
     fd file remember_file drop
-    lexer file file fd read_source init_source
+    lexer file fd read_source
 end
 
 func directory? fd int64 : bool in
@@ -191,14 +195,10 @@ func process_include lexer ptr@Lexer : in
     fd candidate remember_file let path
     if path NULL = then fd sys_close drop return end
 
-    path fd read_source let size
-    lexer Lexer.cursor ?? size 1 + - let start
-    if start pending < then lexer Lexer.pos "include buffer capacity exceeded" lexer_error end
-
+    parents_table include_depth ?? 1 + Table.ensure
     parents include_depth ?? + lexer sizeof@Lexer memcpy
     include_depth dup ?? 1 + !!
-    start source size 1 + memcpy
-    lexer path start size init_lexer
+    lexer path fd read_source
 end
 
 struct Definition in
@@ -211,12 +211,9 @@ struct Definition in
     hidden bool
 end
 
-declare definitions Definition LIMIT
-
 ; Newest definition first for each initial byte.
 declare definition_heads ptr@Definition 256
-var definition_count int64
-var expansions int64
+define MAX_MACRO_EXPANSIONS 65536
 
 func comparison_suffix lexer ptr@Lexer : int64 in
     lexer current let c
@@ -258,9 +255,8 @@ func process_define lexer ptr@Lexer hidden bool : in
     lexer current let c
     if c word_start? ! then lexer Lexer.pos "expected identifier after 'define'" lexer_error end
 
-    if definition_count ?? LIMIT = then lexer Lexer.pos "too many definitions" lexer_error end
-    definitions definition_count ?? + let entry
-    definition_count dup ?? 1 + !!
+    1 sizeof@Definition calloc ptr@Definition let entry
+    if entry NULL = then lexer Lexer.pos "cannot allocate definition" lexer_error end
 
     lexer Lexer.cursor ?? let name
     lexer word_end
@@ -314,13 +310,26 @@ func expand_definition lexer ptr@Lexer tok ptr@Token suffix int64 : bool in
 
     while suffix do lexer advance suffix 1 - let suffix end
     entry Definition.size ?? let size
-    lexer Lexer.cursor ?? size - let start
+    if lexer Lexer.expansions ?? MAX_MACRO_EXPANSIONS >= then tok Token.pos "macro expansion limit exceeded" lexer_error end
+    ; Count nested expansions until the lexer reaches the original input again.
+    if lexer Lexer.expansions ?? 0 = then
+        lexer Lexer.remainder lexer Lexer.limit ?? lexer Lexer.cursor ?? - !!
+    end
+    lexer Lexer.expansions dup ?? 1 + !!
 
-    if start pending < expansions ?? LIMIT >= || then
-        tok Token.pos "macro expansion limit exceeded" lexer_error
+    lexer Lexer.cursor ?? let cursor
+    lexer Lexer.data ?? let data
+    if cursor data - size < then
+        lexer Lexer.limit ?? cursor - 1 + let unread
+        cursor data - let offset
+        data offset unread + size unread + grow_source let data capacity
+        data capacity + unread - let cursor
+        cursor data offset + unread memmove
+        lexer Lexer.data data !!
+        lexer Lexer.limit data capacity + 1 - !!
     end
 
-    expansions dup ?? 1 + !!
+    cursor size - let start
     start entry Definition.text ?? size memcpy
     lexer Lexer.cursor start !!
     true

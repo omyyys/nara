@@ -8,7 +8,8 @@ struct TypeNode in
     origin int64
 end
 
-declare nodes TypeNode LIMIT 3 * 1 +
+var nodes_table Table@TypeNode
+func nodes : ptr@TypeNode in nodes_table Table.data ?? end
 var node_count int64
 
 func top_type int64 : int64 in nodes swap + TypeNode.kind ?? end
@@ -20,7 +21,7 @@ func type_depth int64 : int64 in nodes swap + TypeNode.depth ?? end
 func origin int64 : int64 in nodes swap + TypeNode.origin ?? end
 
 func push_value stack int64 kind int64 source int64 : int64 in
-    if node_count ?? LIMIT 3 * >= then "type stack capacity exceeded" eputs 1 exit end
+    nodes_table node_count ?? 2 + Table.ensure
 
     node_count dup ?? 1 + !!
     nodes node_count ?? + let node
@@ -116,7 +117,7 @@ end
 
 ; A new binding uses its name instruction index as its slot. Zero ends the scope chain.
 struct Binding in
-    name ptr@Instruction
+    name int64
     previous int64
     previous_slot int64
     slot int64
@@ -141,7 +142,7 @@ func lookup bindings ptr@Binding head int64 word ptr@Instruction : int64 in
 
     while head do
         bindings head + let entry
-        entry Binding.name ?? let name
+        entry Binding.name ?? instruction let name
 
         if name word same_word? then
             if name Instruction.pos Position.file ?? current_file ?? = then
@@ -172,14 +173,16 @@ struct TypeCheck in
     detail int64
 end
 
-declare checks TypeCheck LIMIT
-var next_check ptr@TypeCheck
+var checks_table Table@TypeCheck
+func checks : ptr@TypeCheck in checks_table Table.data ?? end
+var check_count int64
+var checking_types bool
 
 ; An operation took more values than the stack held, so no enclosing stack is reliable
 var underflowed bool
 
 func inputs_needed op char detail int64 : int64 in
-    if op OP_CALL = then functions detail + Function.arity ??
+    if op OP_CALL = then detail function_at Function.arity ??
     elif op OP_CALL_PTR = then detail struct_function Function.arity ??
     elif op overloaded? then 2
     elif op CAST_INT = op CAST_FLOAT = || op CAST_FIXED = || op CAST_PTR = || op OP_FIELD = || then 1
@@ -189,15 +192,14 @@ func inputs_needed op char detail int64 : int64 in
 end
 
 func record_types ins ptr@Instruction op char stack int64 detail int64 : in
-    next_check ?? let check
-    if check NULL = abandoned ?? || then return end
-    if check checks LIMIT + >= then "type check capacity exceeded" eputs 1 exit end
-
+    if checking_types ?? ! abandoned ?? || then return end
+    checks_table check_count ?? 1 + Table.ensure
+    checks check_count ?? + let check
     check TypeCheck.ins ins !!
     check TypeCheck.op op !!
     check TypeCheck.stack stack !!
     check TypeCheck.detail detail !!
-    next_check check 1 + !!
+    check_count dup ?? 1 + !!
 
     ; Validation reports these, but their results cannot be trusted
     underflowed stack type_depth op detail inputs_needed < !!

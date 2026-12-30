@@ -4,9 +4,9 @@ include "assert.nara"
 define LIVE 1 char
 define JUMP_TARGET 2 char
 
-declare reachable char LIMIT 1 +
-declare worklist int64 LIMIT 1 +
-declare stack_depths int64 LIMIT 1 +
+var reachable ptr@char
+var worklist ptr@int64
+var stack_depths ptr@int64
 var work_size int64
 var needs_print bool
 var needs_unsigned_print bool
@@ -16,6 +16,13 @@ define STACK_SLOT_LIMIT 1000
 
 ; Set when paths disagree on the stack depth, or when it exceeds the limit
 var dynamic_stack bool
+var stack_growth int64
+
+define MIN_STACK_SLOTS 65536
+
+func stack_slots : int64 in
+    if stack_growth ?? MIN_STACK_SLOTS > then stack_growth ?? else MIN_STACK_SLOTS end
+end
 
 func storage_op? op char : bool in
     op OP_VAR = op OP_DECLARE = || op OP_GLOBAL = ||
@@ -32,14 +39,14 @@ func stack_effect ins ptr@Instruction : int64 int64 in
     op stack_inputs let inputs
 
     if op OP_CALL = then
-        functions value + let fn
+        value function_at let fn
         fn Function.arity ?? fn Function.results ??
 
     elif op OP_CALL_PTR = then
         value layout_for Layout.function let fn
         fn Function.arity ?? 1 + fn Function.results ??
 
-    elif op OP_RETURN = then functions value + Function.results ?? 0
+    elif op OP_RETURN = then value function_at Function.results ?? 0
     elif op OP_SYSCALL = then value 1 + 1
     elif op OP_LET = then value 0
     elif op STORE_ARRAY = then ins 1 + Instruction.value ?? 1 + 1
@@ -60,17 +67,17 @@ func stack_effect ins ptr@Instruction : int64 int64 in
 end
 
 func visit_instruction i int64 depth int64 : in
-    stack_depths i + let entry
+    stack_depths ?? i + let entry
 
-    if reachable i + ?? then
+    if reachable ?? i + ?? then
         if entry ?? depth != then dynamic_stack true !! end
         return
     end
 
     if depth STACK_SLOT_LIMIT > then dynamic_stack true !! end
     entry depth !!
-    reachable i + LIVE !!
-    worklist work_size ?? + i !!
+    reachable ?? i + LIVE !!
+    worklist ?? work_size ?? + i !!
     work_size dup ?? 1 + !!
 end
 
@@ -80,19 +87,21 @@ func mark_reachable count int64 code ptr@Instruction : in
 
     while work_size ?? do
         work_size dup ?? 1 - !!
-        worklist work_size ?? + ?? let i
+        worklist ?? work_size ?? + ?? let i
         if i count < then
             code i + let ins
             ins Instruction.op ?? let op
             ins Instruction.value ?? let value
 
-            stack_depths i + ?? let depth
+            stack_depths ?? i + ?? let depth
             ins stack_effect let inputs outputs
             if depth inputs < op OP_RETURN = depth inputs != && || then dynamic_stack true !! end
+            ; Callers can keep values below the arguments. Include growth in every reachable body.
+            if outputs inputs > then stack_growth dup ?? outputs inputs - + !! end
             depth inputs - outputs + let depth
 
             if op OP_FUNC = then
-                functions value + Function.finish ?? 1 + depth visit_instruction
+                value function_at Function.finish ?? 1 + depth visit_instruction
 
             elif op OP_LET = op storage_op? || then
                 i value + 1 + depth visit_instruction
@@ -101,12 +110,12 @@ func mark_reachable count int64 code ptr@Instruction : in
                 value 1 + let target
                 target 0 >= target count <= && "jump target outside program" assert_msg
                 target depth visit_instruction
-                reachable target + JUMP_TARGET !!
+                reachable ?? target + JUMP_TARGET !!
                 if op OP_THEN = op OP_DO = || then i 1 + depth visit_instruction end
 
             elif op OP_RETURN != then
                 if op OP_CALL = op PUSH_FUNCTION = || then
-                    functions value + let fn
+                    value function_at let fn
                     if op PUSH_FUNCTION = then fn Function.referenced true !! end
                     fn Function.start ?? 1 + fn Function.arity ?? visit_instruction
                 elif op PRINT_INT = then

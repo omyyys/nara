@@ -66,8 +66,8 @@ func find_function ins ptr@Instruction : int64 in
     ins function_head ?? let index
 
     while index do
-        functions index + let fn
-        fn Function.declaration ?? let declared
+        index function_at let fn
+        fn Function.start ?? instruction let declared
         if declared ins same_word? then
             if declared private_name? then
                 if declared Instruction.pos Position.file ?? true in_scope? then index return end
@@ -83,15 +83,15 @@ func find_function ins ptr@Instruction : int64 in
 end
 
 func private_constant? index int64 : bool in
-    if index then constants index + Constant.name ?? private_name? else false end
+    if index then constants index + Constant.name ?? instruction private_name? else false end
 end
 
 func private_function? index int64 : bool in
-    if index then functions index + Function.declaration ?? private_name? else false end
+    if index then index function_at Function.start ?? instruction private_name? else false end
 end
 
 func imported_binding? bindings ptr@Binding slot int64 : bool in
-    bindings slot + Binding.name ?? Instruction.pos Position.file ?? current_file ?? !=
+    bindings slot + Binding.name ?? instruction Instruction.pos Position.file ?? current_file ?? !=
 end
 
 ; Tries the innermost namespace first. Only the slot, the constant or the function is nonzero.
@@ -138,7 +138,7 @@ func binds_name? name ptr@Instruction i int64 last int64 : bool in
             if bound name same_word? bound Instruction.pos Position.file ?? bound private_name? in_scope? && then true return end
             n 1 - let n
         end
-        if op OP_FUNC = then functions ins Instruction.value ?? + Function.finish ?? let i end
+        if op OP_FUNC = then ins Instruction.value ?? function_at Function.finish ?? let i end
         i 1 + let i
     end
     false
@@ -165,11 +165,11 @@ func skipped_global? ins ptr@Instruction : bool in
 end
 
 func skipped_name? ins ptr@Instruction : bool in
-    if functions Function.failed ?? then
+    if top_level Function.failed ?? then
         if ins skipped_global? then true return end
     end
 
-    functions current_function ?? + let fn
+    current_function ?? function_at let fn
     if fn Function.failed ?? ! then false return end
     ins fn Function.start ?? 1 + fn Function.finish ?? binds_name?
 end
@@ -187,7 +187,7 @@ func resolve_function ins ptr@Instruction : int64 in
         0 return
     end
 
-    if ins Instruction.value ?? 0 != functions index + generic? ! && then
+    if ins Instruction.value ?? 0 != index function_at generic? ! && then
         ins "function is not generic: " unresolved
         0 return
     end
@@ -211,7 +211,7 @@ func lower_call ins ptr@Instruction stack int64 : int64 in
     ins resolve_function let index
     if index 0 = then stack return end
 
-    functions index + let fn
+    index function_at let fn
     if fn generic? then
         if ins fn explicit_types ! then ins fn stack infer_call end
         ins index instantiate let index
@@ -221,7 +221,7 @@ func lower_call ins ptr@Instruction stack int64 : int64 in
     ins Instruction.op OP_CALL !!
     ins Instruction.value index !!
     ins OP_CALL stack index record_types
-    stack functions index + call_types
+    stack index function_at call_types
 end
 
 func lower_call_ptr ins ptr@Instruction stack int64 : int64 in
@@ -304,13 +304,13 @@ func lower_reference ins ptr@Instruction stack int64 owner int64 prefix int64 : 
     ins resolve_function let index
     if index 0 = then stack return end
 
-    functions index + let fn
+    index function_at let fn
     if fn generic? then
         if ins fn explicit_types owner open_type? || ! then ins fn ins owner call_signature infer_reference end
         ins index instantiate let index
     end
 
-    ins owner functions index + reference_type let owner
+    ins owner index function_at reference_type let owner
     ins owner call_signature drop
     if abandoned ?? then stack return end
 
@@ -483,20 +483,20 @@ func bind_name bindings ptr@Binding head int64 name ptr@Instruction index int64 
 
     if previous then
         bindings previous + Binding.slot ?? let slot
-        if bindings previous + Binding.name ?? private_name? then name true mark_private end
+        if bindings previous + Binding.name ?? instruction private_name? then name true mark_private end
     end
 
     bindings index + let entry
 
     if previous then entry Binding.fallback bindings previous + Binding.fallback ?? !!
-    elif fn functions != then entry Binding.fallback bindings global_names ?? name resolve_name drop drop !! end
+    elif fn top_level != then entry Binding.fallback bindings global_names ?? name resolve_name drop drop !! end
 
-    if previous 0 = fn functions != && then
+    if previous 0 = fn top_level != && then
         fn Function.locals dup ?? 1 + !!
         entry Binding.local fn Function.locals ?? !!
     end
 
-    entry Binding.name name !!
+    entry Binding.name index !!
     entry Binding.previous head !!
     entry Binding.previous_slot bindings head latest_slot !!
     entry Binding.slot slot !!
@@ -632,7 +632,7 @@ end
 
 func lower_storage bindings ptr@Binding head int64 ins ptr@Instruction index int64 fn ptr@Function : int64 in
     ins 1 + let name
-    if fn functions = then name check_not_constant end
+    if fn top_level = then name check_not_constant end
     bindings head name lookup let previous
     name private_name? let fresh
     if fresh previous 0 != && then bindings previous imported_binding? let fresh end
@@ -646,7 +646,7 @@ func lower_storage bindings ptr@Binding head int64 ins ptr@Instruction index int
     if ins Instruction.op ?? OP_VAR = then 1 else bindings head ins declare_count end let n
     if fresh then bindings head name index kind pointer_to fn bind_fresh
     else bindings head name index kind pointer_to fn bind_name end let head
-    if fn functions != next_check ?? NULL != && then bindings head + Binding.origin index !! end
+    if fn top_level != checking_types ?? && then bindings head + Binding.origin index !! end
 
     kind type_size let width
     if kind struct_type? n MAX_LAYOUT_SIZE width / > && then ins "invalid allocation size" lowering_error end
@@ -666,7 +666,7 @@ func lower_array bindings ptr@Binding ins ptr@Instruction index int64 elements i
     ins STORE_ARRAY elements kind record_types
 
     bindings 0 ins 1 + index 1 + kind pointer_to fn bind_name let slot
-    if fn functions != then slot else 0 end let source
+    if fn top_level != then slot else 0 end let source
 
     kind type_size let width
     ins Instruction.op OP_VAR !!
@@ -691,7 +691,8 @@ end
 define TERMINATED -1
 define NO_ELSE -2
 
-declare join_indices int64 LIMIT
+var join_indices_table Table@int64
+func join_indices : ptr@int64 in join_indices_table Table.data ?? end
 var join_count int64
 
 ; A jump can share bindings with a path still being lowered. Relink them only at end.
@@ -702,7 +703,7 @@ func pending_binding branch ptr@Branch bindings ptr@Binding index int64 : in
         i 1 + let i
     end
 
-    if i LIMIT = then "binding join capacity exceeded" eputs 1 exit end
+    join_indices_table i 1 + Table.ensure
     join_indices i + index !!
     join_count i 1 + !!
 end
@@ -714,13 +715,13 @@ end
 
 func join_bindings branch ptr@Branch bindings ptr@Binding left int64 right int64 : in
     branch Branch.outer ?? let outer
-    next_check ?? NULL != let checking
+    checking_types ?? let checking
 
     ; The left path determines visibility. Compare only the last binding of each name.
     left let i
     while checking i outer != && do
         bindings i + let entry
-        entry Binding.name ?? let name
+        entry Binding.name ?? instruction let name
         if bindings left name lookup i = then
             bindings right name lookup let other
             if other 0 = then
@@ -738,7 +739,7 @@ func join_bindings branch ptr@Branch bindings ptr@Binding left int64 right int64
     right let i
     while i outer != do
         bindings i + let entry
-        entry Binding.name ?? let name
+        entry Binding.name ?? instruction let name
         bindings left name lookup let target
         if target then
             bindings target + let dest
@@ -768,7 +769,7 @@ func finish_bindings branch ptr@Branch bindings ptr@Binding head int64 : int64 i
         bindings i + let entry
 
         if entry Binding.slot ?? item != then
-            bindings head entry Binding.name ?? lookup let previous
+            bindings head entry Binding.name ?? instruction lookup let previous
             entry bindings previous + merge_binding
             entry Binding.previous head !!
             entry Binding.previous_slot bindings head latest_slot !!
@@ -851,8 +852,14 @@ func condition_end code ptr@Instruction i int64 : int64 in
     i
 end
 
+func push_branch branch ptr@Branch : ptr@Branch in
+    branch branches - sizeof@Branch / 1 + let index
+    branches_table index 1 + Table.ensure
+    branches index +
+end
+
 func lower_body start int64 count int64 fn_index int64 : int64 int64 in
-    functions fn_index + let fn
+    fn_index function_at let fn
     program let code
     branches let branch
     0 let head
@@ -891,7 +898,7 @@ func lower_body start int64 count int64 fn_index int64 : int64 int64 in
         end
 
         if op OP_FUNC = then
-            functions ins Instruction.value ?? + Function.finish ?? let i
+            ins Instruction.value ?? function_at Function.finish ?? let i
 
         elif op OP_RETURN = then
             if fn_index 0 = then ins "return outside of function" lowering_error end
@@ -903,7 +910,7 @@ func lower_body start int64 count int64 fn_index int64 : int64 int64 in
             ins op stack 2 record_types
 
             if abandoned ?? ! then
-                if next_check ?? NULL != stack for_operands? ! && then
+                if checking_types ?? stack for_operands? ! && then
                     ; Without usable operands the body cannot be checked
                     stack 2 drop_types let stack
                     code i FOR_DO + + Instruction.value ?? let i
@@ -924,7 +931,7 @@ func lower_body start int64 count int64 fn_index int64 : int64 int64 in
             TERMINATED let stack
 
         elif op starts_condition? then
-            branch 1 + let branch
+            branch push_branch let branch
             branch Branch.outer head !!
             branch Branch.then_names 0 !!
             branch Branch.opening ins !!
@@ -947,7 +954,7 @@ func lower_body start int64 count int64 fn_index int64 : int64 int64 in
             if op OP_DO = then
                 branch Branch.first_join join_count ?? !!
                 branch Branch.opening ?? OP_DO stack branch Branch.before ?? record_types
-                if next_check ?? NULL != stack branch Branch.before ?? same_types? ! && then
+                if checking_types ?? stack branch Branch.before ?? same_types? ! && then
                     branch Branch.before ?? let stack
                 end
                 branch Branch.after stack !!
@@ -989,7 +996,7 @@ func lower_body start int64 count int64 fn_index int64 : int64 int64 in
             last let i
 
         elif op '[' = then
-            branch 1 + let branch
+            branch push_branch let branch
             branch Branch.opening ins !!
             branch Branch.before stack !!
             0 let stack
@@ -1044,7 +1051,7 @@ func lower_body start int64 count int64 fn_index int64 : int64 int64 in
     end
 
     if fn_index then
-        fn Function.declaration ?? OP_RETURN stack fn_index record_types
+        fn Function.start ?? instruction OP_RETURN stack fn_index record_types
     end
 
     head stack
@@ -1060,8 +1067,8 @@ func outer_owner? fn ptr@Function : bool in
 
     var name Instruction
     space Instruction.length ?? let prefix
-    name Instruction.word fn Function.declaration ?? Instruction.word ?? prefix + !!
-    name Instruction.length fn Function.declaration ?? Instruction.length ?? prefix - !!
+    name Instruction.word fn Function.start ?? instruction Instruction.word ?? prefix + !!
+    name Instruction.length fn Function.start ?? instruction Instruction.length ?? prefix - !!
 
     current_namespace space !!
     name field_owner drop let owner
@@ -1070,8 +1077,8 @@ func outer_owner? fn ptr@Function : bool in
 end
 
 func check_function_names i int64 : in
-    while i function_count ?? <= do
-        functions i + Function.declaration ?? let ins
+    while i function_count <= do
+        i function_at Function.start ?? instruction let ins
         current_file ins Instruction.pos Position.file ?? !!
         ins Instruction.word ?? let word
         ins field_owner let owner prefix
@@ -1086,14 +1093,14 @@ func check_function_names i int64 : in
                 ins "function name must use the struct, not its alias: " function_name_error
             elif field NULL != then
                 ins "function has the same name as a struct field: " function_name_error
-            elif functions i + Function.type_param_count ?? owner struct_function Function.type_param_count ?? < then
+            elif i function_at Function.type_param_count ?? owner struct_function Function.type_param_count ?? < then
                 ins "function must start with its struct's type parameters: " function_name_error
             end
 
             ; The struct can be declared after the function
             if owner private_type? then ins true mark_private end
 
-        elif functions i + outer_owner? then
+        elif i function_at outer_owner? then
             ins "function must be in the same namespace as its struct: " function_name_error
         end
 
@@ -1114,19 +1121,23 @@ func lower_program count int64 first_function int64 first_constant int64 : in
     validate_pending
     first_function let i
 
-    while i function_count ?? <= do
-        functions i + let fn
+    while i function_count <= do
+        i function_at let fn
         fn Function.template ?? let template
-        if template then functions template + Function.failed ?? else fn generic? end let skip
+        if template then template function_at Function.failed ?? else fn generic? end let skip
 
         ; One failed instance speaks for its template
+        if template skip ! && then
+            fn i materialize_instance
+            template function_at Function.failed ?? let skip
+        end
         if skip ! then
             current_function i !!
             current_namespace fn Function.space ?? !!
             error_count ?? let errors
             start count i lower_body drop drop
             validate_pending
-            if template error_count ?? errors != && then functions template + Function.failed true !! end
+            if template error_count ?? errors != && then template function_at Function.failed true !! end
         end
         i 1 + let i
     end

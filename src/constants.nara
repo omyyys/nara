@@ -1,15 +1,16 @@
 include "interpreter.nara"
 
 struct Constant in
-    name ptr@Instruction
+    name int64
     previous int64
     kind int64
     value int64
-    text ptr@Instruction
+    text int64
 end
 
 declare constant_heads int64 FUNCTION_BUCKETS
-declare constants Constant LIMIT
+var constants_table Table@Constant
+func constants : ptr@Constant in constants_table Table.data ?? end
 var constant_count int64
 
 func constant_head name ptr@Instruction : ptr@int64 in
@@ -23,7 +24,7 @@ func find_constant name ptr@Instruction : int64 in
 
     while index do
         constants index + let constant
-        constant Constant.name ?? let declared
+        constant Constant.name ?? instruction let declared
         if declared name same_word? then
             if declared private_name? then
                 if declared Instruction.pos Position.file ?? true in_scope? then index return end
@@ -50,14 +51,15 @@ func use_constant ins ptr@Instruction : bool in
     NULL 0 ins resolve_name let slot index function
     if index 0 = then false return end
 
-    constants index + Constant.name ?? let name
+    constants index + Constant.name ?? instruction let name
     ins Instruction.word name Instruction.word ?? !!
     ins Instruction.length name Instruction.length ?? !!
     ins PUSH_CONST index set_operation
     true
 end
 
-func parse_constant lexer ptr@Lexer ins ptr@Instruction : int64 in
+func parse_constant lexer ptr@Lexer start int64 : int64 in
+    program start + let ins
     var tok Token
     var declared Token
     ins 1 + let name
@@ -69,7 +71,7 @@ func parse_constant lexer ptr@Lexer ins ptr@Instruction : int64 in
     tok Token.pos name "duplicate constant: " check_duplicate
     bindings global_names ?? name lookup let previous
     if previous then
-        tok Token.pos name "cannot redefine binding: " bindings previous + Binding.name ?? check_conflict
+        tok Token.pos name "cannot redefine binding: " bindings previous + Binding.name ?? instruction check_conflict
     end
 
     name Instruction.word ?? name Instruction.length ?? copy_text let text
@@ -80,7 +82,8 @@ func parse_constant lexer ptr@Lexer ins ptr@Instruction : int64 in
         if tok Token.kind ?? TOK_EOL = then break end
 
         n 1 + let n
-        ins n + let expr
+        program_table start n + 1 + Table.ensure
+        program start n + + let expr
         tok expr read_instruction
 
         if expr Instruction.op ?? constant_operation? ! then
@@ -92,12 +95,15 @@ func parse_constant lexer ptr@Lexer ins ptr@Instruction : int64 in
         end
     end
 
+    program start + let ins
+    ins 1 + let name
     if n 1 = then name "expected a value for the constant" parse_error end
     ins Instruction.value n !!
 
+    constants_table constant_count ?? 2 + Table.ensure
     constant_count dup ?? 1 + !!
     constants constant_count ?? + let constant
-    constant Constant.name name !!
+    constant Constant.name start 1 + !!
 
     name constant_head let head
     constant Constant.previous head ?? !!
@@ -109,7 +115,7 @@ func check_not_constant name ptr@Instruction : in
     name find_constant let index
     if index 0 = then return end
 
-    constants index + Constant.name ?? Instruction.pos let pos
+    constants index + Constant.name ?? instruction Instruction.pos let pos
     if pos Position.file ?? name private_name? in_scope? ! then return end
 
     name lowering_diagnostic "cannot redefine constant: " eprints name write_name "" eputs
@@ -122,8 +128,9 @@ func lower_constant ins ptr@Instruction stack int64 index int64 : int64 in
     constant Constant.kind ?? let kind
     if kind 0 = then abandoned true !! stack return end
 
-    constant Constant.text ?? let text
-    if text NULL != then
+    constant Constant.text ?? let literal
+    if literal then
+        program literal + let text
         ins PUSH_STRING 0 set_operation
         ins Instruction.word text Instruction.word ?? !!
         ins Instruction.length text Instruction.length ?? !!
@@ -164,7 +171,7 @@ func lower_constant_value expr ptr@Instruction last ptr@Instruction : int64 in
 end
 
 func evaluate_constant constant ptr@Constant : in
-    constant Constant.name ?? let name
+    constant Constant.name ?? instruction let name
     name 1 + let expr
     name 1 - let ins
     ins ins Instruction.value ?? + let last
@@ -175,10 +182,10 @@ func evaluate_constant constant ptr@Constant : in
         constant Constant.kind kind !!
 
         if expr Instruction.op ?? PUSH_STRING = then
-            constant Constant.text expr !!
+            constant Constant.text constant Constant.name ?? 1 + !!
         else
-            last expr - sizeof@Instruction / 1 + expr stack bindings interpret
-            constant Constant.value stack ?? !!
+            last expr - sizeof@Instruction / 1 + expr bindings interpret
+            constant Constant.value scratch_stack Table.data ?? ?? !!
         end
     end
 
@@ -191,13 +198,13 @@ end
 
 ; Constants are always checked, because their values are computed here
 func evaluate_constants i int64 : in
-    next_check ?? let saved
-    next_check checks !!
+    checking_types ?? let saved
+    checking_types true !!
 
     while i constant_count ?? <= do
         constants i + evaluate_constant
         i 1 + let i
     end
 
-    next_check saved !!
+    checking_types saved !!
 end

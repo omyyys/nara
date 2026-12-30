@@ -1,0 +1,27 @@
+include "malloc.nara"
+
+define INITIAL_TABLE_SIZE 256
+
+struct Table@T in
+    data ptr@T
+    capacity int64
+end
+
+func Table.ensure@T table ptr@Table@T count int64 : in
+    table Table.capacity ?? let old
+    if count old <= then return end
+
+    i64::MAX sizeof@T / let maximum
+    count maximum <= "table size overflow" assert_msg
+    if old then old else INITIAL_TABLE_SIZE end let capacity
+    while capacity count < do
+        if capacity maximum 2 / > then count let capacity break end
+        capacity 2 * let capacity
+    end
+
+    table Table.data ?? capacity sizeof@T * realloc ptr@T let data
+    data NULL != "cannot allocate compiler table" assert_msg
+    data old + 0 capacity old - sizeof@T * memset
+    table Table.data data !!
+    table Table.capacity capacity !!
+end

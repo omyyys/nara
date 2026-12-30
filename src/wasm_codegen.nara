@@ -29,7 +29,7 @@ func run_wasm binary string : in
 end
 
 ; WASI scratch space occupies bytes 0..63, followed by the Nara data stack.
-define WASM_STACK_END LIMIT 8 * 64 +
+define WASM_STACK_END stack_slots sizeof(int64) * 64 +
 define WASM_MEMORY_LIMIT 4294967296
 
 declare wasm_calls bool MAX_SYSCALL_ARGS 1 +
@@ -44,15 +44,15 @@ func layout_wasm count int64 code ptr@Instruction : in
     WASM_STACK_END let addr
     0 let i
     while i count < do
-        if reachable i + ?? then
+        if reachable ?? i + ?? then
             code i + let ins
             ins Instruction.op ?? let op
             if op storage_op? then
-                if object_offsets i + ?? then
+                if object_offsets ?? i + ?? then
                     wasm_frames true !!
                 else
                     addr align_up let addr
-                    object_offsets i + addr !!
+                    object_offsets ?? i + addr !!
                     addr ins 1 + Instruction.value ?? align_up + let addr
                 end
             elif op PUSH_STRING = then
@@ -451,14 +451,14 @@ func wasm_init_slot bindings ptr@Binding head int64 fallback int64 : in
 end
 
 ; A return can make an else or end unreachable while its Wasm block still needs closing.
-declare wasm_closes int64 LIMIT
+var wasm_closes ptr@int64
 
 func wasm_slot_count i int64 count int64 : int64 in
     if dynamic_stack ?? then MAX_SYSCALL_ARGS 1 + return end
 
     0 let slots
     while i count < do
-        if reachable i + ?? 0 != stack_depths i + ?? slots > && then stack_depths i + ?? let slots end
+        if reachable ?? i + ?? 0 != stack_depths ?? i + ?? slots > && then stack_depths ?? i + ?? let slots end
         i 1 + let i
     end
     slots
@@ -496,8 +496,8 @@ func wasm_body i int64 count int64 code ptr@Instruction bindings ptr@Binding fra
         code i + let ins
         ins Instruction.op ?? let op
         ins Instruction.value ?? let value
-        wasm_closes i + ?? let closes
-        if reachable i + ?? then wasm_depth stack_depths i + ?? !! end
+        wasm_closes ?? i + ?? let closes
+        if reachable ?? i + ?? then wasm_depth stack_depths ?? i + ?? !! end
 
         if closes then
             wasm_spill
@@ -506,15 +506,15 @@ func wasm_body i int64 count int64 code ptr@Instruction bindings ptr@Binding fra
                 while closes do "    end" line closes 1 - let closes end
             else "    else" line end
 
-        elif reachable i + ?? then
-            if op OP_FUNC = then functions value + Function.finish ?? let i
+        elif reachable ?? i + ?? then
+            if op OP_FUNC = then value function_at Function.finish ?? let i
             elif op OP_RETURN = then
-                if dynamic_stack ?? ! then functions value + Function.results ?? wasm_operands end
+                if dynamic_stack ?? ! then value function_at Function.results ?? wasm_operands end
                 if frame then "    local.get $base global.set $next" line end
                 "    return" line
             elif op storage_op? then
                 if op OP_GLOBAL != then
-                    object_offsets i + ?? let offset
+                    object_offsets ?? i + ?? let offset
                     if bindings i 1 + + Binding.local ?? then
                         "    global.get $next i64.const " offset " i64.sub" indexed
                     else "    i64.const " offset "" indexed end
@@ -526,10 +526,10 @@ func wasm_body i int64 count int64 code ptr@Instruction bindings ptr@Binding fra
                 wasm_condition
                 "    i64.const 0 i64.ne if" line
                 if code value + Instruction.op ?? OP_END != then
-                    wasm_closes value + 1 !!
+                    wasm_closes ?? value + 1 !!
                     code value + Instruction.value ?? let value
                 end
-                wasm_closes value + dup ?? 1 + !!
+                wasm_closes ?? value + dup ?? 1 + !!
             elif op OP_WHILE = then
                 wasm_spill
                 "    block $break_" i "" indexed
@@ -537,7 +537,7 @@ func wasm_body i int64 count int64 code ptr@Instruction bindings ptr@Binding fra
             elif op OP_DO = then
                 wasm_condition
                 "    i64.eqz br_if 1" line
-                wasm_closes value + 1 !!
+                wasm_closes ?? value + 1 !!
             elif op OP_BREAK = then
                 wasm_spill
                 "    br $break_" code value + Instruction.value ?? "" indexed
@@ -595,19 +595,19 @@ func generate_wat count int64 code ptr@Instruction bindings ptr@Binding : in
     0 let i
     while i count < do
         code i + let ins
-        if reachable i + ?? 0 != ins Instruction.op ?? PUSH_STRING = && then
+        if reachable ?? i + ?? 0 != ins Instruction.op ?? PUSH_STRING = && then
             ins wasm_literal
         end
         bindings i + let entry
         if i 0 != entry Binding.slot ?? i = && entry Binding.local ?? 0 = && then
             "  (global $v" emit i number " (mut i64) (i64.const " emit
-            if ins 1 - Instruction.op ?? OP_GLOBAL = then object_offsets i 1 - + ?? else 0 end number
+            if ins 1 - Instruction.op ?? OP_GLOBAL = then object_offsets ?? i 1 - + ?? else 0 end number
             "))" line
         end
         i 1 + let i
     end
     "  (memory (export \"memory\") " wasm_data_end ?? 65535 + 65536 / ")" indexed
-    if wasm_table ?? then "  (table " function_count ?? 1 + " funcref)" indexed end
+    if wasm_table ?? then "  (table " function_count 1 + " funcref)" indexed end
     if dynamic_stack ?? then wasm_stack end
     if wasm_frames ?? wasm_argv ?? || wasm_envp ?? || wasm_calls 1 + ?? || then wasm_reserve end
     wasm_runtime
@@ -620,10 +620,10 @@ func generate_wat count int64 code ptr@Instruction bindings ptr@Binding : in
     "    return)" line
 
     1 let index
-    while index function_count ?? <= do
-        functions index + let fn
+    while index function_count <= do
+        index function_at let fn
         fn Function.start ?? 1 + let start
-        if reachable start + ?? then
+        if reachable ?? start + ?? then
             if fn Function.referenced ?? then
                 "  (elem (i32.const " emit index number ") $fn_" index ")" indexed
             end
@@ -639,7 +639,7 @@ func generate_wat count int64 code ptr@Instruction bindings ptr@Binding : in
             "s" arity 1 + start finish wasm_slot_count wasm_locals
             "v" 1 fn Function.locals ?? wasm_locals
 
-            start finish code bindings frame_sizes index + ?? wasm_body
+            start finish code bindings frame_sizes ?? index + ?? wasm_body
             "    unreachable)" line
         end
         index 1 + let index

@@ -52,7 +52,7 @@ var last_conflict ptr@Instruction
 func check_binding earlier ptr@Binding later ptr@Binding : in
     if earlier Binding.kind ?? later Binding.kind ?? = then return end
 
-    later Binding.name ?? let name
+    later Binding.name ?? instruction let name
     if name last_conflict ?? = then
         abandoned true !!
         return
@@ -62,7 +62,7 @@ func check_binding earlier ptr@Binding later ptr@Binding : in
     name lowering_diagnostic
     "conflicting types for binding " eprints name write_name
     ": " eprints later Binding.kind ?? print_type "" eputs
-    earlier Binding.name ?? Instruction.pos "note" diagnostic
+    earlier Binding.name ?? instruction Instruction.pos "note" diagnostic
     "other binding has type " eprints earlier Binding.kind ?? print_type "" eputs
     abandon
 end
@@ -79,7 +79,7 @@ func check_initialized bindings ptr@Binding entry ptr@Binding ins ptr@Instructio
 
     ins lowering_diagnostic
     "binding may be uninitialized: " eprints ins write_name "" eputs
-    entry Binding.name ?? Instruction.pos "note" diagnostic "bound on only some paths" eputs
+    entry Binding.name ?? instruction Instruction.pos "note" diagnostic "bound on only some paths" eputs
     abandon
 end
 
@@ -254,7 +254,7 @@ func check_output fn ptr@Function ins ptr@Instruction stack int64 : in
         return
     end
 
-    if ins fn Function.declaration ?? = then
+    if ins fn Function.start ?? instruction = then
         ins Instruction.pos "type error" diagnostic
         "function " eprints ins write_name " has incorrect output types" eputs
 
@@ -268,7 +268,8 @@ func check_output fn ptr@Function ins ptr@Instruction stack int64 : in
     add_error
 end
 
-declare actual_args int64 LIMIT
+var actual_args_table Table@int64
+func actual_args : ptr@int64 in actual_args_table Table.data ?? end
 
 func check_call fn ptr@Function ins ptr@Instruction stack int64 : in
     fn Function.arity ?? let n
@@ -283,6 +284,7 @@ func check_call fn ptr@Function ins ptr@Instruction stack int64 : in
         return
     end
 
+    actual_args_table n Table.ensure
     n let i
     true let matches
 
@@ -305,7 +307,7 @@ func check_call fn ptr@Function ins ptr@Instruction stack int64 : in
 end
 
 func check_reference ins ptr@Instruction owner int64 : in
-    functions ins Instruction.value ?? + let fn
+    ins Instruction.value ?? function_at let fn
     owner struct_function let expected
     fn Function.arity ?? let n
     fn Function.results ?? let results
@@ -413,11 +415,11 @@ func validate_instruction check ptr@TypeCheck : in
     check TypeCheck.stack ?? let stack
     check TypeCheck.detail ?? let detail
 
-    if op OP_CALL = then functions detail + ins stack check_call
+    if op OP_CALL = then detail function_at ins stack check_call
     elif op OP_CALL_PTR = then detail layout_for Layout.function ins stack check_call
     elif op PUSH_FUNCTION = then ins detail check_reference
     elif op STORE_ARRAY = then ins stack detail check_array
-    elif op OP_RETURN = then functions detail + ins stack check_output
+    elif op OP_RETURN = then detail function_at ins stack check_output
     elif op OP_IF = op OP_ELSE = || op OP_DO = || op OP_LOOP = || op loop_jump? || then
         ins op stack detail check_join
 

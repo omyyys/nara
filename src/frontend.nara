@@ -4,11 +4,11 @@ include "typecheck.nara"
 include "interpreter.nara"
 include "constants.nara"
 
-declare program Instruction LIMIT
-declare branches Branch LIMIT
-declare bindings Binding LIMIT
+var branches_table Table@Branch
+func branches : ptr@Branch in branches_table Table.data ?? end
 
-declare stack int64 LIMIT
+var bindings_table Table@Binding
+func bindings : ptr@Binding in bindings_table Table.data ?? end
 
 var unsafe_mode bool
 var silent bool
@@ -21,11 +21,11 @@ func log_msg file string message string : in
 end
 
 func validate_pending : in
-    next_check ?? let limit
-    if limit NULL = then return end
+    check_count ?? let n
+    if n 0 = then return end
 
-    next_check checks !!
-    checks limit validate
+    check_count 0 !!
+    checks checks n + validate
 end
 
 ; Earlier validation failures are reported first
@@ -34,15 +34,24 @@ func lowering_diagnostic ptr@Instruction : in
     Instruction.pos "type error" diagnostic
 end
 
+func reserve_lowering count int64 : in
+    bindings_table count 1 + Table.ensure
+    branches_table 1 Table.ensure
+    nodes_table 1 Table.ensure
+end
+
 func check_source lexer ptr@Lexer : int64 in
     lexer Lexer.pos Position.file ?? let file
-    function_count ?? 1 + let first_function
+    function_count 1 + let first_function
     constant_count ?? 1 + let first_constant
-    lexer program program_size ?? parse let count
+    lexer program_size ?? parse let count
+    lexer Lexer.data ?? free
+
+    count reserve_lowering
 
     if unsafe_mode ?? ! then
         file "checking types" log_msg
-        next_check checks !!
+        checking_types true !!
     end
 
     count first_function first_constant lower_program

@@ -124,6 +124,54 @@ def test_stdlib_error(library, expression, error, compiler, tmp_path, backend):
     assert result.stdout == b""
 
 
+def test_large_source(compiler, tmp_path, backend):
+    mib = 1024 * 1024
+    (tmp_path / "definition.nara").write_text("define NAME " + "x" * mib + "\n")
+    (tmp_path / "binding.nara").write_text("41 let NAME\n")
+    source = tmp_path / "main.nara"
+    source.write_text('include "definition.nara"\ninclude "binding.nara"\n'
+                      'NAME 1 + print\n;' + "x" * mib)
+
+    result = subprocess.run([compiler, "-s", *backend, source], cwd=tmp_path,
+                            capture_output=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == b"42\n"
+    assert result.stderr == b""
+
+
+def test_large_program(compiler, tmp_path, backend):
+    old_limit = 1 << 16
+    source = tmp_path / "main.nara"
+    source.write_text(
+        "define STEP dup drop\n"
+        "namespace large in\n"
+        "const answer 42\n"
+        "func identity@T T : T in\n"
+        + "STEP " * (old_limit + 1)
+        + "\nend\nend\n"
+        "large::answer large::identity let result\n"
+        "if result 42 = then result print end\n"
+    )
+    result = subprocess.run([compiler, "-s", *backend, source], cwd=tmp_path,
+                            capture_output=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == b"42\n"
+    assert result.stderr == b""
+
+
+@pytest.mark.interpreter
+def test_large_declaration_tables(compiler, tmp_path):
+    old_limit = 1 << 16
+    source = tmp_path / "functions.nara"
+    source.write_text("".join(f"func f{i} : int64 in {i} end\n" for i in range(old_limit + 1))
+                      + f"f0 print f{old_limit} print\n")
+    result = subprocess.run([compiler, "-s", "--interpret", source], cwd=tmp_path,
+                            capture_output=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == f"0\n{old_limit}\n".encode()
+    assert result.stderr == b""
+
+
 @pytest.mark.interpreter
 def test_include_search(compiler, tmp_path):
     binary = shutil.copy(compiler, tmp_path)

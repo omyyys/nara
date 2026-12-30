@@ -15,7 +15,7 @@ func generic? ptr@Function : bool in Function.type_param_count ?? 0 != end
 
 ; Structs are numbered after every function
 func generic_for index int64 : ptr@Function in
-    if index LIMIT < then functions index + else layouts index LIMIT - + Layout.function end
+    if index GENERIC_STRUCT_BASE < then index function_at else index GENERIC_STRUCT_BASE - layout_at Layout.function end
 end
 
 func struct_function int64 : ptr@Function in layout_for Layout.function end
@@ -40,10 +40,9 @@ func substitute_type kind int64 args ptr@int64 : int64 in
     if base type_param? then args base MAX_TYPE_PARAMS % + ??
     else
         base struct_function let fn
-        signature_size ?? let mark
-        fn Function.template ??
-        fn Function.type_args ?? fn Function.type_param_count ?? args substitute_list struct_instance
-        signature_size mark !!
+        fn Function.type_args ?? fn Function.type_param_count ?? args substitute_list let list
+        fn Function.template ?? list struct_instance
+        list 1 - free
     end kind base - +
 end
 
@@ -64,18 +63,18 @@ end
 func instance_notes ptr@Position : in
     ptr@any let pos
     1 let i
-    while i function_count ?? <= do
-        functions i + let fn
-        if fn Function.template ?? then
+    while i function_count <= do
+        i function_at let fn
+        if fn Function.template ?? fn Function.finish ?? && then
             program fn Function.start ?? + ptr@any let first
             program fn Function.finish ?? 1 + + ptr@any let last
 
             if pos first >= pos last < && then
-                fn Function.site ?? Instruction.pos let site
+                fn Function.site ?? instruction Instruction.pos let site
                 site instance_notes
                 site "note" diagnostic
-                functions fn Function.template ?? + let template
-                "in " eprints template Function.declaration ?? write_name
+                fn Function.template ?? function_at let template
+                "in " eprints template Function.start ?? instruction write_name
                 STDERR template fn Function.type_args ?? fprint_type_args
                 ", called from here" eputs
                 return
@@ -169,7 +168,7 @@ func explicit_types ins ptr@Instruction fn ptr@Function : bool in
     ins Instruction.value ?? let list
     if list 0 = then n 0 = return end
 
-    signature_types list + let args
+    list ptr@int64 let args
     args 1 - ?? let count
     if count n != then
         ins lowering_diagnostic
@@ -197,6 +196,7 @@ func infer_call ins ptr@Instruction fn ptr@Function stack int64 : in
     stack type_depth n >= let matches
 
     if matches then
+        actual_args_table n Table.ensure
         stack let rest
         n let i
         while i do
@@ -231,10 +231,10 @@ func find_instance fn ptr@Function args ptr@int64 : int64 in
 end
 
 func substitute_list kinds ptr@int64 n int64 args ptr@int64 : ptr@int64 in
-    signature_types signature_size ?? + let list
+    n type_list let list
     0 let i
     while i n < do
-        kinds i + ?? args substitute_type add_signature_type
+        list i + kinds i + ?? args substitute_type !!
         i 1 + let i
     end
     list
@@ -246,12 +246,10 @@ func struct_instance template int64 args ptr@int64 : int64 in
     fn args find_instance let index
 
     if index 0 = then
-        layout_count ?? let i
-        if i LIMIT = then "too many types" eputs 1 exit end
-
-        layouts i + let layout
+        layout_count let i
+        new_layout let layout
         layout Layout.function let instance
-        layout layouts template LIMIT - + sizeof@Layout memcpy
+        layout template GENERIC_STRUCT_BASE - layout_at sizeof@Layout memcpy
         layout Layout.fields NULL ptr@Field !!
         layout Layout.size 0 !!
         layout Layout.signature Position.line 0 !!
@@ -259,20 +257,18 @@ func struct_instance template int64 args ptr@int64 : int64 in
         instance Function.next_instance fn Function.instances ?? !!
         instance Function.outputs NULL ptr@int64 !!
 
-        i LIMIT + let index
+        i GENERIC_STRUCT_BASE + let index
         fn Function.instances index !!
-        layout_count i 1 + !!
     end
-    index LIMIT - TYPE_STRUCT +
+    index GENERIC_STRUCT_BASE - TYPE_STRUCT +
 end
 
 func instance_fields layout ptr@Layout : in
     layout Layout.function let fn
-    layouts fn Function.template ?? LIMIT - + let template
+    fn Function.template ?? GENERIC_STRUCT_BASE - layout_at let template
     template Layout.count ?? let n
-    fields field_count ?? + let list
-    field_count dup ?? n + !!
-    if field_count ?? LIMIT > then "too many struct fields" eputs 1 exit end
+    n sizeof@Field * malloc ptr@Field let list
+    list NULL != "cannot allocate fields" assert_msg
 
     list template Layout.fields ?? n sizeof@Field * memcpy
     layout Layout.fields list !!
@@ -330,7 +326,7 @@ end
 ; Jump targets move with the copy, and every type parameter becomes a real type
 func rewrite_instance fn ptr@Function index int64 delta int64 : in
     fn Function.type_args ?? let args
-    functions fn Function.template ?? + Function.failed let failed
+    fn Function.template ?? function_at Function.failed let failed
     fn Function.start ?? let i
 
     while i fn Function.finish ?? <= failed ?? ! && do
@@ -366,51 +362,52 @@ func rewrite_instance fn ptr@Function index int64 delta int64 : in
             if cast CAST_FIXED = then ins Instruction.integer kind char !! end
 
         elif op IDENT = value 0 != && then
-            signature_types value + let list
-            list 1 - ?? let n
-            n add_signature_type
-            ins Instruction.value list n args substitute_list signature_types - sizeof(int64) / !!
+            value ptr@int64 let list
+            ins Instruction.value list list 1 - ?? args substitute_list int64 !!
         end
         i 1 + let i
     end
 end
 
 func create_instance ins ptr@Instruction template int64 : int64 in
-    functions template + let fn
-    functions current_function ?? + Function.depth ?? 1 + let depth
-    program_size ?? let start
-    fn Function.finish ?? fn Function.start ?? - 1 + let size
+    template function_at let fn
+    current_function ?? function_at Function.depth ?? 1 + let depth
 
     if depth MAX_INSTANCE_DEPTH > then ins "generic functions instantiate each other too deeply" lowering_error 0 return end
-    if start size + LIMIT > then ins "program is too large after instantiating generic functions" lowering_error stop_on_errors end
 
-    function_count dup ?? 1 + !!
-    function_count ?? let index
-    functions index + let instance
+    new_function let instance
+    function_count let index
 
-    program start + program fn Function.start ?? + size sizeof@Instruction * memcpy
-    program_size start size + !!
-
-    instance Function.declaration program start + !!
     instance Function.space fn Function.space ?? !!
-    instance Function.start start !!
-    instance Function.finish start size + 1 - !!
     instance Function.template template !!
-    instance Function.site ins !!
+    instance Function.site ins program - sizeof@Instruction / !!
     instance Function.depth depth !!
     instance Function.type_args type_choices fn Function.type_param_count ?? type_choices substitute_list !!
     instance Function.next_instance fn Function.instances ?? !!
     fn Function.instances index !!
 
     ins instance fn instance_signature
+    index
+end
+
+; Grow the program between bodies, when no lowering pass holds instruction pointers.
+func materialize_instance instance ptr@Function index int64 : in
+    instance Function.template ?? function_at let fn
+    program_size ?? let start
+    fn Function.finish ?? fn Function.start ?? - 1 + let size
+    program_table start size + Table.ensure
+    program start + program fn Function.start ?? + size sizeof@Instruction * memcpy
+    program_size start size + !!
+    instance Function.start start !!
+    instance Function.finish start size + 1 - !!
     instance index start fn Function.start ?? - rewrite_instance
     program start + size resolve_sizes
-    index
+    program_size ?? reserve_lowering
 end
 
 func instantiate ins ptr@Instruction template int64 : int64 in
     if abandoned ?? then 0 return end
-    functions template + let fn
+    template function_at let fn
     fn first_unknown let i
 
     if i fn Function.type_param_count ?? < then

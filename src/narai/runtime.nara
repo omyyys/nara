@@ -8,14 +8,10 @@ const ECHILD 10
 const RESET_SESSION 2
 const REPL_FILE "<narai>"
 
-; Constant evaluation uses the frontend's scratch stack.
-declare values int64 LIMIT
-var base ptr@int64
-var slots int64
+var values Table@int64
 
 func init_session : in
-    base values !!
-    slots LIMIT !!
+    0 reserve_lowering
     silent true !!
     REPL_FILE argc init_arguments
 end
@@ -59,7 +55,9 @@ end
 
 func check_submission : int64 in
     var lexer Lexer
-    lexer REPL_FILE source strlen init_source
+    lexer REPL_FILE source source strlen init_lexer
+    input_data NULL ptr@char !!
+    input_capacity 0 !!
     lexer check_source
 end
 
@@ -68,10 +66,8 @@ func evaluate : in
     global_types ?? type_depth let depth
     check_submission let finish
 
-    start finish program base ?? bindings depth slots ?? interpret_stack let data size capacity
+    start finish program values bindings depth interpret_stack let size
     size global_types ?? type_depth = "runtime and type stack depths differ" assert_msg
-    base data !!
-    slots capacity !!
 end
 
 ; The child takes over the prompt only after it has checked and executed the submission.

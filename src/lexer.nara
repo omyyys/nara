@@ -1,10 +1,13 @@
 include "diagnostics.nara"
-include "malloc.nara"
+include "table.nara"
 
 struct Lexer in
+    data ptr@char
     cursor ptr@char
     limit ptr@char
     pos Position
+    expansions int64
+    remainder int64
 end
 
 ; The file of the code being parsed or lowered, which decides the private names it can use
@@ -76,6 +79,9 @@ func paired_op first char second char : char in
 end
 
 func init_lexer lexer ptr@Lexer file string source string size int64 : in
+    lexer Lexer.expansions 0 !!
+    lexer Lexer.remainder 0 !!
+    lexer Lexer.data source !!
     lexer Lexer.cursor source !!
     lexer Lexer.limit source size + !!
     lexer Lexer.pos Position.file file !!
@@ -310,6 +316,7 @@ func lex_token lexer ptr@Lexer tok ptr@Token : bool in
     lexer Lexer.cursor ?? let start
 
     if start lexer Lexer.limit ?? = then false return end
+    if lexer Lexer.limit ?? start - lexer Lexer.remainder ?? <= then lexer Lexer.expansions 0 !! end
 
     tok Token.start start !!
     tok Token.pos lexer Lexer.pos sizeof@Position memcpy
@@ -403,28 +410,11 @@ func lex_token lexer ptr@Lexer tok ptr@Token : bool in
 end
 
 ; Expansions reuse consumed input. Instructions retain their text through execution.
-declare token_text char SOURCE_LIMIT 2 *
-var token_count int64
-var text_size int64
-
 func keep_token tok ptr@Token : in
     tok Token.kind ?? let kind
-    tok Token.length ?? let len
-    if kind TOK_STRING = then len 2 + let len end
-
-    if token_count ?? LIMIT = then tok Token.pos "too many tokens" lexer_error end
-    token_count dup ?? 1 + !!
-    if text_size ?? len + SOURCE_LIMIT 2 * > then
-        tok Token.pos "expanded program exceeds 2 MiB" lexer_error
-    end
-
     if kind TOK_WORD = kind TOK_OP = || kind TOK_STRING = || then
-        token_text text_size ?? + let dest
-        dest tok Token.start ?? len memcpy
-        tok Token.start dest !!
+        tok Token.start tok Token.start ?? tok Token.length ?? copy_text !!
     end
-
-    text_size dup ?? len + !!
 end
 
 func next_token lexer ptr@Lexer tok ptr@Token : bool in
@@ -433,6 +423,7 @@ func next_token lexer ptr@Lexer tok ptr@Token : bool in
             if include_depth ?? 0 = then false return end
             check_namespace_closed
 
+            lexer Lexer.data ?? free
             include_depth dup ?? 1 - !!
             lexer parents include_depth ?? + sizeof@Lexer memcpy
 

@@ -26,6 +26,17 @@ def test_session(script, narai, tmp_path):
 
 
 @pytest.mark.interpreter
+def test_large_submission(narai, tmp_path):
+    mib = 1024 * 1024
+    script = (b'41 let x\n"saved" let text\n:begin\n;' + b"x" * mib + b"\n"
+              + b"1 drop " * (1 << 15) + b'\n:end\nx "saved" text = + print\n:quit\n')
+    result = subprocess.run([narai], cwd=tmp_path, input=script, capture_output=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert b"narai> 42\n" in result.stdout
+    assert result.stderr == b""
+
+
+@pytest.mark.interpreter
 def test_interrupt(narai, tmp_path):
     with subprocess.Popen([narai], cwd=tmp_path, start_new_session=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE,

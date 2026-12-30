@@ -121,7 +121,8 @@ struct Frame in
 end
 
 declare frames Frame CALL_DEPTH 1 +
-declare globals Value LIMIT
+var globals_table Table@Value
+func globals : ptr@Value in globals_table Table.data ?? end
 
 func value_slot bindings ptr@Binding slot int64 frame ptr@Frame : ptr@Value in
     bindings slot + Binding.local ?? let local
@@ -194,8 +195,8 @@ end
 func pointer_target ins ptr@Instruction index int64 : ptr@Function in
     ins Instruction.value ?? layout_for Layout.function let expected
 
-    if index 0 > index function_count ?? <= && then
-        functions index + let fn
+    if index 0 > index function_count <= && then
+        index function_at let fn
         fn Function.arity ?? expected Function.arity ?? = let matches
         if matches fn Function.results ?? expected Function.results ?? = && then fn return end
     end
@@ -211,11 +212,17 @@ func print_uint64 value int64 : in
     else value printi64 end
 end
 
-func interpret count int64 code ptr@Instruction sp ptr@int64 bindings ptr@Binding : in
-    0 count code sp bindings 0 LIMIT interpret_stack drop drop drop
+var scratch_stack Table@int64
+
+func interpret count int64 code ptr@Instruction bindings ptr@Binding : in
+    0 count code scratch_stack bindings 0 interpret_stack drop
 end
 
-func interpret_stack start int64 count int64 code ptr@Instruction base ptr@int64 bindings ptr@Binding depth int64 slots int64 : ptr@int64 int64 int64 in
+func interpret_stack start int64 count int64 code ptr@Instruction values ptr@Table@int64 bindings ptr@Binding depth int64 : int64 in
+    globals_table program_size ?? 1 + Table.ensure
+    values depth 1 + Table.ensure
+    values Table.data ?? let base
+    values Table.capacity ?? let slots
     base depth + let sp
     STEP_LIMIT let steps
     frames let frame
@@ -239,20 +246,17 @@ func interpret_stack start int64 count int64 code ptr@Instruction base ptr@int64
         if steps 0 < then ins Instruction.pos "step limit exceeded" runtime_error end
 
         if sp base slots + = then
-            slots 2 * sizeof(int64) * malloc ptr@int64 let next
-            if next NULL = then ins Instruction.pos "cannot grow data stack" runtime_error end
-            next base slots sizeof(int64) * memcpy
-            if slots LIMIT != then base free end
-            next let base
+            values slots 1 + Table.ensure
+            values Table.data ?? let base
             base slots + let sp
-            slots 2 * let slots
+            values Table.capacity ?? let slots
         end
 
         if op OP_FUNC = then
-            functions ins Instruction.value ?? + Function.finish ?? let i
+            ins Instruction.value ?? function_at Function.finish ?? let i
 
         elif op OP_CALL = then
-            functions ins Instruction.value ?? + let fn
+            ins Instruction.value ?? function_at let fn
             frame fn i ins enter_call let frame
             fn Function.start ?? let i
 
@@ -413,5 +417,5 @@ func interpret_stack start int64 count int64 code ptr@Instruction base ptr@int64
         i 1 + let i
     end
 
-    base sp base - sizeof(int64) / slots
+    sp base - sizeof(int64) /
 end

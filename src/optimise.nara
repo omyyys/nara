@@ -674,8 +674,8 @@ end
 define INLINE_LIMIT 40
 
 ; The return ending each inlined function, or zero for functions that need a call
-declare inline_ends int64 LIMIT
-declare inline_costs int64 LIMIT
+var inline_ends ptr@int64
+var inline_costs ptr@int64
 
 func straight_line? op char : bool in
     op starts_condition? op unconditional_jump? || op storage_op? ||
@@ -683,7 +683,7 @@ func straight_line? op char : bool in
 end
 
 func measure_inline index int64 : in
-    functions index + Function.start ?? 1 + let i
+    index function_at Function.start ?? 1 + let i
     0 let cost
 
     while program i + Instruction.op ?? OP_RETURN != do
@@ -693,27 +693,27 @@ func measure_inline index int64 : in
 
         if op OP_CALL = then
             ins Instruction.value ?? let callee
-            if inline_ends callee + ?? 0 = then return end
-            cost inline_costs callee + ?? + let cost
+            if inline_ends ?? callee + ?? 0 = then return end
+            cost inline_costs ?? callee + ?? + let cost
         end
 
         if op straight_line? ! cost INLINE_LIMIT > || then return end
         i 1 + let i
     end
 
-    inline_ends index + i !!
-    inline_costs index + cost !!
+    inline_ends ?? index + i !!
+    inline_costs ?? index + cost !!
 end
 
 ; Calling only earlier inlined functions, never a pointer, rules out recursion, so their bindings can be static
 func find_inlines : in
     1 let index
 
-    while index function_count ?? <= do
+    while index function_count <= do
         index measure_inline
-        functions index + Function.start ?? let i
+        index function_at Function.start ?? let i
 
-        while i inline_ends index + ?? < do
+        while i inline_ends ?? index + ?? < do
             bindings i + Binding.local 0 !!
             i 1 + let i
         end
@@ -726,22 +726,22 @@ func emit_inline ins ptr@Instruction : in
     inline_call ?? let previous
 
     inline_call ins !!
-    functions index + Function.start ?? 1 + inline_ends index + ?? program bindings emit_body
+    index function_at Function.start ?? 1 + inline_ends ?? index + ?? program bindings emit_body
     inline_call previous !!
 end
 
-declare slot_weights int64 LIMIT
-declare loop_slots int64 LIMIT
+var slot_weights ptr@int64
+var loop_slots ptr@int64
 var loop_slot_count int64
 var loop_uses_rcx bool
 var loop_uses_rdx bool
 
 func weigh_slot slot int64 weight int64 : in
     bindings slot resolve_slot let slot
-    slot_weights slot + let total
+    slot_weights ?? slot + let total
 
     if total ?? 0 = then
-        loop_slots loop_slot_count ?? + slot !!
+        loop_slots ?? loop_slot_count ?? + slot !!
         loop_slot_count dup ?? 1 + !!
     end
     total dup ?? weight + !!
@@ -777,13 +777,13 @@ func weigh_loop i int64 finish int64 weight int64 : bool in
             i 1 + weight weigh_slot
             i value + let i
 
-        elif reachable i + ?? then
+        elif reachable ?? i + ?? then
             if op IDENT = then value weight weigh_slot
 
             elif op OP_CALL = then
-                inline_ends value + ?? let last
+                inline_ends ?? value + ?? let last
                 if last 0 = then false return end
-                if functions value + Function.start ?? 1 + last weight weigh_loop ! then false return end
+                if value function_at Function.start ?? 1 + last weight weigh_loop ! then false return end
 
             elif op OP_CALL_PTR = op OP_SYSCALL = || op PRINT_INT = || op STORE_ARRAY = || then
                 false return
@@ -803,9 +803,9 @@ func heaviest_slot floats bool : int64 in
     0 let i
 
     while i loop_slot_count ?? < do
-        loop_slots i + ?? let slot
+        loop_slots ?? i + ?? let slot
         bindings slot + Binding.kind ?? TYPE_FLOAT64 = floats = let suitable
-        if suitable slot_weights slot + ?? slot_weights best + ?? > && then slot let best end
+        if suitable slot_weights ?? slot + ?? slot_weights ?? best + ?? > && then slot let best end
         i 1 + let i
     end
     best
@@ -817,13 +817,13 @@ func load_loop_register r int64 : in
 
     r register_move emit r register_name emit ", " emit bindings slot emit_slot "" line
     loop_registers r + LoopRegister.slot slot !!
-    slot_weights slot + 0 !!
+    slot_weights ?? slot + 0 !!
     if r OPERAND_REGISTERS < then taken_registers dup ?? 1 + !! end
 end
 
 func enter_loop start int64 : in
     program program start condition_end + Instruction.value ?? 1 + let finish
-    if reachable finish + ?? JUMP_TARGET != then return end
+    if reachable ?? finish + ?? JUMP_TARGET != then return end
 
     loop_uses_rcx false !!
     loop_uses_rdx false !!
@@ -842,7 +842,7 @@ func enter_loop start int64 : in
 
     while loop_slot_count ?? do
         loop_slot_count dup ?? 1 - !!
-        slot_weights loop_slots loop_slot_count ?? + ?? + 0 !!
+        slot_weights ?? loop_slots ?? loop_slot_count ?? + ?? + 0 !!
     end
 end
 
@@ -861,10 +861,10 @@ end
 ; Tests the condition again after the body, so an iteration takes one jump
 func repeat_condition start int64 : bool in
     program start condition_end let last
-    if reachable last 1 + + ?? JUMP_TARGET != then false return end
+    if reachable ?? last 1 + + ?? JUMP_TARGET != then false return end
 
     flush_operands
-    reachable start 1 + + LIVE !!
+    reachable ?? start 1 + + LIVE !!
     start 1 + last program bindings emit_body
     last 1 + true emit_condition
     true

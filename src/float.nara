@@ -1,12 +1,12 @@
 define FLOAT_INFINITY 9218868437227405312
 define FLOAT_DIGITS 800
 
-func decimal_exponent p string last string : int64 in
+func decimal_exponent p string last string length int64 : int64 in
     p ?? '-' = let negative
     if negative p ?? '+' = || then p 1 + let p end
 
     0 let n
-    while p last < n LIMIT 2 * <= && do
+    while p last < n length FLOAT_DIGITS + <= && do
         n 10 * p ?? int64 48 - + let n
         p 1 + let p
     end
@@ -64,7 +64,7 @@ func float_bits p string len int64 : int64 in
                 true let sticky
             end
         else
-            point p last decimal_exponent + let point
+            point p last len decimal_exponent + let point
             last let p
         end
     end

@@ -4,29 +4,32 @@ include "assert.nara"
 
 var asm_fd int64
 
-declare asm_buffer char LIMIT
+define ASM_BUFFER_SIZE 65536
+declare asm_buffer char ASM_BUFFER_SIZE
 var asm_used int64
 var asm_failed bool
 
-func flush_asm : in
-    asm_buffer let text
-    asm_used ?? let n
+func write_asm text string n int64 : in
     while n do
         asm_fd ?? text n sys_write let written
         if written 0 <= then asm_failed true !! return end
         text written + let text
         n written - let n
     end
+end
+
+func flush_asm : in
+    asm_buffer asm_used ?? write_asm
     asm_used 0 !!
 end
 
 func emit text string : in
     if asm_failed ?? then return end
     text strlen let n
-    if asm_used ?? n + LIMIT > then
-        n LIMIT <= "assembly fragment exceeds output buffer" assert_msg
+    if asm_used ?? n + ASM_BUFFER_SIZE > then
         flush_asm
         if asm_failed ?? then return end
+        if n ASM_BUFFER_SIZE > then text n write_asm return end
     end
     asm_buffer asm_used ?? + text n memcpy
     asm_used dup ?? n + !!
@@ -292,7 +295,7 @@ func emit_operation ins ptr@Instruction : in
     elif op OP_ENVP = then "mov" "[__envp__]" push_result
 
     elif op OP_CALL = then
-        if inline_ends value + ?? then ins emit_inline
+        if inline_ends ?? value + ?? then ins emit_inline
         else
             flush_operands
             "    call fn_" value "" indexed
@@ -403,8 +406,8 @@ func emit_literal ins ptr@Instruction index int64 : in
     "0" line
 end
 
-declare frame_sizes int64 LIMIT
-declare object_offsets int64 LIMIT
+var frame_sizes ptr@int64
+var object_offsets ptr@int64
 
 func layout_frames count int64 code ptr@Instruction bindings ptr@Binding : in
     0 let fn
@@ -415,18 +418,18 @@ func layout_frames count int64 code ptr@Instruction bindings ptr@Binding : in
 
         if op OP_FUNC = then
             ins Instruction.value ?? let fn
-            if functions fn + generic? then functions fn + Function.finish ?? let i end
-            if wasm_target ?? ! then frame_sizes fn + functions fn + Function.locals ?? 8 * !! end
+            if fn function_at generic? then fn function_at Function.finish ?? let i end
+            if wasm_target ?? ! then frame_sizes ?? fn + fn function_at Function.locals ?? 8 * !! end
 
         elif op storage_op? then
             ins 1 + Instruction.value ?? let size
             if size 0 = then ins "invalid allocation size" type_error end
             size align_up let size
             if bindings i 1 + + Binding.local ?? then
-                frame_sizes fn + let frame
+                frame_sizes ?? fn + let frame
                 frame dup ?? size + !!
                 if frame ?? 2147483647 > then ins "stack frame too large" type_error end
-                object_offsets i + frame ?? !!
+                object_offsets ?? i + frame ?? !!
             end
             i ins Instruction.value ?? + let i
         end
@@ -449,20 +452,20 @@ func emit_data count int64 code ptr@Instruction slots int64 : in
     0 let i
     while i count < do
         code i + let ins
-        if reachable i + ?? 0 != ins Instruction.op ?? PUSH_STRING = && then ins i emit_literal end
+        if reachable ?? i + ?? 0 != ins Instruction.op ?? PUSH_STRING = && then ins i emit_literal end
         i 1 + let i
     end
 
     "section .bss" line
-    "__dstack__ resq " LIMIT "" indexed
+    "__dstack__ resq " stack_slots "" indexed
     if needs_args ?? then "__argc__ resq 1\n__argv__ resq 1\n__envp__ resq 1" line end
     if slots then "__global_vars__ resq " slots "" indexed end
 
     0 let i
     while i count < do
         code i + let ins
-        if reachable i + ?? 0 != ins Instruction.op ?? storage_op? && then
-            if object_offsets i + ?? 0 = then
+        if reachable ?? i + ?? 0 != ins Instruction.op ?? storage_op? && then
+            if object_offsets ?? i + ?? 0 = then
                 "obj_" emit i number ": resb " ins 1 + Instruction.value ?? align_up "" indexed
             end
             i ins Instruction.value ?? + let i
@@ -472,7 +475,7 @@ func emit_data count int64 code ptr@Instruction slots int64 : in
 end
 
 func emit_object bindings ptr@Binding i int64 : in
-    object_offsets i + ?? let offset
+    object_offsets ?? i + ?? let offset
     if offset then "    lea rax, [rbp-" offset "]" indexed
     else "    mov rax, obj_" i "" indexed end
     bindings i 1 + store_slot
@@ -481,7 +484,7 @@ end
 func emit_function index int64 : in
     "fn_" index ":" indexed
     "    push rbp\n    mov rbp, rsp" line
-    frame_sizes index + ?? let size
+    frame_sizes ?? index + ?? let size
     if size then
         "    sub rsp, " size "" indexed
         size clear_frame
@@ -517,7 +520,7 @@ end
 
 func emit_body i int64 count int64 code ptr@Instruction bindings ptr@Binding : in
     while i count < do
-        reachable i + ?? let state
+        reachable ?? i + ?? let state
         if state then
             code i + let ins
             ins Instruction.op ?? let op
@@ -525,7 +528,7 @@ func emit_body i int64 count int64 code ptr@Instruction bindings ptr@Binding : i
             if state JUMP_TARGET = then i emit_label end
 
             if op OP_FUNC = then
-                functions value + Function.finish ?? let i
+                value function_at Function.finish ?? let i
 
             elif op OP_IF = then
                 flush_operands
@@ -541,7 +544,7 @@ func emit_body i int64 count int64 code ptr@Instruction bindings ptr@Binding : i
 
             elif op OP_WHILE = then
                 if loop_finish ?? 0 = then i enter_loop end
-                if loop_finish ?? then reachable program i condition_end 1 + + JUMP_TARGET !! end
+                if loop_finish ?? then reachable ?? program i condition_end 1 + + JUMP_TARGET !! end
 
             elif op OP_LOOP = then
                 if value repeat_condition ! then ins emit_operation end
@@ -577,15 +580,15 @@ func generate_nasm count int64 code ptr@Instruction bindings ptr@Binding : in
 
     0 count code bindings emit_body
     flush_operands
-    if reachable count + ?? JUMP_TARGET = then count emit_label end
+    if reachable ?? count + ?? JUMP_TARGET = then count emit_label end
     "    mov eax, 60\n    xor edi, edi\n    syscall" line
 
     1 let index
-    while index function_count ?? <= do
-        functions index + let fn
+    while index function_count <= do
+        index function_at let fn
         fn Function.start ?? 1 + let start
-        inline_ends index + ?? 0 = fn Function.referenced ?? || let needed
-        if reachable start + ?? 0 != needed && then
+        inline_ends ?? index + ?? 0 = fn Function.referenced ?? || let needed
+        if reachable ?? start + ?? 0 != needed && then
             index emit_function
             start fn Function.finish ?? 1 + code bindings emit_body
         end
@@ -661,7 +664,27 @@ end
 
 include "wasm_codegen.nara"
 
+func compiler_array count int64 width int64 : ptr@any in
+    count 1 + width calloc let data
+    data NULL != "cannot allocate compiler array" assert_msg
+    data
+end
+
 func compile_program file string count int64 code ptr@Instruction bindings ptr@Binding : in
+    frame_sizes function_count sizeof(int64) compiler_array ptr@int64 !!
+    reachable count sizeof(char) compiler_array ptr@char !!
+    worklist count sizeof(int64) compiler_array ptr@int64 !!
+    stack_depths count sizeof(int64) compiler_array ptr@int64 !!
+    object_offsets count sizeof(int64) compiler_array ptr@int64 !!
+    if wasm_target ?? then
+        wasm_closes count sizeof(int64) compiler_array ptr@int64 !!
+    else
+        inline_ends function_count sizeof(int64) compiler_array ptr@int64 !!
+        inline_costs function_count sizeof(int64) compiler_array ptr@int64 !!
+        slot_weights count sizeof(int64) compiler_array ptr@int64 !!
+        loop_slots count sizeof(int64) compiler_array ptr@int64 !!
+    end
+
     count code mark_reachable
     count code bindings layout_frames
     file output_path let exe

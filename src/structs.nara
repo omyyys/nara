@@ -22,16 +22,24 @@ struct Layout in
     function Function
 end
 
-declare layouts Layout LIMIT
-declare fields Field LIMIT
-var layout_count int64
-var field_count int64
+var layouts Array@ptr@Layout
+func layout_count : int64 in layouts Array.len end
+
+func layout_at int64 : ptr@Layout in layouts swap Array.& ?? end
+
+func new_layout : ptr@Layout in
+    layout_count TYPE_PARAM TYPE_STRUCT - < "struct type IDs exhausted" assert_msg
+    1 sizeof@Layout calloc ptr@Layout let layout
+    layout NULL != "cannot allocate layout" assert_msg
+    layouts layout Array.push
+    layout
+end
 
 func struct_type? kind int64 : bool in
     kind TYPE_STRUCT >= kind TYPE_PARAM < &&
 end
 
-func layout_for int64 : ptr@Layout in TYPE_STRUCT - layouts + end
+func layout_for int64 : ptr@Layout in TYPE_STRUCT - layout_at end
 
 func function_type? kind int64 : bool in
     if kind struct_type? ! then false return end
@@ -100,8 +108,8 @@ func find_struct text string len int64 space ptr@Instruction : int64 in
     0 let public
     0 let i
 
-    while i layout_count ?? < do
-        layouts i + let layout
+    while i layout_count < do
+        i layout_at let layout
         if layout Layout.name ?? text len space qualified_as? then
             if layout Layout.hidden ?? then
                 if layout Layout.pos Position.file ?? true in_scope? then TYPE_STRUCT i + return end
@@ -122,7 +130,8 @@ struct TypeAlias in
     hidden bool
 end
 
-declare aliases TypeAlias LIMIT
+var aliases_table Table@TypeAlias
+func aliases : ptr@TypeAlias in aliases_table Table.data ?? end
 var alias_count int64
 
 func find_alias text string len int64 space ptr@Instruction : ptr@TypeAlias in
@@ -173,7 +182,8 @@ struct TypeUse in
     outer bool
 end
 
-declare type_uses TypeUse LIMIT
+var type_uses_table Table@TypeUse
+func type_uses : ptr@TypeUse in type_uses_table Table.data ?? end
 var type_use_count int64
 
 ; Returns whether the current file has used the name, then whether another one has
@@ -200,7 +210,7 @@ func record_type_use text string len int64 space ptr@Instruction outer bool : in
     if here then return end
 
     type_use_count ?? let i
-    if i LIMIT = then "too many types used" eputs 1 exit end
+    type_uses_table i 1 + Table.ensure
 
     type_uses i + let entry
     entry TypeUse.name text len space qualify copy_text !!
@@ -225,11 +235,10 @@ end
 
 ; References and definitions share one type ID, even before the layout is known.
 func add_struct tok ptr@Token text string len int64 : int64 in
-    layout_count ?? let i
-    layouts i + let layout
+    layout_count let i
+    new_layout let layout
     layout Layout.name text len copy_text !!
     layout Layout.first tok sizeof@Token memcpy
-    layout_count i 1 + !!
     TYPE_STRUCT i +
 end
 
@@ -310,7 +319,7 @@ func declare_layout lexer ptr@Lexer tok ptr@Token invalid string duplicate strin
     layout Layout.hidden private_declaration ?? !!
     if plain_len tok Token.length ?? < then
         if used then tok Token.pos "generic type must come before its first use: " name struct_error end
-        kind TYPE_STRUCT - LIMIT + let index
+        kind TYPE_STRUCT - GENERIC_STRUCT_BASE + let index
         layout Layout.function Function.template index !!
         layout Layout.function Function.instances index !!
         tok plain_len index parse_type_params
@@ -321,7 +330,7 @@ end
 func parse_struct lexer ptr@Lexer : in
     var tok Token
     lexer tok "invalid struct name: " "duplicate struct: " declare_layout let layout
-    layout Layout.fields fields field_count ?? + !!
+    var fields Array@Field
 
     if lexer tok lex ! then lexer Lexer.pos "expected TokIn but got TokEOF" lexer_error end
     if tok Token.kind ?? TOK_WORD != tok "in" word_is? ! || then
@@ -357,15 +366,16 @@ func parse_struct lexer ptr@Lexer : in
             tok Token.pos "duplicate field: " previous Field.name ?? struct_error
         end
 
-        fields field_count ?? + let field
+        var field Field
         field Field.name text len copy_text !!
         lexer tok expect_type
         tok parse_type let kind
         if kind TYPE_ANY = then tok Token.pos "field type cannot be any (use ptr@any)" lexer_error end
 
         field Field.kind kind !!
-        field_count dup ?? 1 + !!
-        layout Layout.count dup ?? 1 + !!
+        fields field 1 Array.append
+        layout Layout.fields fields Array.items drop !!
+        layout Layout.count fields Array.len !!
     end
 
     lexer Lexer.pos "expected identifier" lexer_error
@@ -464,8 +474,8 @@ end
 
 func resolve_layouts code ptr@Instruction count int64 : in
     0 let i
-    while i layout_count ?? < do
-        layouts i + let layout
+    while i layout_count < do
+        i layout_at let layout
         TYPE_STRUCT i + function_type? let function
         layout Layout.function Function.template ?? 0 != let generic
         if layout Layout.fields ?? NULL = function generic || ! && then
@@ -486,8 +496,8 @@ func resolve_layouts code ptr@Instruction count int64 : in
     end
 
     0 let i
-    while i layout_count ?? < do
-        layouts i + let layout
+    while i layout_count < do
+        i layout_at let layout
         if layout Layout.function Function.template ?? 0 = then layout NULL ptr@Layout build_layout end
         i 1 + let i
     end

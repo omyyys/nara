@@ -21,7 +21,7 @@ private const BYTE_MAX 0xff
 private const HISTORY_LIMIT 1000
 private declare history string HISTORY_LIMIT
 private var history_count int64
-private declare draft char SOURCE_LIMIT 1 +
+private var draft string
 
 private func previous_input distance int64 : string in
     history_count ?? distance - HISTORY_LIMIT % history + ??
@@ -114,7 +114,9 @@ private func redraw prompt string line string p string finish string width int64
     end
 end
 
-private func edit_line prompt string line string limit string : int64 in
+private func edit_line prompt string offset int64 : int64 in
+    offset reserve_input
+    source offset + let line
     line '\0' !!
     line let p
     line let finish
@@ -135,7 +137,8 @@ private func edit_line prompt string line string limit string : int64 in
             if key terminal::KEY_UP = then
                 if distance history_count ?? = distance HISTORY_LIMIT = || then continue end
                 if distance 0 = then
-                    draft line strcpy
+                    draft ?? free
+                    draft line finish line - copy_text !!
                     p line - let saved_cursor
                 end
                 distance 1 + let next
@@ -144,9 +147,10 @@ private func edit_line prompt string line string limit string : int64 in
                 distance 1 - let next
             end
 
-            if next then next previous_input else draft end let text
+            if next then next previous_input else draft ?? end let text
             text strlen let length
-            if length limit line - > then continue end
+            offset length + reserve_input
+            source offset + let line
             next let distance
             line text length 1 + memcpy
             line length + let finish
@@ -174,9 +178,13 @@ private func edit_line prompt string line string limit string : int64 in
             terminal::clear_screen terminal::home prompt prints
 
         elif key '\t' = key ' ' >= key BYTE_MAX <= && || then
-            if finish limit = then
-                drain_stdin_line
-                INVALID_LINE return
+            if finish source - 1 + input_capacity ?? = then
+                p line - let cursor
+                finish line - let length
+                offset length + 1 + reserve_input
+                source offset + let line
+                line cursor + let p
+                line length + let finish
             end
             p 1 + p finish p - 1 + memmove
             p key char !!
@@ -198,16 +206,14 @@ func read_line prompt string offset int64 : int64 in
     var saved terminal::Termios
     if STDOUT terminal::isatty? then
         if STDIN saved terminal::begin_edit then
-            source offset + let line
-            prompt line source SOURCE_LIMIT + edit_line let n
+            prompt offset edit_line let n
             if STDIN saved terminal::setattr 0 < then "narai: cannot restore terminal" eputs 1 exit end
             '\n' putchar
 
             if n READ_ERROR = then "narai: cannot read input" eputs 1 exit end
             if n INVALID_BYTE = then "narai: invalid source byte" eputs INVALID_LINE return end
-            if n INVALID_LINE = then "narai: input exceeds 1 MiB" eputs end
             if n 0 < then n return end
-            line remember
+            source offset + remember
             offset n + return
         end
     end

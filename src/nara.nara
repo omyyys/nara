@@ -1,6 +1,3 @@
-define LIMIT 65536
-define SOURCE_LIMIT 1048576
-
 include "frontend.nara"
 include "linux_runtime.nara"
 include "codegen.nara"
@@ -102,7 +99,7 @@ if interpret_mode ?? then
     file "running in interpreter mode" log_msg
     if wasi_host ?? ! then start_guest end
     file first_guest init_arguments
-    count program stack bindings interpret
+    count program bindings interpret
 else
     if wasi_host ?? then file "compilation requires a native host" file_error end
     file count program bindings compile_program

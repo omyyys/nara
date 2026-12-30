@@ -1,4 +1,5 @@
 include "lexer.nara"
+include "array.nara"
 include "float.nara"
 
 define TYPE_INT64 1
@@ -49,6 +50,8 @@ func type_base int64 : int64 in 0xffffffff & end
 ; Each generic function, struct or function type owns a run of type IDs for its parameters
 define TYPE_PARAM 0x40000000
 define MAX_TYPE_PARAMS 8
+define GENERIC_OWNER_COUNT POINTER_STEP TYPE_PARAM - MAX_TYPE_PARAMS /
+define GENERIC_STRUCT_BASE GENERIC_OWNER_COUNT 2 /
 
 func type_param? kind int64 : bool in
     kind TYPE_PARAM >= kind pointer_type? ! &&
@@ -125,6 +128,11 @@ struct Instruction in
     pos Position
 end
 
+var program_table Table@Instruction
+func program : ptr@Instruction in program_table Table.data ?? end
+
+func instruction int64 : ptr@Instruction in program + end
+
 func private_name? ptr@Instruction : bool in Instruction.hidden ?? '\0' != end
 
 func mark_private name ptr@Instruction hidden bool : in
@@ -146,26 +154,47 @@ func word_hash data ptr@char len int64 buckets int64 : int64 in
     hash buckets 1 - &
 end
 
-declare literals ptr@Instruction LIMIT
+var literals ptr@int64
+var literal_capacity int64
+var literal_count int64
 
-func intern_literal ins ptr@Instruction : ptr@Instruction in
+func literal_slot ins ptr@Instruction : ptr@int64 in
     ins Instruction.word ?? let data
     ins Instruction.length ?? let len
-    data len LIMIT word_hash let hash
+    data len literal_capacity ?? word_hash let hash
 
-    while literals hash + ?? NULL ptr@Instruction != do
-        literals hash + ?? let other
-
+    while literals ?? hash + ?? do
+        literals ?? hash + ?? 1 - instruction let other
         if other Instruction.length ?? len = then
-            if data other Instruction.word ?? len memeq? then
-                other return
-            end
+            if data other Instruction.word ?? len memeq? then break end
         end
-
-        hash 1 + LIMIT % let hash
+        hash 1 + literal_capacity ?? % let hash
     end
+    literals ?? hash +
+end
 
-    literals hash + ins !!
+func grow_literals : in
+    literals ?? let old
+    literal_capacity ?? let n
+    if n then n 2 * else INITIAL_TABLE_SIZE end let capacity
+    literals capacity sizeof(int64) calloc ptr@int64 !!
+    literals ?? NULL != "cannot allocate literal table" assert_msg
+    literal_capacity capacity !!
+
+    while n do
+        n 1 - let n
+        old n + ?? let entry
+        if entry then entry 1 - instruction literal_slot entry !! end
+    end
+    old free
+end
+
+func intern_literal ins ptr@Instruction : ptr@Instruction in
+    if literal_count ?? 2 * literal_capacity ?? >= then grow_literals end
+    ins literal_slot let slot
+    if slot ?? then slot ?? 1 - instruction return end
+    slot ins program - sizeof@Instruction / 1 + !!
+    literal_count dup ?? 1 + !!
     ins
 end
 
@@ -310,7 +339,6 @@ struct TypeParam in
 end
 
 struct Function in
-    declaration ptr@Instruction
     space ptr@Instruction
     previous int64
     start int64
@@ -327,25 +355,38 @@ struct Function in
     template int64
     type_args ptr@int64
     next_instance int64
-    site ptr@Instruction
+    site int64
     depth int64
     failed bool
 end
 
 define FUNCTION_BUCKETS 1024
 declare function_heads int64 FUNCTION_BUCKETS
-declare functions Function LIMIT
-var function_count int64
-declare signature_types int64 LIMIT
-var signature_size int64
+var top_level Function
+var functions Array@ptr@Function
+func function_count : int64 in functions Array.len end
+
+func function_at index int64 : ptr@Function in
+    if index then functions index 1 - Array.& ?? else top_level end
+end
+
+func new_function : ptr@Function in
+    function_count 1 + GENERIC_STRUCT_BASE < "function IDs exhausted" assert_msg
+    1 sizeof@Function calloc ptr@Function let fn
+    fn NULL != "cannot allocate function" assert_msg
+    functions fn Array.push
+    fn
+end
 
 ; The generic declaration being parsed, or zero
 var generic_index int64
 
-func add_signature_type kind int64 : in
-    if signature_size ?? LIMIT = then "too many types in function signatures" eputs 1 exit end
-    signature_types signature_size ?? + kind !!
-    signature_size dup ?? 1 + !!
+; Explicit type arguments store the count just before the list.
+func type_list count int64 : ptr@int64 in
+    count 1 + sizeof(int64) calloc ptr@int64 let list
+    list NULL != "cannot allocate type list" assert_msg
+    list count !!
+    list 1 +
 end
 
 func find_type_param text string len int64 : int64 in
@@ -521,17 +562,15 @@ func parse_type_at tok ptr@Token offset int64 : int64 int64 in
         fn Function.type_param_count ?? let n
 
         ; An alias stands for an instance, which already has its type arguments
-        if n 0 != fn Function.template ?? kind TYPE_STRUCT - LIMIT + = && then
-            signature_size ?? let mark
-            tok finish n parse_type_args let list finish
-            signature_types list + let args
+        if n 0 != fn Function.template ?? kind TYPE_STRUCT - GENERIC_STRUCT_BASE + = && then
+            tok finish n parse_type_args let args finish
             if args 1 - ?? n != then
                 tok Token.pos "error" diagnostic
                 tok Token.start ?? start + len n args 1 - ?? type_count_error
                 1 exit
             end
             fn Function.template ?? args struct_instance let kind
-            signature_size mark !!
+            args 1 - free
         end
     end
 
@@ -554,8 +593,7 @@ end
 
 func parse_type ptr@Token : int64 in 0 parse_type_after end
 
-; Stores a count followed by at most n types, and returns the index after the count
-func parse_type_args tok ptr@Token offset int64 n int64 : int64 int64 in
+func parse_type_args tok ptr@Token offset int64 n int64 : ptr@int64 int64 in
     declare args int64 MAX_TYPE_PARAMS
     0 let count
 
@@ -569,23 +607,19 @@ func parse_type_args tok ptr@Token offset int64 n int64 : int64 int64 in
         offset finish + let offset
     end
 
-    count add_signature_type
-    signature_size ?? let list
-    0 let i
-    while i count < do
-        args i + ?? add_signature_type
-        i 1 + let i
-    end
+    count type_list let list
+    list args count sizeof(int64) * memcpy
     list offset
 end
 
 func parse_type_params tok ptr@Token offset int64 index int64 : in
+    index GENERIC_OWNER_COUNT < "generic type IDs exhausted" assert_msg
     index generic_for let fn
     MAX_TYPE_PARAMS sizeof@TypeParam calloc ptr@TypeParam let params
     if params NULL = then "nara: cannot allocate type parameters" eputs 1 exit end
 
     fn Function.type_params params !!
-    fn Function.type_args signature_types signature_size ?? + !!
+    fn Function.type_args MAX_TYPE_PARAMS type_list !!
     generic_index index !!
 
     while offset tok Token.length ?? < do
@@ -608,7 +642,7 @@ func parse_type_params tok ptr@Token offset int64 index int64 : in
         params n + TypeParam.name param Token.start ?? !!
         params n + TypeParam.length param Token.length ?? !!
         fn Function.type_param_count n 1 + !!
-        index MAX_TYPE_PARAMS * n + TYPE_PARAM + add_signature_type
+        fn Function.type_args ?? n + index MAX_TYPE_PARAMS * n + TYPE_PARAM + !!
         offset param Token.length ?? + let offset
     end
 end
@@ -648,11 +682,11 @@ func parse_parameter_name lexer ptr@Lexer tok ptr@Token names ptr@Instruction co
 end
 
 ; Returns how many parameters were named. Without a destination for names, none can be.
-func parse_types lexer ptr@Lexer fn ptr@Function closer char names ptr@Instruction : int64 in
+func parse_types lexer ptr@Lexer fn ptr@Function closer char names int64 : int64 in
     var tok Token
     0 let named
     ':' let expected
-    fn Function.inputs signature_types signature_size ?? + !!
+    var signature Array@int64
 
     while true do
         if lexer tok next_token ! then lexer Lexer.pos expected "TokEOF" signature_error end
@@ -668,12 +702,15 @@ func parse_types lexer ptr@Lexer fn ptr@Function closer char names ptr@Instructi
             if expected ':' != then tok Token.pos expected "TokColon" signature_error end
 
             closer let expected
-            fn Function.outputs signature_types signature_size ?? + !!
 
         elif tok Token.kind ?? TOK_WORD = tok "in" word_is? tok "end" word_is? || && then
             tok parse_word let op
             if op expected != then tok Token.pos expected op keyword_token signature_error end
 
+            signature Array.items drop let inputs
+            if inputs NULL = then 0 type_list let inputs end
+            fn Function.inputs inputs !!
+            fn Function.outputs inputs fn Function.arity ?? + !!
             named return
 
         else
@@ -689,9 +726,10 @@ func parse_types lexer ptr@Lexer fn ptr@Function closer char names ptr@Instructi
 
             if tok Token.kind ?? TOK_WORD != then tok Token.pos "expected type" lexer_error end
 
-            if names NULL != expected ':' = && then
+            if names 0 != expected ':' = && then
                 if tok parameter_name? then
-                    lexer tok names named parse_parameter_name
+                    program_table names named + 1 + Table.ensure
+                    lexer tok names instruction named parse_parameter_name
                     named 1 + let named
                 elif named then
                     tok Token.pos "unnamed parameter after a named one" lexer_error
@@ -708,7 +746,7 @@ func parse_types lexer ptr@Lexer fn ptr@Function closer char names ptr@Instructi
                 if pos Position.line ?? 0 = then pos tok Token.pos sizeof@Position memcpy end
             end
 
-            kind add_signature_type
+            signature kind Array.push
 
             if expected ':' != then fn Function.results else fn Function.arity end dup ?? 1 + !!
         end
@@ -726,8 +764,10 @@ func check_conflict pos ptr@Position name ptr@Instruction message string other p
 end
 
 func check_duplicate pos ptr@Position name ptr@Instruction message string : in
-    pos name message functions name find_function + Function.declaration ?? check_conflict
-    pos name message constants name find_constant + Constant.name ?? check_conflict
+    name find_function let index
+    if index then pos name message index function_at Function.start ?? instruction check_conflict end
+    name find_constant let index
+    if index then pos name message constants index + Constant.name ?? instruction check_conflict end
 end
 
 func private_owner? ins ptr@Instruction : bool in
@@ -747,24 +787,23 @@ func parse_signature lexer ptr@Lexer ins ptr@Instruction start int64 : int64 in
     ins private_declaration ?? ins private_owner? || mark_private
     name Token.pos ins "duplicate function: " check_duplicate
 
-    function_count dup ?? 1 + !!
-    ins Instruction.value function_count ?? !!
-    functions function_count ?? + let fn
-    fn Function.declaration ins !!
+    new_function let fn
+    ins Instruction.value function_count !!
     fn Function.space current_namespace ?? !!
     fn Function.start start !!
 
     ins function_head let head
     fn Function.previous head ?? !!
-    head function_count ?? !!
+    head function_count !!
 
     generic_index 0 !!
     tok name_length let len
     if len tok Token.length ?? < then
-        tok len function_count ?? parse_type_params
+        tok len function_count parse_type_params
     end
 
-    lexer fn OP_IN ins 2 + parse_types let named
+    lexer fn OP_IN start 2 + parse_types let named
+    start instruction let ins
     if named 0 = then 0 return end
 
     ins 1 + let binding
@@ -778,7 +817,7 @@ end
 func parse_functype lexer ptr@Lexer : in
     var tok Token
     lexer tok "invalid function type name: " "duplicate type: " declare_layout let layout
-    lexer layout Layout.function OP_END NULL ptr@Instruction parse_types drop
+    lexer layout Layout.function OP_END 0 parse_types drop
     generic_index 0 !!
 end
 
@@ -818,7 +857,7 @@ func parse_typealias lexer ptr@Lexer : in
     tok parse_type let kind
 
     alias_count ?? let i
-    if i LIMIT = then tok Token.pos "too many type aliases" lexer_error end
+    aliases_table i 1 + Table.ensure
     aliases i + let entry
     entry TypeAlias.name name !!
     entry TypeAlias.kind kind !!
@@ -851,7 +890,10 @@ func parse_namespace lexer ptr@Lexer ins ptr@Instruction : in
     ins Instruction.word prefix !!
     ins Instruction.length len 2 + !!
     ins Instruction.value current_namespace ?? int64 !!
-    current_namespace ins !!
+    sizeof@Instruction malloc ptr@Instruction let space
+    space NULL != "cannot allocate namespace" assert_msg
+    space ins sizeof@Instruction memcpy
+    current_namespace space !!
 end
 
 func check_namespace_closed : in
@@ -959,9 +1001,6 @@ end
 define ARRAY_EXTRA 4
 
 func expand_array opening ptr@Instruction ins ptr@Instruction : in
-    if token_count ?? ARRAY_EXTRA + LIMIT > then opening "too many tokens" parse_error end
-    token_count dup ?? ARRAY_EXTRA + !!
-
     0 let i
     while i ARRAY_EXTRA <= do
         ins i + opening sizeof@Instruction memcpy
@@ -1092,12 +1131,13 @@ func read_instruction tok ptr@Token ins ptr@Instruction : in
             ins Instruction.length tok name_length !!
             tok tok name_length MAX_TYPE_PARAMS parse_type_args let list finish
             if finish tok Token.length ?? != then ins "too many type arguments" parse_error end
-            ins Instruction.value list !!
+            ins Instruction.value list int64 !!
         end
     end
 end
 
-func parse_storage lexer ptr@Lexer ins ptr@Instruction global bool : int64 in
+func parse_storage lexer ptr@Lexer start int64 global bool : int64 in
+    program start + let ins
     var tok Token
     var declared Token
     ins 1 + let name
@@ -1119,17 +1159,18 @@ func parse_storage lexer ptr@Lexer ins ptr@Instruction global bool : int64 in
     1 let n
     if ins Instruction.op ?? OP_DECLARE = then
         while lexer tok next_token do
-            if tok Token.kind ?? TOK_EOL = then ins Instruction.value n !! n return end
+            if tok Token.kind ?? TOK_EOL = then start instruction Instruction.value n !! n return end
 
             n 1 + let n
-            ins n + let expr
+            program_table start n + 1 + Table.ensure
+            program start n + + let expr
             tok expr read_instruction
             if expr Instruction.op ?? keyword_token NULL != then expr unexpected_keyword end
             if global expr Instruction.op ?? IDENT = && then expr use_constant drop end
         end
     end
 
-    ins Instruction.value n !!
+    start instruction Instruction.value n !!
     n
 end
 
@@ -1167,10 +1208,6 @@ func expand_for opening ptr@Instruction ins ptr@Instruction outer int64 index in
         name "this name cannot contain '::'" parse_error
     end
 
-    ; The name and do are already counted
-    if token_count ?? FOR_SIZE 2 - + LIMIT > then opening "too many tokens" parse_error end
-    token_count dup ?? FOR_SIZE 2 - + !!
-
     0 let i
     while i FOR_SIZE < do
         ins i + opening sizeof@Instruction memcpy
@@ -1205,10 +1242,8 @@ func expand_for opening ptr@Instruction ins ptr@Instruction outer int64 index in
     ins 19 + "for cursor" set_hidden_name
 end
 
-func parse lexer ptr@Lexer code ptr@Instruction first int64 : int64 in
+func parse lexer ptr@Lexer first int64 : int64 in
     var tok Token
-    ; Earlier generic instances occupy instructions without consuming tokens.
-    if first token_count ?? > then token_count first !! end
     first let count
     -1 let top
     -1 let binding
@@ -1216,6 +1251,8 @@ func parse lexer ptr@Lexer code ptr@Instruction first int64 : int64 in
     0 let arrays
 
     while lexer tok lex do
+        program_table count FOR_SIZE + Table.ensure
+        program let code
         code count + let ins
         tok ins read_instruction
 
@@ -1284,20 +1321,20 @@ func parse lexer ptr@Lexer code ptr@Instruction first int64 : int64 in
 
         elif op OP_FUNC = then
             lexer ins count parse_signature count + let count
-            function_count ?? let active
+            function_count let active
 
         elif op OP_CONST = then
-            count lexer ins parse_constant + let count
+            count lexer count parse_constant + let count
 
         elif op OP_VAR = op OP_DECLARE = || then
             code count top tok Token.newline ?? link_branch let top
-            count lexer ins active 0 = parse_storage + let count
+            count lexer count active 0 = parse_storage + let count
 
         elif op OP_IN = op ':' = || then
             ins unexpected_keyword
 
         elif op OP_END = top 0 < && active 0 != && then
-            functions active + Function.finish count !!
+            active function_at Function.finish count !!
             ins Instruction.op OP_RETURN !!
             ins Instruction.value active !!
             0 let active
@@ -1325,6 +1362,7 @@ func parse lexer ptr@Lexer code ptr@Instruction first int64 : int64 in
         if type_declaration ! then count 1 + let count end
     end
 
+    program let code
     if binding 0 >= then
         code binding + let keyword
         if keyword Instruction.value ?? 0 = then keyword "expected identifier after 'let'" parse_error end
