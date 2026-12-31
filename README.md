@@ -783,6 +783,8 @@ To add a benchmark, place a `.nara` program in [benchmarks/programs/](benchmarks
 
 ## Stuff written in Nara
 
-- This compiler
+- This (Nara compiler & interpreter, narai)
 
 - [slon](https://github.com/omyyys/slon), a chess engine
+
+- [gfx-nara](https://github.com/omyyys/gfx-nara), a 2D graphics library
