@@ -250,6 +250,51 @@ guard ?? print
     assert wasm("-r", source.name).stdout == b"120\n42\n99\n"
 
 
+def test_embedded_compiler(wasm, tmp_path):
+    root = SHARED.parents[1]
+    shutil.copytree(root / "std", tmp_path / "std")
+    shutil.copytree(root / "src", tmp_path / "src")
+    driver = tmp_path / "src" / "compiler.nara"
+    driver.write_text('''include "frontend.nara"
+include "linux_runtime.nara"
+include "codegen.nara"
+
+var run_after bool
+var keep_asm bool
+var output_file string
+var wasm_target bool
+
+wasi_host true !!
+silent true !!
+wasm_target true !!
+argv 1 + ?? load_program let count
+
+; The playground calls these passes directly.
+count program mark_reachable
+count program bindings layout_frames
+count program layout_wasm
+asm_fd STDOUT !!
+count program bindings generate_wat
+flush_asm
+''')
+    wasm("-o", "compiler.wasm", driver)
+    args = ["wasmtime", "run", "--dir=.", "compiler.wasm", "main.nara"]
+    source = tmp_path / "main.nara"
+    source.write_bytes((SHARED / "array_buffer.nara").read_bytes())
+    result = subprocess.run(args, cwd=tmp_path, capture_output=True, check=True, timeout=15)
+    assert result.stderr == b""
+    assert not source.with_suffix(".wasm").exists()
+    assert not source.with_suffix(".wat").exists()
+    wasm("--keep-asm", source.name)
+    assert result.stdout == source.with_suffix(".wat").read_bytes()
+
+    source.write_text("1 + print\n")
+    result = subprocess.run(args, cwd=tmp_path, capture_output=True, timeout=15)
+    assert result.returncode == 1
+    assert result.stdout == b""
+    assert result.stderr.startswith(b"main.nara:1:3: type error:")
+
+
 @pytest.mark.parametrize("entry", ["web_main", "nara"])
 def test_wasm_interpreter(entry, wasm, tmp_path):
     root = SHARED.parents[1]

@@ -71,6 +71,7 @@ func layout_wasm count int64 code ptr@Instruction : in
         end
         i 1 + let i
     end
+    stop_on_errors
     wasm_data_end addr align_up !!
 end
 

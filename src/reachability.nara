@@ -83,7 +83,7 @@ func visit_instruction i int64 depth int64 : in
 end
 
 ; Keep instruction indices stable for branch targets and binding slots
-func mark_reachable count int64 code ptr@Instruction : in
+func trace_reachable count int64 code ptr@Instruction : in
     0 0 visit_instruction
 
     while work_size ?? do

@@ -481,6 +481,7 @@ func layout_frames count int64 code ptr@Instruction bindings ptr@Binding : in
         end
         i 1 + let i
     end
+    stop_on_errors
 end
 
 func global_slots count int64 bindings ptr@Binding : int64 in
@@ -717,7 +718,8 @@ func compiler_array count int64 width int64 : ptr@any in
     data
 end
 
-func compile_program file string count int64 code ptr@Instruction bindings ptr@Binding : in
+; Embedded drivers can start code generation at this pass.
+func mark_reachable count int64 code ptr@Instruction : in
     frame_sizes function_count sizeof(int64) compiler_array ptr@int64 !!
     reachable count sizeof(char) compiler_array ptr@char !!
     worklist count sizeof(int64) compiler_array ptr@int64 !!
@@ -732,13 +734,20 @@ func compile_program file string count int64 code ptr@Instruction bindings ptr@B
         loop_slots count sizeof(int64) compiler_array ptr@int64 !!
     end
 
+    count code trace_reachable
+end
+
+func prepare_codegen count int64 code ptr@Instruction bindings ptr@Binding : in
     count code mark_reachable
     count code bindings layout_frames
+    if wasm_target ?? then count code layout_wasm end
+end
+
+func compile_program file string count int64 code ptr@Instruction bindings ptr@Binding : in
+    count code bindings prepare_codegen
+
     file output_path let exe
-    if wasm_target ?? then
-        count code layout_wasm
-        if output_file ?? NULL = then exe ".wasm" suffix_path let exe end
-    end
+    if wasm_target ?? output_file ?? NULL = && then exe ".wasm" suffix_path let exe end
 
     if wasm_target ?? then exe wat_path else exe ".asm" suffix_path end let asm
     exe check_output_path
