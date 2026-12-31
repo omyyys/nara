@@ -37,12 +37,16 @@ def test_large_submission(narai, tmp_path):
 
 
 @pytest.mark.interpreter
-def test_interrupt(narai, tmp_path):
+@pytest.mark.parametrize("load", [False, True], ids=["submission", "load"])
+def test_interrupt(narai, tmp_path, load):
     with subprocess.Popen([narai], cwd=tmp_path, start_new_session=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT) as repl:
         repl.stdin.write(b"0 let n\n" + b"n 1 + let n\n" * 100)
-        repl.stdin.write(b"0 let n 123 print while 1 do end\n")
+        loop = b"0 let n 123 print while 1 do end\n"
+        if load:
+            (tmp_path / "loop.nara").write_bytes(loop)
+        repl.stdin.write(b":load loop.nara\n" if load else loop)
         repl.stdin.flush()
 
         output = b""
@@ -55,7 +59,8 @@ def test_interrupt(narai, tmp_path):
         os.killpg(repl.pid, signal.SIGINT)
         result, _ = repl.communicate(b"n print\n:quit\n", timeout=5)
         assert repl.returncode == 0
-        assert result == b"narai: interrupted\nnarai> 100\nnarai> "
+        failure = b"narai: load failed, previous session retained\n" if load else b""
+        assert result == b"narai: interrupted\n" + failure + b"narai> 100\nnarai> "
 
 
 UP, DOWN, RIGHT, LEFT = b"\x1b[A", b"\x1b[B", b"\x1b[C", b"\x1b[D"
@@ -121,3 +126,45 @@ def test_line_history(terminal):
     assert b"division by zero" in terminal(b"6 0 /\r")
     keys = UP + CTRL_A + RIGHT * 2 + CTRL_D + b"2" + CTRL_E + b" print\r"
     assert b"\r\n3\r\n" in terminal(keys)
+
+
+@pytest.mark.interpreter
+def test_load_and_reload(terminal, tmp_path):
+    lib = tmp_path / "lib"
+    lib.mkdir()
+    dependency = lib / "value.nara"
+    dependency.write_text("const VALUE 3\n")
+    root = lib / "my file.nara"
+    root.write_text('include "value.nara"\nfunc value : int64 in VALUE end\nvalue\n')
+
+    terminal(b"99 let scratch 42\r")
+    assert b"Loaded lib/my file.nara" in terminal(b":load lib/my file.nara\r")
+    assert b"unknown name: scratch" in terminal(b":info scratch\r")
+    assert b"\r\n6\r\n" in terminal(b"value + print\r")
+
+    terminal(b"10 let scratch 20\r")
+    terminal(b"value print\r")
+    dependency.write_text("const VALUE 7\n")
+    root.write_text('include "value.nara"\nfunc value : int64 in VALUE 1 + end\nvalue print\n')
+    assert b"\r\n8\r\nLoaded lib/my file.nara" in terminal(b":r\r")
+    assert b"\r\n8\r\n" in terminal(UP * 2 + b"\r")
+    assert b"unknown name: scratch" in terminal(b":info scratch\r")
+    assert b"\r\n[]\r\n" in terminal(b":s\r")
+    terminal(b":reset\r")
+    assert b"no file loaded" in terminal(b":reload\r")
+
+
+@pytest.mark.interpreter
+def test_failed_load(terminal, tmp_path):
+    root = tmp_path / "main.nara"
+    root.write_text("var cell int64\ncell 1 !!\nfunc value : int64 in cell ?? end\n")
+    assert b"Loaded main.nara" in terminal(b":l main.nara\r")
+    terminal(b"cell 2 !! 10 let x 30\r")
+    assert b"cannot open input" in terminal(b":load missing.nara\r")
+    root.write_text("1 +\n")
+    assert b"main.nara:1:3: type error" in terminal(b":reload\r")
+    root.write_text("1 0 /\n")
+    assert b"main.nara:1:5: runtime error" in terminal(b":reload\r")
+    assert b"\r\n42\r\n" in terminal(b"x + value + print\r")
+    root.write_text("123 print\n")
+    assert b"\r\n123\r\nLoaded main.nara" in terminal(b":reload\r")

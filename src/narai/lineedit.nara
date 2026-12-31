@@ -41,6 +41,37 @@ private func remember text string : in
     history_count count 1 + !!
 end
 
+private const SEEK_SET 0
+private const NO_HISTORY -1
+
+func save_history : int64 in
+    history_count ?? let n
+    if n 0 = then NO_HISTORY return end
+    "narai history" 0 sys_memfd_create let fd
+    if fd 0 < then "narai: cannot create history file" eputs 1 exit end
+    if n HISTORY_LIMIT > then HISTORY_LIMIT let n end
+    while n do
+        n previous_input let line
+        line strlen 1 + let size
+        if fd line size sys_write size != then "narai: cannot save history" eputs 1 exit end
+        n 1 - let n
+    end
+    if fd 0 SEEK_SET sys_lseek 0 != then "narai: cannot rewind history" eputs 1 exit end
+    fd
+end
+
+func restore_history fd int64 : in
+    if fd NO_HISTORY = then return end
+    var lexer Lexer
+    lexer "narai history" fd read_source
+    lexer Lexer.data ?? let line
+    while line lexer Lexer.limit ?? < do
+        line remember
+        line line strlen + 1 + let line
+    end
+    lexer Lexer.data ?? free
+end
+
 private func continuation? c char : bool in
     c int64 0xc0 & 0x80 =
 end

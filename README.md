@@ -100,7 +100,7 @@ For more programs, see [examples/](examples/) and [tests/shared/](tests/shared/)
 
 ### Try expressions with narai
 
-`narai` is Nara’s interactive interpreter. You can do almost everything you can with `./nara --interpret`, including defining functions and using libraries. For programs that read keyboard input or work with files, use `./nara --interpret` instead.
+`narai` is Nara’s interactive interpreter. You can define functions, use libraries, and load Nara source files. For programs that read keyboard input or perform file I/O at runtime, use `./nara --interpret` instead.
 
 ```sh
 make narai
@@ -136,6 +136,23 @@ narai> square print
 For several lines of code, enter `:begin`, then type `:end` on its own line to run the block or `:cancel` to discard it. Use the up and down arrows to recall earlier lines.
 
 Use `:clear` to empty the stack while keeping your definitions, `:reset` to start fresh, `:help` to list commands, and `:quit` to exit.
+
+#### Load and reload a file
+
+Save the `square` function above in `maths.nara`. Use `:load FILE` (or `:l FILE`) to run the file in a fresh session. After editing and saving the file, use `:reload` (or `:r`) to reread it and all its dependencies from disk.
+
+```text
+narai> :load maths.nara
+Loaded maths.nara
+narai> 7 square print
+49
+narai> :reload
+Loaded maths.nara
+```
+
+Both commands run top-level code. On success, the new session replaces your previous stack, bindings, definitions, and allocated memory. You can still recall earlier commands with the arrow keys. If loading fails or you interrupt it with Ctrl-C, you keep your previous session and can retry the last successfully loaded file with `:reload`. Any output already printed remains visible. `:reset` forgets the loaded file.
+
+Use `include "maths.nara"` to bring the file into your current session. Nara skips files already included in that session, so repeating an `include` won’t pick up edits.
 
 ### Vim
 

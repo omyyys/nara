@@ -55,7 +55,7 @@ func multiline : in
         if line ":cancel" streq? then return end
         if line ":end" streq? then
             source offset + '\0' !!
-            if offset discard ! && then submit end
+            if offset discard ! && then NULL ptr@char submit end
             return
         end
         if discard then continue end
@@ -65,8 +65,6 @@ func multiline : in
 end
 
 func session : in
-    init_session
-
     while true do
         "narai> " 0 read_line let n
         if n END_OF_INPUT = then return end
@@ -74,9 +72,10 @@ func session : in
         source strtrim
 
         if source ?? 0 = source ?? ';' = || then continue end
-        if source ?? ':' = then handle_command else submit end
+        if source ?? ':' = then handle_command else NULL ptr@char submit end
     end
 end
 
+resume_load
 "Nara interactive REPL. :help or :h for help.\n" puts
 supervise

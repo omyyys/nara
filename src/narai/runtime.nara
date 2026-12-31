@@ -8,12 +8,20 @@ const ECHILD 10
 const RESET_SESSION 2
 const REPL_FILE "<narai>"
 
+private const LOAD_WORKER "--load-worker"
+private const WORKER_MODE 1
+private const WORKER_FILE 2
+private const WORKER_CONTROL 3
+private const WORKER_HISTORY 4
+private const WORKER_ARGC 5
+
+var loaded_file string
 var values Table@int64
 
-func init_session : in
+func init_session file string : in
     0 reserve_lowering
     silent true !!
-    REPL_FILE argc init_arguments
+    file argc init_arguments
 end
 
 ; The prompt owns stdin. Guests can write to stdout and stderr
@@ -61,17 +69,53 @@ func check_submission : int64 in
     lexer check_source
 end
 
-func evaluate : in
-    program_size ?? let start
-    global_types ?? type_depth let depth
-    check_submission let finish
-
+func execute start int64 depth int64 finish int64 : in
     start finish program values bindings depth interpret_stack let size
     size global_types ?? type_depth = "runtime and type stack depths differ" assert_msg
 end
 
+func commit writer int64 : in
+    SIG_IGN set_interrupt
+    if writer "Y" 1 sys_write 1 != then "narai: cannot commit submission" eputs 1 exit end
+    writer sys_close drop
+end
+
+; Re-exec only the candidate. The current session keeps its state until commit.
+func start_load file string writer int64 : in
+    declare args string WORKER_ARGC 1 +
+    declare control char stdio::INT64_TEXT_SIZE
+    declare lines char stdio::INT64_TEXT_SIZE
+    writer control itos10
+    save_history lines itos10
+
+    args 0 argv ?? ptr$$
+    args WORKER_MODE LOAD_WORKER ptr$$
+    args WORKER_FILE file ptr$$
+    args WORKER_CONTROL control ptr$$
+    args WORKER_HISTORY lines ptr$$
+    args WORKER_ARGC NULL ptr@char ptr$$
+    "/proc/self/exe" args envp sys_execve drop
+    "narai: cannot start load worker" eputs 1 exit
+end
+
+func resume_load : in
+    if argc WORKER_ARGC != then return end
+    if argv WORKER_MODE + ?? LOAD_WORKER streq? ! then return end
+
+    argv WORKER_FILE + ?? let file
+    argv WORKER_CONTROL + ?? stoi let writer
+    argv WORKER_HISTORY + ?? stoi restore_history
+    loaded_file file !!
+    file init_session
+    0 0 file load_program execute
+    writer commit
+    "Loaded " prints file puts
+    session
+    0 exit
+end
+
 ; The child takes over the prompt only after it has checked and executed the submission.
-func submit : in
+func submit file string : in
     declare pipe int32 2
     if pipe sys_pipe 0 < then "narai: cannot create control pipe" eputs return end
     pipe ?? int64 pipe 1 + ?? int64 let reader writer
@@ -80,10 +124,9 @@ func submit : in
     if pid 0 = then
         reader sys_close drop
         SIG_DFL set_interrupt
-        evaluate
-        SIG_IGN set_interrupt
-        if writer "Y" 1 sys_write 1 != then "narai: cannot commit submission" eputs 1 exit end
-        writer sys_close drop
+        if file then file writer start_load end
+        program_size ?? global_types ?? type_depth check_submission execute
+        writer commit
         return
     end
 
@@ -96,6 +139,7 @@ func submit : in
     reader sys_close drop
     if rc 1 = then 0 exit end
     pid wait_worker drop
+    if file then "narai: load failed, previous session retained" eputs end
 end
 
 ; Adopt successful workers as their predecessors exit. Reset forks from this clean process.
@@ -108,7 +152,7 @@ func supervise : in
     while true do
         sys_fork let pid
         if pid 0 < then "narai: cannot start session" eputs 1 exit end
-        if pid 0 = then session 0 exit end
+        if pid 0 = then REPL_FILE init_session session 0 exit end
 
         0 let result
         -1 wait_worker let status
