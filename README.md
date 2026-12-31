@@ -852,3 +852,5 @@ make verify test &&
 - [Nara compiler and interpreter](src/)
 - [gfx-nara](https://github.com/omyyys/gfx-nara), a 2D graphics library
 - [slon](https://github.com/omyyys/slon), a chess engine
+
+- [gfx-nara](https://github.com/omyyys/gfx-nara), a 2D graphics library
