@@ -408,6 +408,18 @@ func wasm_operation ins ptr@Instruction : in
     elif op OP_REACH = then
         "    local.set $c local.set $b local.set $a" line
         "    local.get $b local.get $c local.get $a" line
+    elif op bit_count? then
+        ins integer_kind integer_bits let bits
+        if bits 64 < then
+            if op OP_CTZ = then "    i64.const " 1 bits << " i64.or" indexed
+            else "    i64.const " 1 bits << 1 - " i64.and" indexed end
+        end
+        if op OP_POPCOUNT = then "    i64.popcnt" line
+        elif op OP_CTZ = then "    i64.ctz" line
+        else
+            "    i64.clz" line
+            if bits 64 < then "    i64.const " 64 bits - " i64.sub" indexed end
+        end
     elif op CAST_FIXED = then ins integer_kind wasm_extend
     elif op CAST_FLOAT = then "    f64.convert_i64_s i64.reinterpret_f64" line
     elif op FLOAT_TO_INT = then

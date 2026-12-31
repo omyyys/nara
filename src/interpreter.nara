@@ -31,6 +31,28 @@ func extend_integer value int64 kind int64 : int64 in
     if kind signed_small? value limit 2 / >= && then value limit - else value end
 end
 
+func bit_count value int64 ins ptr@Instruction : int64 in
+    ins integer_kind integer_bits let bits
+    ins Instruction.op ?? let op
+    if bits 64 < then value 1 bits << 1 - & let value end
+
+    0 let count
+    if op OP_POPCOUNT = then
+        while value do
+            value value 1 - & let value
+            count 1 + let count
+        end
+    else
+        if value 0 = then bits return end
+        if op OP_CTZ = then 1 else 1 bits 1 - << end let mask
+        while value mask & 0 = do
+            if op OP_CTZ = then value 1 >> else value 1 << end let value
+            count 1 + let count
+        end
+    end
+    count
+end
+
 ; Halve the dividend to fit signed division, then correct by at most one.
 func unsigned_divmod a int64 b int64 : int64 int64 in
     if b 0 < then
@@ -395,6 +417,9 @@ func interpret_stack start int64 count int64 code ptr@Instruction values ptr@Tab
 
         elif op '!' = then
             sp 1 - dup ?? ! !!
+
+        elif op bit_count? then
+            sp 1 - dup ?? ins bit_count !!
 
         elif op '~' = then
             sp 1 - dup ?? ~ ins integer_kind extend_integer !!

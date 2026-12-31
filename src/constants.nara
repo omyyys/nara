@@ -42,7 +42,7 @@ end
 func constant_operation? op char : bool in
     op PUSH_INT = op PUSH_FLOAT = || op PUSH_CHAR = || op PUSH_STRING = || op IDENT = || op OP_SIZEOF = ||
     op CAST_INT = || op CAST_FLOAT = || op CAST_FIXED = || op CAST_PTR = ||
-    "+-*/%=!<>&|^~" op strcontains? ||
+    "+-*/%=!<>&|^~" op strcontains? || op bit_count? ||
     op OP_NE = || op OP_LE = || op OP_GE = || op OP_AND = || op OP_OR = || op OP_SHL = || op OP_SHR = ||
 end
 

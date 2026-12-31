@@ -1,0 +1,38 @@
+include "assert.nara"
+
+const BITS 255 uint64 __builtin_popcount__
+const LOW -128 int8 __builtin_ctz__
+const HIGH 0 uint16 __builtin_clz__
+
+BITS 8 = assert
+LOW 7 = assert
+HIGH 16 = assert
+-1 int32 __builtin_popcount__ 32 = assert
+0 uint8 __builtin_ctz__ 8 = assert
+1 uint32 __builtin_clz__ 31 = assert
+
+func check@T value T ones int64 trailing int64 leading int64 : in
+    value __builtin_popcount__ ones = assert
+    value __builtin_ctz__ trailing = assert
+    value __builtin_clz__ leading = assert
+end
+
+argc 1 - let zero
+zero uint8 0 8 8 check
+zero int16 0 16 16 check
+zero uint32 0 32 32 check
+zero uint64 0 64 64 check
+
+zero 1 + uint64 1 0 63 check
+zero 24 + uint64 2 3 59 check
+zero 0x8000000000000000 + uint64 1 63 0 check
+zero 0xaaaaaaaaaaaaaaaa + uint64 32 1 0 check
+zero 1 - uint64 64 0 0 check
+
+zero 128 - int8 1 7 0 check
+zero 2 - int16 15 1 0 check
+zero 2147483648 - int32 1 31 0 check
+zero 1 - 64 0 0 check
+zero 0x55 + uint8 4 0 1 check
+zero 0x8000 + uint16 1 15 0 check
+zero 1 + uint32 1 0 31 check

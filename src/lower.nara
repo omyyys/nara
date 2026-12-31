@@ -459,7 +459,7 @@ func lower_instruction ins ptr@Instruction stack int64 bindings ptr@Binding head
     end
 
     if op OP_SYSCALL = then ins Instruction.value ?? 1 +
-    elif op PRINT_INT = op '!' = || op '~' = || then 1
+    elif op PRINT_INT = op '!' = || op '~' = || op bit_count? || then 1
     else 2 end let needed
 
     if op OP_SYSCALL != then
@@ -470,6 +470,7 @@ func lower_instruction ins ptr@Instruction stack int64 bindings ptr@Binding head
     ins op stack needed record_types
     stack needed drop_types let rest
     if op PRINT_INT = then rest return end
+    if op bit_count? then rest TYPE_INT64 push_type return end
     if ins integer_kind op '!' != && op OP_AND != && op OP_OR != && then
         rest ins integer_kind push_type return
     end

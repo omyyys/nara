@@ -581,3 +581,23 @@ func second : in first end
     assert b"__print_int__" not in assembly
     assert b"__argc__" not in assembly
     assert compile_and_run(main + unused) == assembly
+
+
+@pytest.mark.native
+def test_bit_count_codegen(compiler, tmp_path):
+    source = tmp_path / "counts.nara"
+
+    def compile_counts(value):
+        source.write_text(f"{value} uint64 dup __builtin_popcount__ swap "
+                          "dup __builtin_ctz__ swap __builtin_clz__ + + print\n")
+        result = subprocess.run([compiler, "-s", "--keep-asm", "-r", source.name],
+                                cwd=tmp_path, check=True, capture_output=True, timeout=10)
+        assert result.stdout == b"64\n"
+        return source.with_suffix(".asm").read_text()
+
+    folded = compile_counts("1")
+    runtime = compile_counts("argc")
+    for instruction in ("popcnt", "tzcnt", "lzcnt"):
+        assert f"    {instruction} " not in folded
+        assert f"    {instruction} " in runtime
+    assert "cpuid" not in folded

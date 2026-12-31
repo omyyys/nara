@@ -91,9 +91,52 @@ func emit_print : in
     "    ret" line
 end
 
+const CPUID_FEATURES 1
+const CPUID_STRUCTURED_FEATURES 7
+const CPUID_EXTENDED_MAX 0x80000000
+const CPUID_EXTENDED_FEATURES 0x80000001
+const POPCNT_BIT 23
+const BMI1_BIT 3
+const LZCNT_BIT 5
+
+func emit_entry : in
+    if count_label ?? 0 = then "_start equ __main__" line return end
+
+    "section .bss" line
+    "has_popcnt resb 1\nhas_bmi1 resb 1\nhas_lzcnt resb 1" line
+    "section .text" line
+    "_start:" line
+    "    mov eax, " CPUID_FEATURES "" indexed
+    "    cpuid" line
+    "    bt ecx, " POPCNT_BIT "" indexed
+    "    setc [has_popcnt]" line
+
+    "    xor eax, eax" line
+    "    cpuid" line
+    "    cmp eax, " CPUID_STRUCTURED_FEATURES "" indexed
+    "    jb .extended" line
+    "    mov eax, " CPUID_STRUCTURED_FEATURES "" indexed
+    "    xor ecx, ecx" line
+    "    cpuid" line
+    "    bt ebx, " BMI1_BIT "" indexed
+    "    setc [has_bmi1]" line
+
+    ".extended:" line
+    "    mov eax, " CPUID_EXTENDED_MAX "" indexed
+    "    cpuid" line
+    "    cmp eax, " CPUID_EXTENDED_FEATURES "" indexed
+    "    jb .ready" line
+    "    mov eax, " CPUID_EXTENDED_FEATURES "" indexed
+    "    cpuid" line
+    "    bt ecx, " LZCNT_BIT "" indexed
+    "    setc [has_lzcnt]" line
+    ".ready:" line
+    "    jmp __main__" line
+end
+
 func emit_runtime slots int64 : in
     if needs_print ?? then emit_print end
-    "_start:" line
+    "__main__:" line
     "    mov r12, __dstack__" line
     if slots then "    mov r13, __global_vars__" line end
     if needs_args ?? ! then return end
@@ -194,7 +237,9 @@ func emit_unary ins ptr@Instruction : in
     if op '!' = then ins emit_not return end
     if ins fold_cast then return end
 
-    if op CAST_FLOAT = then
+    if op bit_count? then entry op ins integer_kind integer_bits emit_bit_count
+
+    elif op CAST_FLOAT = then
         if entry OPERAND_SLOT operand_is? ! then entry load_register end
         free_float let r
         "    pxor " emit r register_name emit ", " emit r register_name line
@@ -343,6 +388,7 @@ func emit_operation ins ptr@Instruction : in
         3 operand 2 operand swap_operands
         2 operand 1 operand swap_operands
 
+    elif op bit_count? then ins emit_unary
     elif "~!" op strcontains? op CAST_FIXED = || op CAST_FLOAT = || op FLOAT_TO_INT = || then ins emit_unary
     elif op FLOAT_BINARY = then ins emit_float
 
@@ -594,6 +640,7 @@ func generate_nasm count int64 code ptr@Instruction bindings ptr@Binding : in
         end
         index 1 + let index
     end
+    emit_entry
 end
 
 func suffix_path path string suffix string : string in

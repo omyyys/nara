@@ -1,0 +1,5 @@
+4:1: type error: __builtin_popcount__ requires at least 1 element on stack
+bit_counts.nara:1:24: type error: __builtin_popcount__ requires an integer but got char
+bit_counts.nara:2:25: type error: __builtin_clz__ requires an integer but got float64
+bit_counts.nara:3:27: type error: __builtin_ctz__ requires an integer but got ptr@char
+4 errors

@@ -1,0 +1,4 @@
+func bad_char : in 'x' __builtin_popcount__ drop end
+func bad_float : in 1.5 __builtin_clz__ drop end
+func bad_pointer : in "x" __builtin_ctz__ drop end
+__builtin_popcount__

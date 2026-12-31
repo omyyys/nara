@@ -11,7 +11,7 @@ Nara uses postfix notation. Values go onto a data stack, and operators and funct
 | Topic | Sections |
 | --- | --- |
 | Getting started | [Build the compiler](#build-the-compiler) · [Run a program](#run-a-program) · [Interactive Nara with narai](#try-expressions-with-narai) · [Command-line options](#command-line-options) · [Vim](#vim) |
-| Language basics | [First program](#nara-basics) · [Values, types, and operators](#values-types-and-operators) · [Bindings and memory](#bindings-and-memory) · [Constants](#constants) |
+| Language basics | [First program](#nara-basics) · [Values, types, and operators](#values-types-and-operators) · [Compiler intrinsics](#compiler-intrinsics) · [Bindings and memory](#bindings-and-memory) · [Constants](#constants) |
 | Types and functions | [Structs](#structs) · [Type aliases](#type-aliases) · [Functions and control flow](#functions-and-control-flow) · [Struct functions](#struct-functions) · [Function pointers](#function-pointers) · [Generics](#generics) |
 | More language stuff | [Namespaces](#namespaces) · [Includes and definitions](#includes-and-definitions) · [Private declarations](#private-declarations) |
 | Standard library | [Overview](#standard-library) · [Linux system calls](#linux-system-calls) · [Assertions](#assertions) · [Integer conversion](#integer-conversion) · [Reading input](#reading-input) · [Extras](#extras) |
@@ -187,6 +187,14 @@ Integers and `float64` support arithmetic (`+`, `-`, `*`, `/`) and comparisons (
 `char` is a distinct one-byte type. String literals are null-terminated character arrays and evaluate to `ptr@char`. Pointers use the form `ptr@T` and can nest, as in `ptr@ptr@char`. Cast an opaque `ptr@any` to a concrete pointer type before dereferencing it. To convert a pointer or `float64` to a smaller integer, cast to `int64` first. [std/prelude.nara](std/prelude.nara) defines `bool` (`int64`), `string` (`ptr@char`), `true`, `false`, and `NULL`.
 
 Common stack operators are `dup` (duplicate the top value), `drop` (discard it), `swap` (exchange the top two), `over` (copy the second value to the top), and `reach` (move the third value to the top). The built-in `print` prints an integer followed by a newline. The library provides other output functions.
+
+### Compiler intrinsics
+
+| Intrinsic | Stack effect | Result |
+| --- | --- | --- |
+| `__builtin_popcount__` | `integer : int64` | Number of set bits |
+| `__builtin_ctz__` | `integer : int64` | Trailing zeros, or the operand width for zero |
+| `__builtin_clz__` | `integer : int64` | Leading zeros, or the operand width for zero |
 
 ### Bindings and memory
 

@@ -173,7 +173,7 @@ func underflow ins ptr@Instruction op char needed int64 depth int64 : in
         "let binding requires " eprints needed eprint_int
         " values but stack only has " eprints depth eprint_int " elements" eputs
 
-    elif op stack_inputs op OP_FOR = || then
+    elif op stack_inputs op OP_FOR = || op bit_count? || then
         ins write_name
         " requires at least " eprints needed eprint_int
 
@@ -464,7 +464,12 @@ func validate_instruction check ptr@TypeCheck : in
 
     else
         if stack type_depth detail < then ins op detail stack type_depth underflow return end
-        if op OP_FOR = then ins stack check_for
+        if op bit_count? then
+            if stack top_type TYPE_INT64 != stack top_type fixed_integer? ! && then
+                ins Instruction.pos "type error" diagnostic
+                ins write_name " requires an integer but got " eprints stack top_type print_type "" eputs add_error
+            end
+        elif op OP_FOR = then ins stack check_for
         elif op OP_LET != op stack_inputs 0 = && then ins stack detail require_inputs end
     end
 end

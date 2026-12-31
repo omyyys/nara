@@ -379,6 +379,7 @@ func fold_cast ins ptr@Instruction : bool in
     var bits float64
 
     if op CAST_FIXED = then value ins integer_kind extend_integer
+    elif op bit_count? then value ins bit_count
     elif op '~' = then value ~ ins integer_kind extend_integer
     elif op CAST_FLOAT = then
         bits value float64 !!
@@ -475,6 +476,56 @@ func emit_extension entry ptr@Operand bits int64 signed bool : in
         "shl" entry 64 bits - emit_immediate
         if signed then "sar" else "shr" end entry 64 bits - emit_immediate
     end
+end
+
+var count_label int64
+
+func emit_bit_count entry ptr@Operand op char bits int64 : in
+    count_label dup ?? 1 + !!
+    count_label ?? let id
+
+    entry load_source
+    if bits 64 < then
+        entry own_operand
+        if op OP_CLZ = then entry bits false emit_extension
+        else "shl" entry 64 bits - emit_immediate end
+    end
+
+    if entry owned? then entry Operand.value ?? else free_register end let r
+    r register_name let dest
+    if op OP_POPCOUNT = then "has_popcnt" "popcnt"
+    elif op OP_CTZ = then "has_bmi1" "tzcnt"
+    else "has_lzcnt" "lzcnt" end let feature mnemonic
+
+    "    cmp byte [" emit feature emit "], 0" line
+    "    je slow_count_" id "" indexed
+    "    " emit mnemonic emit " " emit dest emit ", " emit entry emit_operand "" line
+    "count_done_" id ":" indexed
+
+    "section .text.unlikely exec" line
+    "slow_count_" id ":" indexed
+    if op OP_POPCOUNT = then
+        entry "rax" load_operand
+        "    mov " emit dest emit ", 0" line
+        ".bit:" line
+        "    shr rax, 1" line
+        "    adc " emit dest emit ", 0" line
+        "    test rax, rax" line
+        "    jnz .bit" line
+    else
+        if op OP_CTZ = then "    mov eax, 64\n    bsf " else "    mov rax, -1\n    bsr " end emit
+        dest emit ", " emit entry emit_operand "" line
+        "    cmovz " emit dest emit ", rax" line
+        if op OP_CLZ = then
+            "    neg " emit dest line
+            "    add " emit dest emit ", 63" line
+        end
+    end
+    "    jmp count_done_" id "" indexed
+    "section .text" line
+
+    entry OPERAND_REGISTER r set_operand
+    if bits 64 < op OP_POPCOUNT != && then "sub" entry 64 bits - emit_immediate end
 end
 
 func emit_shift op char kind int64 : in
