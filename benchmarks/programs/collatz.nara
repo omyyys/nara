@@ -1,5 +1,7 @@
 ; branches and integer arithmetic
 
+include "stdio.nara"
+
 func longest_chain limit int64 : int64 int64 in
     0 0 let best start
 
@@ -17,4 +19,4 @@ func longest_chain limit int64 : int64 int64 in
     start best
 end
 
-200000 longest_chain print print
+200000 longest_chain println println

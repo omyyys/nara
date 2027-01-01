@@ -32,4 +32,4 @@ func identity char : char in end
 :type
 :info
 :info n N
-n + identity print
+n + identity println

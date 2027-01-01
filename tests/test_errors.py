@@ -92,8 +92,8 @@ def test_first_error_before_unresolved_name(compiler, tmp_path):
 
 @pytest.mark.interpreter
 @pytest.mark.parametrize("use, error", [
-    ("""func f0 : in LIMIT print end
-func f1 : in total ?? print end
+    ("""func f0 : in LIMIT __builtin_print_int__ end
+func f1 : in total ?? __builtin_print_int__ end
 func f2 : in helper end
 func f3 : in 0 Node.value end
 func f4 : in 0 Node.get end

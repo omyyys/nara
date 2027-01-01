@@ -247,6 +247,6 @@ func Decimal.print x ptr@Decimal : in
     end
 end
 
-func Decimal.put ptr@Decimal : in
+func Decimal.println ptr@Decimal : in
     Decimal.print '\n' putchar
 end

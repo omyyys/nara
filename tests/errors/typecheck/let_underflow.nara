@@ -1,2 +1,2 @@
-42 print
+42 __builtin_print_int__
 1 let x y

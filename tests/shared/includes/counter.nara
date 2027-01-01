@@ -56,6 +56,6 @@ func keep@T x T : T in
 end
 
 total 10 !!
-count print
+count println
 5 let level
-level print
+level println

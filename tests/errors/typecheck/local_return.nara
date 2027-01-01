@@ -2,4 +2,4 @@ func bad : ptr@int64 in
     var x int64
     x
 end
-bad ?? print
+bad ?? __builtin_print_int__

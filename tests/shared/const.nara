@@ -18,21 +18,21 @@ struct Point in
     y int64
 end
 
-DOUBLE print
+DOUBLE println
 RATIO putf64
 LETTER putchar '\n' putchar
 GREETING puts
 ALIAS ?? putchar '\n' putchar
-SMALL 1 uint8 + print
-MASK print
-NEGATIVE print
-EITHER print
-NOBODY NULL = print
-POINT_SIZE print
+SMALL 1 uint8 + println
+MASK println
+NEGATIVE println
+EITHER println
+NOBODY NULL = println
+POINT_SIZE println
 
 ; Constants give the sizes of arrays, and a function can use one declared after it.
 declare cells int64 DOUBLE 1 +
-cells DOUBLE + cells - print
+cells DOUBLE + cells - println
 
 func last_index : int64 in
     declare room int64 LATER SIZE *
@@ -40,16 +40,16 @@ func last_index : int64 in
 end
 
 const LATER 5
-last_index print
+last_index println
 
 func shadowed SIZE int64 : int64 in SIZE DOUBLE + end
-100 shadowed print
+100 shadowed println
 
 func scaled@T x T : T in x LATER T * end
-3 int32 scaled print
+3 int32 scaled println
 
-for 0 2 SIZE do SIZE print end
-SIZE print
+for 0 2 SIZE do SIZE println end
+SIZE println
 
 namespace geo in
     const SIZE SIZE 10 *
@@ -67,13 +67,13 @@ namespace geo in
     end
 end
 
-geo::SIZE print
-geo::limit print
-geo::inner::both puts print
+geo::SIZE println
+geo::limit println
+geo::inner::both puts println
 geo::inner::NAME puts
 
 ; A macro is still text, and can use a constant or be used by one.
 define TWICE 2 *
 define AREA SIZE SIZE *
 const WIDE SIZE TWICE
-WIDE AREA + print
+WIDE AREA + println

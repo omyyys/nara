@@ -1,5 +1,5 @@
-for 0 uint8 3 uint8 i do i print end
-for 0 2.5 i do i print end
-for 2 "ab" i do i print end
-for "ab" [ 1 ] drop i do i print end
-for 3 i do i print end
+for 0 uint8 3 uint8 i do i __builtin_print_int__ end
+for 0 2.5 i do i __builtin_print_int__ end
+for 2 "ab" i do i __builtin_print_int__ end
+for "ab" [ 1 ] drop i do i __builtin_print_int__ end
+for 3 i do i __builtin_print_int__ end

@@ -1,7 +1,9 @@
+include "stdio.nara"
+
 '!' 12 "ok" reach let n word mark
-n print
-word ?? int64 print
-mark int64 print
+n println
+word ?? int64 println
+mark int64 println
 
 if 0 then
     "first" let choice
@@ -11,7 +13,7 @@ else
 end
 
 choice ?? let choice
-choice 1 + int64 print
+choice 1 + int64 println
 
 "before" let message
 
@@ -19,7 +21,7 @@ if 0 then
     "after" let message
 
 else
-    message ?? int64 print
+    message ?? int64 println
 end
 
-message ?? int64 print
+message ?? int64 println

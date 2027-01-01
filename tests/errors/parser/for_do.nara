@@ -1,3 +1,3 @@
 for 0 3 i
-    i print
+    i __builtin_print_int__
 end

@@ -13,11 +13,11 @@ func max@T T T : T in
     if a b > then a else b end
 end
 
-3 9 max print
+3 9 max println
 -2.5 -7.5 max putf64
 'q' 'c' max putchar '\n' putchar
-200 uint8 100 uint8 max print
-7 2 max@int64 print
+200 uint8 100 uint8 max println
+7 2 max@int64 println
 
 ; Each instance has its own element size, sign and stride.
 func sum@T ptr@T int64 : T in
@@ -36,9 +36,9 @@ func sum@T ptr@T int64 : T in
     total
 end
 
-[ 1 0 2 3 ] sum print
-[ -1 int8 -2 int8 ] sum print
-[ 250 uint8 0 uint8 10 uint8 ] sum print
+[ 1 0 2 3 ] sum println
+[ -1 int8 -2 int8 ] sum println
+[ 250 uint8 0 uint8 10 uint8 ] sum println
 [ 0.5 0.25 ] sum putf64
 
 func swap_values@T ptr@T ptr@T : in
@@ -70,13 +70,13 @@ declare points Point 2
 points Point.x 41 !!
 points Point.y 1 int8 !!
 points 1 at points copy
-points 1 at Point.x ?? points 1 at Point.y ?? int64 + print
+points 1 at Point.x ?? points 1 at Point.y ?? int64 + println
 
 func convert@From@To From : To in To end
 
-300 convert@int64@uint8 print
+300 convert@int64@uint8 println
 2 convert@int64@float64 putf64
-"text" convert@string@ptr@uint8 ?? print
+"text" convert@string@ptr@uint8 ?? println
 
 func reinterpret@To@From ptr@From : ptr@To in ptr@To end
 
@@ -87,8 +87,8 @@ func low_byte@T T : uint8 in
     slot reinterpret@uint8@T ??
 end
 
-0x1234 low_byte print
--2 int16 low_byte print
+0x1234 low_byte println
+-2 int16 low_byte println
 
 func length@T ptr@T : int64 in
     let node
@@ -101,8 +101,8 @@ func count@T T int64 : int64 in
     x n 1 - count 1 +
 end
 
-"a" 5 count print
-NULL length@Point points length + print
+"a" 5 count println
+NULL length@Point points length + println
 
 ; An untyped NULL takes its type from the other argument.
 func either@T ptr@T ptr@T : ptr@T in
@@ -110,7 +110,7 @@ func either@T ptr@T ptr@T : ptr@T in
     if a NULL = then b else a end
 end
 
-NULL points either Point.x ?? print
+NULL points either Point.x ?? println
 "first" NULL either puts
 
 func less@T ptr@T ptr@T : bool in
@@ -131,22 +131,22 @@ func smallest@T ptr@T int64 ptr@Compare : ptr@T in
     best
 end
 
-[ 5 3 8 ] Compare.less@int64 smallest ?? print
+[ 5 3 8 ] Compare.less@int64 smallest ?? println
 [ 2.5 1.5 ] Compare.less@float64 smallest ?? putf64
 
 func same@T T : T in end
-6 Unary.same () print
-Unary.same Unary.same@int64 = print
+6 Unary.same () println
+Unary.same Unary.same@int64 = println
 
 func pair@A@B A B : B A in swap end
-1 "one" pair print puts
+1 "one" pair println puts
 
 func literal@T T : int64 in
     let x
     [ x x x ] sum 3 T = if then 1 else 0 end
 end
 
-1 literal print 2.0 literal print
+1 literal println 2.0 literal println
 
 functype Mapper@A@B A : B end
 functype Fold@T@R R T : R end
@@ -178,12 +178,12 @@ func add@A@B A B : A in A + end
 declare halves float64 3
 [ 1 2 3 ] halves Mapper.half map
 halves 3 0.0 Fold.add@float64@float64 fold putf64
-[ 4 uint8 5 uint8 ] 0 Fold.add@int64@uint8 fold print
+[ 4 uint8 5 uint8 ] 0 Fold.add@int64@uint8 fold println
 
 ; Or the function takes its arguments from the type.
 typealias Bytes Mapper@uint8@uint8
-9 uint8 Bytes.shout () print
-Bytes.shout Mapper.shout@uint8 = print
+9 uint8 Bytes.shout () println
+Bytes.shout Mapper.shout@uint8 = println
 
 functype Step@T T ptr@Step@T : T end
 
@@ -191,11 +191,11 @@ func halt@T T ptr@Step@T : T in drop end
 
 func countdown@T T ptr@Step@T : T in
     let x next
-    x print
+    x println
     if x 1 T <= then x next Step.halt@T () else x 1 T - next next () end
 end
 
-3 int8 Step.countdown@int8 Step.countdown@int8 () print
+3 int8 Step.countdown@int8 Step.countdown@int8 () println
 
 struct Handler@T in
     state T

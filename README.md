@@ -12,9 +12,9 @@ Nara uses postfix notation and a typed data stack. Function signatures declare s
 | --- | --- |
 | Getting started | [Build the compiler](#build-the-compiler) · [Run a program](#run-a-program) · [Interactive Nara with narai](#try-expressions-with-narai) · [Command-line options](#command-line-options) · [Vim](#vim) |
 | Language basics | [First program](#nara-basics) · [Values, types, and operators](#values-types-and-operators) · [Compiler intrinsics](#compiler-intrinsics) · [Bindings and memory](#bindings-and-memory) · [Constants](#constants) |
-| Types and functions | [Structs](#structs) · [Type aliases](#type-aliases) · [Functions and control flow](#functions-and-control-flow) · [Struct functions](#struct-functions) · [Function pointers](#function-pointers) · [Generics](#generics) |
+| Types and functions | [Structs](#structs) · [Type aliases](#type-aliases) · [Functions and control flow](#functions-and-control-flow) · [Function overloading](#function-overloading) · [Struct functions](#struct-functions) · [Function pointers](#function-pointers) · [Generics](#generics) |
 | Scope and visibility | [Namespaces](#namespaces) · [Includes and definitions](#includes-and-definitions) · [Private declarations](#private-declarations) |
-| Standard library | [Overview](#standard-library) · [Linux system calls](#linux-system-calls) · [Assertions](#assertions) · [Integer conversion](#integer-conversion) · [Reading input](#reading-input) · [Extras](#extras) |
+| Standard library | [Overview](#standard-library) · [Printing values](#printing-values) · [Linux system calls](#linux-system-calls) · [Assertions](#assertions) · [Integer conversion](#integer-conversion) · [Reading input](#reading-input) · [Extras](#extras) |
 | Development | [Tests](#tests) · [Benchmarks](#benchmarks) · [Refresh the bootstrap seed](#refresh-the-bootstrap-seed) |
 | Projects | [Written in Nara](#written-in-nara) |
 
@@ -89,17 +89,18 @@ make narai
 Each submission starts with the previous stack, bindings, and definitions. A failed submission leaves that state intact. `:stack` (`:s`) lists values and types from the top down.
 
 ```text
+narai> include "stdio.nara"
 narai> 10 20
 narai> +
 narai> 0 /
 <narai>:1:3: runtime error: division by zero
 narai> :stack
   0  int64  30  <- top
-narai> 3 / print
+narai> 3 / println
 10
 ```
 
-`:type EXPR` shows the resulting stack types without executing the expression. `:info NAME` displays a function signature, struct layout, or the type of a binding or constant.
+`:type EXPR` shows the resulting stack types without executing the expression. `:info NAME` displays a function signature, struct layout, or the type of a binding or constant. For an [overloaded function](#function-overloading), it lists all visible signatures.
 
 ```text
 narai> func square int64 : int64 in dup * end
@@ -108,7 +109,7 @@ func square [int64] : [int64]
 narai> 5
 narai> :type square
 [int64]
-narai> square print
+narai> square println
 25
 ```
 
@@ -127,7 +128,8 @@ Use `:load FILE` (`:l FILE`) to run a source file in a fresh session. After edit
 ```text
 narai> :load maths.nara
 Loaded maths.nara
-narai> 7 square print
+narai> include "stdio.nara"
+narai> 7 square println
 49
 narai> :reload
 Loaded maths.nara
@@ -159,10 +161,10 @@ func square int64 : int64 in
     dup *
 end
 
-5 square puti64
+5 square println
 ```
 
-Read expressions left to right. In `5 square puti64`, the literal pushes an `int64`, `square` replaces it with its square, and `puti64` consumes the result. Whitespace separates tokens. A semicolon starts a line comment.
+Read expressions left to right. In `5 square println`, the literal pushes an `int64`, `square` replaces it with its square, and [`println`](#printing-values) consumes the result and writes it followed by a newline. Whitespace separates tokens. A semicolon starts a line comment.
 
 ### Values, types, and operators
 
@@ -178,10 +180,12 @@ Decimal and hexadecimal integer literals default to `int64`. The declared type d
 Casts are postfix, as in `255 uint8`. Integer arithmetic and comparisons require matching operand types. Addition, subtraction, and multiplication wrap at the operand width.
 
 ```nara
-255 uint8 int8 print        ; -1
-255 uint8 1 uint8 + print   ; 0
-255 uint8 int64 1 + print   ; 256
--1 uint32 print             ; 4294967295
+include "stdio.nara"
+
+255 uint8 int8 println        ; -1
+255 uint8 1 uint8 + println   ; 0
+255 uint8 int64 1 + println   ; 256
+-1 uint32 println             ; 4294967295
 ```
 
 | Operators | Operand types |
@@ -195,10 +199,10 @@ Shift counts accept `int64` or the type of the shifted value.
 Comparisons and logical operators (`!`, `&&`, `||`) return `0` or `1` as a `uint8`. [The prelude](std/prelude.nara) defines `bool` as an alias for `uint8` and provides the constants `false` (`0`) and `true` (`1`). A stored `bool` occupies one byte. Cast the result to `int64` before adding it to an `int64` counter.
 
 ```nara
-include "prelude.nara"
+include "stdio.nara"
 
-sizeof@bool print       ; 1
-41 2 3 < int64 + print  ; 42
+sizeof@bool println       ; 1
+41 2 3 < int64 + println  ; 42
 ```
 
 `char` is a distinct one-byte type. String literals evaluate to `ptr@char` and include a trailing null byte. The prelude defines `string` as an alias for `ptr@char` and provides `NULL`.
@@ -214,12 +218,12 @@ Stack effects below use the rightmost position for the top of the stack.
 | `swap` | `a b : b a` |
 | `over` | `a b : a b a` |
 | `reach` | `a b c : b c a` |
-| `print` | `integer :` (writes a decimal integer and newline) |
 
 ### Compiler intrinsics
 
 | Intrinsic | Stack effect | Result |
 | --- | --- | --- |
+| `__builtin_print_int__` | `integer :` | Write a decimal integer followed by a newline to stdout |
 | `__builtin_popcount__` | `integer : int64` | Number of set bits |
 | `__builtin_ctz__` | `integer : int64` | Trailing zeros, or the operand width for zero |
 | `__builtin_clz__` | `integer : int64` | Leading zeros, or the operand width for zero |
@@ -229,11 +233,13 @@ Stack effects below use the rightmost position for the top of the stack.
 `let` consumes values in declaration order. In `5 6 let x y`, `x` binds to `5` and `y` to `6`. A subsequent `let` can rebind either name.
 
 ```nara
+include "stdio.nara"
+
 5 6 let x y
-x y + print       ; 11
+x y + println       ; 11
 
 10 let x
-x print          ; 10
+x println           ; 10
 ```
 
 `var name T` reserves a single object. `declare name T count` reserves an array. Both names evaluate to `ptr@T`. The count must be a positive compile-time integer expression and supports [constants](#constants) and the operators `+`, `-`, `*`, and `/`.
@@ -241,33 +247,33 @@ x print          ; 10
 `ptr ??` loads a value and `ptr value !!` stores one. Pointer addition uses element offsets. Pointer subtraction returns a byte distance.
 
 ```nara
-include "prelude.nara"
+include "stdio.nara"
 
 declare fds int32 2
 fds 1 + -1 int32 !!
-fds 1 + ?? print      ; -1
-fds 1 + fds - print   ; 4
-sizeof@int32 print    ; 4
+fds 1 + ?? println      ; -1
+fds 1 + fds - println   ; 4
+sizeof@int32 println    ; 4
 ```
 
 `sizeof@T` gives the size of `T` in bytes. [The prelude](std/prelude.nara) provides `at??` and `at!!` for indexed loads and stores. Both infer the element type from the pointer.
 
 ```nara
-include "prelude.nara"
+include "stdio.nara"
 
 declare numbers int64 4
 numbers 0 42 at!!
-numbers 0 at?? print      ; 42
+numbers 0 at?? println      ; 42
 ```
 
 Array literals require at least one element and a common element type. They push a pointer followed by the element count. An array literal inside a function has local storage, so its pointer cannot escape the function.
 
 ```nara
-include "prelude.nara"
+include "stdio.nara"
 
 [ 10 20 30 ] let xs n
-xs 2 at?? print      ; 30
-n print              ; 3
+xs 2 at?? println      ; 30
+n println              ; 3
 ```
 
 ### Constants
@@ -285,9 +291,9 @@ const GREETING "hello"
 
 declare cells int64 WIDTH HEIGHT *
 
-HEIGHT print      ; 4
-RATIO putf64      ; 2.0000000000
-GREETING puts     ; hello
+HEIGHT println     ; 4
+RATIO println      ; 2.0000000000
+GREETING println   ; hello
 ```
 
 Constant expressions accept literals, earlier constants, operators, casts, and `sizeof@T`. String constants require a single literal. Type checking applies even with `--unsafe`.
@@ -299,6 +305,8 @@ Functions and top-level code can reference constants declared later. Local bindi
 Define structs at the top level. Field access yields a pointer to the field.
 
 ```nara
+include "stdio.nara"
+
 struct Point in
     x int64
     y int64
@@ -307,8 +315,8 @@ end
 var p Point
 p Point.x 10 !!
 p Point.y 20 !!
-p Point.x ?? p Point.y ?? + print   ; 30
-sizeof@Point print                  ; 16
+p Point.x ?? p Point.y ?? + println   ; 30
+sizeof@Point println                  ; 16
 ```
 
 `Point.x` has the stack effect `ptr@Point : ptr@int64`. Pass structs by pointer. Whole structs cannot be loaded onto the stack.
@@ -320,11 +328,13 @@ sizeof@Point print                  ; 16
 Declare `typealias` at the top level before first use. An alias is interchangeable with its underlying type.
 
 ```nara
+include "stdio.nara"
+
 typealias Count uint8
 typealias Counts ptr@Count
 
-300 Count print         ; 44
-sizeof@Counts print     ; 8
+300 Count println         ; 44
+sizeof@Counts println     ; 8
 ```
 
 ### Functions and control flow
@@ -339,16 +349,18 @@ func add_three int64 : int64 in
 end
 
 func greet : in
-    "Hello" puts
+    "Hello" println
 end
 
-5 add_three print
+5 add_three println
 greet
 ```
 
 Named parameters use `name type`. They bind arguments on entry, equivalent to an initial `let`.
 
 ```nara
+include "stdio.nara"
+
 func rectangle_area width int64 height int64 : int64 in
     width height *
 end
@@ -357,8 +369,8 @@ func scale int64 factor int64 : int64 in
     factor *
 end
 
-3 4 rectangle_area print   ; 12
-5 6 scale print            ; 30
+3 4 rectangle_area println   ; 12
+5 6 scale println            ; 30
 ```
 
 Unnamed inputs stay on the stack and must precede named parameters. Parameter names must be unique within the signature and cannot be keywords or types. Return types and `functype` signatures are positional.
@@ -371,14 +383,14 @@ include "stdio.nara"
 10 let n
 
 while n 0 > do
-    n print
+    n println
     n 1 - let n
 end
 
 if n 0 = then
-    "Finished" puts
+    "Finished" println
 else
-    "Unexpected value" puts
+    "Unexpected value" println
 end
 ```
 
@@ -393,18 +405,22 @@ The types of the two operands in a `for` header determine the iteration mode.
 | Two `ptr@T` addresses | Element addresses in `[a, b)` |
 
 ```nara
-for 0 3 i do i print end                ; 0, 1 and 2
+include "stdio.nara"
+
+for 0 3 i do i println end                ; 0, 1 and 2
 
 [ 10 20 30 ] let xs n
-for xs n x do x print end               ; 10, 20 and 30
+for xs n x do x println end               ; 10, 20 and 30
 
 for xs xs n + p do p p ?? 1 + !! end
-0 for xs n x do x + end print           ; 63
+0 for xs n x do x + end println           ; 63
 ```
 
 Array literals supply the pointer and count directly, as in `for [ 10 20 30 ] x do`. Iterate over struct arrays by address.
 
 ```nara
+include "stdio.nara"
+
 struct Point in
     x int64
     y int64
@@ -414,18 +430,40 @@ declare points Point 3
 for points points 3 + p do
     p Point.x 5 !!
 end
-points 2 + Point.x ?? print   ; 5
+points 2 + Point.x ?? println   ; 5
 ```
 
 Keep the `for` header on one line. Both operands evaluate once. Empty ranges and nonpositive counts skip the body. Each iteration must preserve the stack types, which allows a running accumulator on the stack.
 
 The loop variable shadows any outer binding for the duration of the body. Rebinding it with `let` does not change the iteration sequence. Use `while` for descending ranges or custom steps.
 
+### Function overloading
+
+Functions with the same name in the same scope must take the same number of inputs. Each overload needs a distinct sequence of input types. Parameter names and output types do not distinguish overloads. [Type aliases](#type-aliases) count as their underlying types.
+
+```nara
+include "stdio.nara"
+
+func twice int64 : int64 in dup + end
+func twice float64 : float64 in dup + end
+
+21 twice println     ; 42
+1.25 twice println   ; 2.5000000000
+```
+
+The compiler selects an overload from the types on top of the stack. An exact match wins. Otherwise, the compiler reports an error unless exactly one overload is compatible.
+
+For example, a `ptr@char` argument selects a `ptr@char` overload ahead of `ptr@any`. If only `ptr@char` and `ptr@int64` overloads exist, passing `NULL` is ambiguous because its type is `ptr@any`.
+
+Generic functions cannot be overloaded, but their bodies can call overloaded functions. The compiler resolves those calls when it instantiates the generic, as in [`println@T`](#printing-values).
+
 ### Struct functions
 
 Qualify a struct function with the struct name. Its signature includes all arguments explicitly, including any struct pointer.
 
 ```nara
+include "stdio.nara"
+
 struct Point in
     x int64
     y int64
@@ -442,7 +480,7 @@ end
 
 var p Point
 3 4 p Point.set
-p Point.sum print   ; 7
+p Point.sum println   ; 7
 ```
 
 The struct declaration can precede or follow its functions. Function and field names must be distinct. Define functions under the original struct name. Calls also accept aliases, so `typealias Vec Point` makes `Vec.sum` equivalent to `Point.sum`.
@@ -452,6 +490,8 @@ The struct declaration can precede or follow its functions. Function and field n
 Declare a function signature with `functype` at the top level. A pointer to a function with signature `Unary` has type `ptr@Unary`.
 
 ```nara
+include "stdio.nara"
+
 functype Unary int64 : int64 end
 
 func square int64 : int64 in
@@ -462,8 +502,8 @@ func twice x int64 f ptr@Unary : int64 in
     x f () f ()
 end
 
-3 Unary.square () print        ; 9
-3 Unary.square twice print     ; 81
+3 Unary.square () println        ; 9
+3 Unary.square twice println     ; 81
 ```
 
 `Unary.square` takes the address of `square`. The call operator `()` consumes the pointer and passes the arguments below it on the stack. Whitespace matters here because `f()` is a single identifier.
@@ -471,7 +511,7 @@ end
 Function pointers support binding, storage, and equality comparisons. Use `??` to load a pointer from a variable or field before calling it.
 
 ```nara
-include "prelude.nara"
+include "stdio.nara"
 
 functype Unary int64 : int64 end
 
@@ -487,8 +527,17 @@ shape Shape.size 6 !!
 shape Shape.area Unary.square !!
 
 if shape Shape.area ?? NULL != then
-    shape Shape.size ?? shape Shape.area ?? () print   ; 36
+    shape Shape.size ?? shape Shape.area ?? () println   ; 36
 end
+```
+
+To reference an overloaded function, use a concrete function type. Its inputs select the overload, then the compiler checks the result types.
+
+```nara
+include "stdio.nara"
+
+functype Writer string : end
+"hello" Writer.print ()   ; writes hello without a newline
 ```
 
 Taking a function’s address checks its signature. Calls accept any pointer for a `ptr@any` parameter and require exact output types. A `functype` is valid only behind a pointer. Function pointers cannot be dereferenced as data or used in pointer arithmetic.
@@ -518,36 +567,40 @@ func swap_pair@A@B from ptr@Pair@A@B to ptr@Pair@B@A : in
     to Pair.right from Pair.left ?? !!
 end
 
-3 9 max print               ; 9
--2.5 -7.5 max putf64        ; -2.5000000000
-7 2 max@int64 print         ; 7
+3 9 max println               ; 9
+-2.5 -7.5 max println         ; -2.5000000000
+7 2 max@int64 println         ; 7
 
 var p Pair@int64@float64
 var q Pair@float64@int64
 p Pair.left 5 !!
 p q swap_pair
-q Pair.right ?? print       ; 5
+q Pair.right ?? println       ; 5
 ```
 
 Nara infers type arguments from the stack. Supply explicit arguments when inference is ambiguous or a type appears only in the result. Within a generic body, type parameters work in casts (`0 T`), pointers (`ptr@T`), and size expressions (`sizeof@T`).
 
 Nested types use prefix notation. In `Pair@Pair@char@int8@string`, the first field has type `Pair@char@int8` and the second has type `string`.
 
-A generic `functype` infers its arguments from the referenced function’s signature. For a generic function, specify its type arguments explicitly, as in `Mapper.negate@int64`.
+For a function with a single signature, a generic `functype` infers its arguments from that signature. For a generic function, specify its type arguments explicitly, as in `Mapper.negate@int64`.
 
 ```nara
+include "stdio.nara"
+
 functype Mapper@A@B A : B end
 
 func apply@A@B A ptr@Mapper@A@B : B in () end
 
 func half int64 : float64 in float64 2.0 / end
 
-5 Mapper.half apply 2.5 = print   ; 1
+5 Mapper.half apply 2.5 = println   ; 1
 ```
 
 Struct functions list the struct’s type parameters first, in declaration order, followed by any function-specific parameters. Parameter names can differ. A type alias supplies the struct arguments, leaving only the function arguments to specify or infer.
 
 ```nara
+include "stdio.nara"
+
 struct Pair@A@B in
     left A
     right B
@@ -563,10 +616,10 @@ typealias Ints Pair@int64@int64
 
 var p Ints
 p Ints.left 300 !!
-p Ints.left_as@uint8 print              ; 44
-p Pair.left_as@int64@int64@uint8 print  ; 44
-Ints.size print                         ; 16
-Pair.size@char@int8 print               ; 2
+p Ints.left_as@uint8 println              ; 44
+p Pair.left_as@int64@int64@uint8 println  ; 44
+Ints.size println                         ; 16
+Pair.size@char@int8 println               ; 2
 ```
 
 Declare generic structs and function types before first use. A type parameter can represent a struct directly in a field. Elsewhere, use a pointer to the struct. Generic functions are checked on instantiation, with diagnostics at the failing operation and the call site. Each declaration supports up to eight type parameters.
@@ -594,7 +647,7 @@ namespace geo in
     func size : int64 in sizeof@Point end
 
     namespace text in
-        func describe : in "a point" puts end
+        func describe : in "a point" println end
     end
 end
 
@@ -602,10 +655,10 @@ func size : int64 in 1 end
 
 var p geo::Point
 3 4 p geo::Point.set
-p geo::Point.y ?? print    ; 40
-geo::size print            ; 16
-size print                 ; 1
-geo::text::describe        ; a point
+p geo::Point.y ?? println    ; 40
+geo::size println            ; 16
+size println                 ; 1
+geo::text::describe          ; a point
 ```
 
 Namespaces accept declarations, including nested namespaces, `var`, and `declare`. Keep executable top-level code and `include` directives outside namespaces. You can reopen a namespace across files, but each block must close in the file where it starts.
@@ -623,10 +676,12 @@ Qualified names work in types, size expressions, and function references, as in 
 `define NAME replacement` expands a word into source text. Replacements can contain code and other definitions. Prefer [constants](#constants) for typed values.
 
 ```nara
+include "stdio.nara"
+
 define SIZE 8
 define DOUBLE dup +
 
-SIZE DOUBLE print   ; 16
+SIZE DOUBLE println   ; 16
 ```
 
 Definitions apply to every subsequent occurrence of the word, including field names. Namespace boundaries do not limit expansion.
@@ -652,13 +707,14 @@ end
 
 ```nara
 ; main.nara
+include "stdio.nara"
 include "counter.nara"
 
 const STEP 100
 
-count print   ; 5
-count print   ; 10
-STEP print    ; 100
+count println   ; 5
+count println   ; 10
+STEP println    ; 100
 ```
 
 Place `private` on the same line as a top-level or namespace declaration. It applies to `func`, `const`, `struct`, `var`, `declare`, `typealias`, `functype`, `namespace`, and `define`. A private namespace makes its members private except for plain `define` directives.
@@ -692,7 +748,7 @@ math::PI math::cos putf64       ; -1.0000000000
 | [`linux.nara`](std/linux.nara) | Linux x86-64 system call numbers (`SYS_*`) and wrappers (`sys_*`). |
 | [`prelude.nara`](std/prelude.nara) | Common aliases and constants, typed memory access, character predicates, process and time helpers. |
 | [`string.nara`](std/string.nara) | Memory and string operations, character classes, case conversion, searching, copying, and integer conversion with `stoi`, `try_stoi`, and `itos`. |
-| [`stdio.nara`](std/stdio.nara) | Character, line, and byte I/O, plus printing integers, floats, and strings. |
+| [`stdio.nara`](std/stdio.nara) | Character, line, and byte I/O, including [`print` and `println`](#printing-values). |
 | [`terminal.nara`](std/terminal.nara) | Terminal modes, key input, cursor control, and window size. |
 | [`assert.nara`](std/assert.nara) | Runtime checks with `assert` and `assert_msg`. |
 | [`malloc.nara`](std/malloc.nara) | `malloc`, `calloc`, `realloc`, `free`, and heap inspection with `malloc_validate` and `malloc_stats`. |
@@ -706,6 +762,47 @@ math::PI math::cos putf64       ; -1.0000000000
 | [`extras/decimal.nara`](std/extras/decimal.nara) | Signed arbitrary-precision decimals, exact addition, subtraction, and multiplication, plus division, square roots, and rounding to a chosen number of places. |
 | [`extras/linalg.nara`](std/extras/linalg.nara) | Matrices, including products, determinants, inverses, linear systems, QR decomposition, and symmetric eigenvalues. |
 
+### Printing values
+
+Include [`stdio.nara`](std/stdio.nara) to write to stdout. Both `print` and `println` consume one value. `print` leaves the line open and `println` appends a newline. **When updating older programs**, replace the old integer `print` with `println` to preserve line breaks.
+
+```nara
+include "stdio.nara"
+
+"Answer: " print 42 println   ; Answer: 42
+'A' print '!' println         ; A!
+2.5 println                   ; 2.5000000000
+-1 uint64 println             ; 18446744073709551615
+```
+
+| Input | Output |
+| --- | --- |
+| Signed and unsigned integers | Decimal, including the full `uint64` range |
+| `bool` | Numeric, since `bool` aliases `uint8` (`false` is `0`, `true` is `1`) |
+| `float64` | Ten fractional digits for finite values, or `inf`, `-inf`, `nan` |
+| `char` | One byte |
+| `string` (`ptr@char`) | Bytes up to the first null byte |
+| Other pointers | Hexadecimal address with a `0x` prefix, unless a more specific overload exists |
+
+Use `printptr` or `putptr` to display the address of a character pointer. Only pass a `ptr@char` to `print` or `println` when it points to a null-terminated string.
+
+To format a struct, define a global [`print` overload](#function-overloading) for its pointer type. The generic `println@T` calls `print` and writes the newline for you.
+
+```nara
+include "stdio.nara"
+
+struct Point in x int64 y int64 end
+
+func print p ptr@Point : in
+    '(' print p Point.x ?? print ", " print p Point.y ?? print ')' print
+end
+
+var p Point
+p Point.x 3 !!
+p Point.y 4 !!
+p println   ; (3, 4)
+```
+
 ### Linux system calls
 
 Use a typed wrapper such as `sys_write` or pass a syscall number and its arguments to `__syscall0__` through `__syscall6__`. The built-ins return a raw `int64`. Wrappers may cast the result, as `sys_mmap` does for `ptr@any`.
@@ -715,13 +812,15 @@ Native support depends on the running kernel. The interpreter and WebAssembly su
 Match the Linux ABI with fixed-width fields. For example, `sys_poll` takes an array of these records.
 
 ```nara
+include "stdio.nara"
+
 struct PollFd in
     fd int32
     events int16
     revents int16
 end
 
-sizeof@PollFd print   ; 8
+sizeof@PollFd println   ; 8
 ```
 
 ### Assertions
@@ -741,10 +840,10 @@ size 0 > "size must be positive" assert_msg
 `try_stoi` returns an `int64` followed by a `bool` success flag. Malformed input and overflow return `0 false`. `stoi` reports conversion errors and exits.
 
 ```nara
-include "string.nara"
+include "stdio.nara"
 
 "42" try_stoi let value ok
-if ok then value print end
+if ok then value println end
 ```
 
 ### Reading input
@@ -772,7 +871,7 @@ var n BigInt
 "99999999999999999999" n BigInt.parse
 1 BigInt.new let one
 n one n b+
-if n one b> then n BigInt.put end   ; 100000000000000000000
+if n one b> then n BigInt.println end   ; 100000000000000000000
 n BigInt.clear
 one BigInt.free
 ```
@@ -801,7 +900,7 @@ include "extras/linalg.nara"
 [ 5.0 6.0 ] 2 1 Matrix.from_array let b
 
 a b Matrix.mul_new let product
-product Matrix.put   ; 17 and 39
+product Matrix.println   ; 17 and 39
 ```
 
 ## Tests

@@ -1,4 +1,6 @@
-77 "hello" 1 character_at int64 print print print
+include "stdio.nara"
+
+77 "hello" 1 character_at int64 println println println
 
 func character_at ptr@char int64 : int64 char in
     let text index
@@ -26,15 +28,15 @@ func choose int64 : int64 in
     x
 end
 
-read_x print
+read_x println
 42 let x
-3 shadow print
-1 choose print
-0 choose print
-read_x print
+3 shadow println
+1 choose println
+0 choose println
+read_x println
 
 func show : in
-    "!" ?? int64 print
+    "!" ?? int64 println
 end
 
 show
@@ -51,8 +53,8 @@ func fallback int64 : int64 in
     x
 end
 
-1 fallback print
-2 fallback print
+1 fallback println
+2 fallback println
 
 func nested int64 : in
     let flag
@@ -66,9 +68,9 @@ func nested int64 : in
         else
             0 drop
         end
-        x print
+        x println
     end
-    p ?? int64 print
+    p ?? int64 println
 end
 
 0 nested
@@ -77,7 +79,7 @@ end
 ; Aa and BB have the same hash.
 func Aa : int64 in 1 end
 func BB : int64 in 2 end
-Aa print BB print
+Aa println BB println
 
 struct Range@T in
     low T
@@ -103,8 +105,8 @@ functype Unary int64 : int64 end
 
 var range Range@int64
 2 8 range Range.set
-range Range.high ?? range Range.low ?? - print
-9 2 8 clamp print
-1.5 2.5 8.0 clamp 2.5 = print
-4 Unary.increment () print
-x print
+range Range.high ?? range Range.low ?? - println
+9 2 8 clamp println
+1.5 2.5 8.0 clamp 2.5 = println
+4 Unary.increment () println
+x println

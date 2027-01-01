@@ -1,5 +1,7 @@
 ; recursion mixed with short loops
 
+include "stdio.nara"
+
 define SIZE 400000
 
 declare items int64 SIZE
@@ -36,4 +38,4 @@ items 0 SIZE 1 - quicksort
 
 0 let ordered
 for 1 SIZE i do ordered items i 1 - + ?? items i + ?? <= int64 + let ordered end
-ordered print items SIZE 2 / + ?? print
+ordered println items SIZE 2 / + ?? println

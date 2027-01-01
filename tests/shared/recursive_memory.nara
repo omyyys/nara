@@ -1,10 +1,12 @@
+include "stdio.nara"
+
 func mutate ptr@int64 int64 : ptr@int64 in
     let p n
     var mine int64
     mine n !!
     while n 0 > do
         p n 1 - mutate
-        mine ?? print
+        mine ?? println
         return
     end
     p 77 !!
@@ -12,8 +14,8 @@ func mutate ptr@int64 int64 : ptr@int64 in
 end
 func caller : in
     var cell int64
-    cell 3 mutate cell = print
-    cell ?? print
+    cell 3 mutate cell = println
+    cell ?? println
 end
 caller
 
@@ -24,7 +26,7 @@ func local_store int64 : in
     cell 12 !!
     if then a else b end
     dup cell !!
-    ?? ?? print
+    ?? ?? println
 end
 
 0 local_store

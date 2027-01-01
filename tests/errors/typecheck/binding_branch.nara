@@ -3,4 +3,4 @@ if 0 then
 else
     2.0 let x
 end
-x print
+x __builtin_print_int__

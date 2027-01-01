@@ -1,4 +1,4 @@
-3 4 + 2 * print
-10 3 - print
--17 5 / print
--17 5 % print
+3 4 + 2 * __builtin_print_int__
+10 3 - __builtin_print_int__
+-17 5 / __builtin_print_int__
+-17 5 % __builtin_print_int__

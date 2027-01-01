@@ -1,1 +1,1 @@
-VALUE 1 + print
+VALUE 1 + __builtin_print_int__

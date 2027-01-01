@@ -124,7 +124,17 @@ func printi64 int64 : in
     print_buf prints
 end
 
-func puti64 int64 : in print end
+func puti64 int64 : in __builtin_print_int__ end
+
+func printu64 value uint64 : in
+    if value i64::MAX uint64 > then
+        string::DECIMAL_BASE uint64 let base
+        value base / int64 printi64
+        '0' value base % int64 + putchar
+    else
+        value int64 printi64
+    end
+end
 
 private func print_padded_int64 v int64 width int64 : in
     1 1 let pow_10 i
@@ -237,6 +247,25 @@ end
 
 func putptr ptr@any : in
     printptr '\n' putchar
+end
+
+func print int8 : in int64 printi64 end
+func print int16 : in int64 printi64 end
+func print int32 : in int64 printi64 end
+func print int64 : in printi64 end
+
+func print uint8 : in int64 printi64 end
+func print uint16 : in int64 printi64 end
+func print uint32 : in int64 printi64 end
+func print uint64 : in printu64 end
+
+func print float64 : in printf64 end
+func print char : in putchar end
+func print string : in prints end
+func print ptr@any : in printptr end
+
+func println@T T : in
+    print '\n' putchar
 end
 
 func fopenr string : int64 in

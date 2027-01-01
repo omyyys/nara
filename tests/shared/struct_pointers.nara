@@ -1,3 +1,5 @@
+include "stdio.nara"
+
 func link ptr@Node ptr@List : ptr@Node in
     let node list
     node Node.owner list !!
@@ -18,21 +20,21 @@ func test : in
     var list List
     list List.head 0 ptr@Node !!
     declare nodes Node 3
-    nodes 2 + nodes - print
-    2 nodes + 1 - nodes - print
-    1 nodes 2 + - nodes - print
+    nodes 2 + nodes - println
+    2 nodes + 1 - nodes - println
+    1 nodes 2 + - nodes - println
 
     nodes list link Node.value 10 !!
     nodes 2 + list link Node.value 20 !!
     list List.head ?? let node
-    node Node.owner ?? list = print
+    node Node.owner ?? list = println
 
     0
     while node 0 ptr@any != do
         node Node.value ?? +
         node Node.next ?? let node
     end
-    print
+    println
 end
 
 test

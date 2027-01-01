@@ -5,22 +5,22 @@ func scaled n int64 : int64 in
 end
 func square@T T : T in dup * end
 :end
-scaled square print
+scaled square __builtin_print_int__
 3 let scale
-2 scaled print
+2 scaled __builtin_print_int__
 1.5 square
 :s
-2 square print
+2 square __builtin_print_int__
 :begin
 5 let n
-n scaled print
+n scaled __builtin_print_int__
 :end
 :begin
 99 let scale
 :cancel
-scale print
+scale __builtin_print_int__
 3.5 let scale
-2 scaled print
+2 scaled __builtin_print_int__
 :reset
 scale
 scaled

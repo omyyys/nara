@@ -8,16 +8,16 @@ var zero Decimal
 
 "-0012.50" a Decimal.parse
 "+.125" b Decimal.parse
-a Decimal.put
-b Decimal.put
+a Decimal.println
+b Decimal.println
 a b result d+
-result Decimal.put
+result Decimal.println
 a b result d-
-result Decimal.put
+result Decimal.println
 a b result d*
-result Decimal.put
+result Decimal.println
 a b 0 result d/
-result Decimal.put
+result Decimal.println
 
 b a Decimal.copy
 "-12.5" a Decimal.parse
@@ -26,39 +26,39 @@ a zero d< zero a d> && a two d!= && "ordering" assert_msg
 a a a d-
 a zero d= "subtract from itself" assert_msg
 zero 2 a Decimal.round
-a Decimal.put
+a Decimal.println
 
 "0.9995" a Decimal.parse
 a 3 result Decimal.round
-result Decimal.put
+result Decimal.println
 a 6 result Decimal.round
-result Decimal.put
+result Decimal.println
 "-0.05" a Decimal.parse
 a 1 result Decimal.round
-result Decimal.put
+result Decimal.println
 a 0 a Decimal.round
-a Decimal.put
+a Decimal.println
 
 1 a Decimal.set
 -3 b Decimal.set
 a b 20 b d/
-b Decimal.put
+b Decimal.println
 two a 3 a d/
-a Decimal.put
+a Decimal.println
 two two 0 two d/
-two Decimal.put
+two Decimal.println
 
 2 a Decimal.set
 a 40 result Decimal.sqrt
-result Decimal.put
+result Decimal.println
 "15241578750190521" a Decimal.parse
 a 0 a Decimal.sqrt
-a Decimal.put
+a Decimal.println
 "0.000099" a Decimal.parse
 a 2 a Decimal.sqrt
-a Decimal.put
+a Decimal.println
 zero 3 a Decimal.sqrt
-a Decimal.put
+a Decimal.println
 
 a Decimal.clear
 b Decimal.clear

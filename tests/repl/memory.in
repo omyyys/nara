@@ -2,10 +2,10 @@
 include "stdio.nara"
 "once" puts
 const VALUE 8
-print
+println
 var cell int64
 cell VALUE !!
-cell ?? print
+cell ?? println
 "nara" let text
 :begin
 cell 99 !!
@@ -15,10 +15,10 @@ func discarded : int64 in 0 end
 :end
 discarded
 :clear
-cell ?? print
+cell ?? println
 text puts
 [ 10 20 ] drop let xs
 xs 1 + 30 !!
-xs 1 + ?? print
+xs 1 + ?? println
 :reset
 cell

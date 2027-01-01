@@ -16,23 +16,23 @@ struct Node@T in
 end
 
 ; Offsets and sizes follow the type arguments.
-sizeof@Pair@char@int64 print
-sizeof@Pair@int64@Pair@char@uint8 print
-sizeof@Array@float64 print
+sizeof@Pair@char@int64 println
+sizeof@Pair@int64@Pair@char@uint8 println
+sizeof@Array@float64 println
 
 var p Pair@char@float64
 p Pair.left 'q' !!
 p Pair.right 2.5 !!
 p Pair.left ?? putchar '\n' putchar
 p Pair.right ?? putf64
-p Pair.right int64 p int64 - print
+p Pair.right int64 p int64 - println
 
 ; Type arguments nest, and each struct takes as many as it needs.
 var nested Pair@Pair@uint8@int16@ptr@Array@string
 nested Pair.left Pair.right -7 int16 !!
-nested Pair.left Pair.right ?? print
+nested Pair.left Pair.right ?? println
 nested Pair.left Pair.left 255 uint8 !!
-nested Pair.left Pair.left ?? print
+nested Pair.left Pair.left ?? println
 
 func array_init@T ptr@Array@T ptr@T int64 : in
     let xs data n
@@ -60,10 +60,10 @@ var halves Array@float64
 declare room float64 3
 ints [ 4 5 6 ] array_init
 halves room 0 array_init
-ints 2 array_get print
+ints 2 array_get println
 ints halves array_map
 halves 1 array_get putf64
-halves Array.len ?? print
+halves Array.len ?? println
 
 nested Pair.right 0 ptr@Array@string !!
 var words Array@string
@@ -88,8 +88,8 @@ var head ptr@Node@int32
 head nodes 10 int32 push
 head nodes 1 + 20 int32 push
 head nodes 2 + 12 int32 push
-head ?? total print
-head ?? Node.next ?? Node.value ?? print
+head ?? total println
+head ?? Node.next ?? Node.value ?? println
 
 ; A generic function can keep generic structs in its own storage.
 func swap_pair@A@B ptr@Pair@A@B ptr@Pair@B@A : in
@@ -118,11 +118,11 @@ end
 typealias Ints Array@int64
 var shape Shape
 shape Shape.origin Pair.left Point.y 9 !!
-shape Shape.origin Pair.left Point.y ?? print
-sizeof@Shape print
-sizeof@Ints print
-ints Ints.len ?? print
-ints ptr@Ints Ints.data ?? ?? print
+shape Shape.origin Pair.left Point.y ?? println
+sizeof@Shape println
+sizeof@Ints println
+ints Ints.len ?? println
+ints ptr@Ints Ints.data ?? ?? println
 
 functype Reader ptr@Array@int64 int64 : int64 end
-ints 0 Reader.array_get () print
+ints 0 Reader.array_get () println

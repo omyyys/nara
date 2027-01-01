@@ -29,7 +29,7 @@ end
 "a" "two" Compare.shorter? pick ptr@char puts
 
 ; Values below the pointer survive the call, and a small function still has a body.
-100 7 5 square Unary.square () + + print
+100 7 5 square Unary.square () + + println
 
 func apply_all ptr@ptr@Unary int64 int64 : int64 in
     let table n value
@@ -41,12 +41,12 @@ func apply_all ptr@ptr@Unary int64 int64 : int64 in
     value
 end
 
-[ Unary.double Unary.square Unary.double ] 3 apply_all print
+[ Unary.double Unary.square Unary.double ] 3 apply_all println
 
 var shape Shape
 shape Shape.size 6 !!
 shape Shape.area Unary.square !!
-shape Shape.size ?? shape Shape.area ?? () print
+shape Shape.size ?? shape Shape.area ?? () println
 
 func divide int64 int64 : int64 int64 in
     let a b
@@ -55,7 +55,7 @@ end
 
 func split_sum int64 int64 ptr@Split : int64 in () + end
 
-17 5 Split.divide split_sum print
+17 5 Split.divide split_sum println
 
 func hello : in "hello" puts end
 
@@ -66,9 +66,9 @@ if action ?? NULL = then
     run ()
 end
 
-Unary.square Unary.square = print
-Unary.square Unary.double = print
-Unary.double ptr@any ptr@Unary 21 swap () print
+Unary.square Unary.square = println
+Unary.square Unary.double = println
+Unary.double ptr@any ptr@Unary 21 swap () println
 
 ; visit looks inlinable, but its bindings must survive reentry through the pointer.
 func visit int64 ptr@Unary : int64 in
@@ -82,7 +82,7 @@ func descend int64 : int64 in
     n 1 - Unary.descend visit
 end
 
-5 descend print
+5 descend println
 
 func count_down int64 ptr@Chain : int64 in
     let n self
@@ -90,4 +90,4 @@ func count_down int64 ptr@Chain : int64 in
     n n 1 - self self () +
 end
 
-4 Chain.count_down Chain.count_down () print
+4 Chain.count_down Chain.count_down () println

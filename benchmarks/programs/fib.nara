@@ -1,8 +1,10 @@
 ; function calls, no loops
 
+include "stdio.nara"
+
 func fib n int64 : int64 in
     if n 2 < then n return end
     n 1 - fib n 2 - fib +
 end
 
-35 fib print
+35 fib println

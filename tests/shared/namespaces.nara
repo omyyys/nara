@@ -1,3 +1,5 @@
+include "stdio.nara"
+
 include "random.nara"
 include "includes/shapes.nara"
 
@@ -68,38 +70,38 @@ namespace geo in
     func inner_size : int64 in inner::size end
 end
 
-size print
-geo::size print
-sizeof@Point print
-sizeof@geo::Point print
-300 geo::Count print
-300 Count print
+size println
+geo::size println
+sizeof@Point println
+sizeof@geo::Point println
+300 geo::Count println
+300 Count println
 
 var p geo::Point
 7 p geo::Point.set
-p geo::Point.x ?? print
-total ?? print
-geo::total ?? print
-geo::cells 1 + geo::cells - print
+p geo::Point.x ?? println
+total ?? println
+geo::total ?? println
+geo::cells 1 + geo::cells - println
 
-geo::inner::sizes print print
-geo::inner::outer_total print
-geo::inner_size print
-1 geo::grow print
-1 geo::Unary.geo::add_size geo::twice print
+geo::inner::sizes println println
+geo::inner::outer_total println
+geo::inner_size println
+1 geo::grow println
+1 geo::Unary.geo::add_size geo::twice println
 
 var pair geo::Pair@geo::Count@int64
 pair geo::Pair.left 5 geo::Count !!
 pair geo::Pair.right 6 !!
-pair geo::Pair.sum print
-2 9 geo::largest print
-2 9 geo::largest@int64 print
+pair geo::Pair.sum println
+2 9 geo::largest println
+2 9 geo::largest@int64 println
 
 typealias Bytes geo::Pair@uint8@uint8
 var bytes Bytes
 bytes Bytes.left 1 uint8 !!
 bytes Bytes.right 2 uint8 !!
-bytes Bytes.sum print
+bytes Bytes.sum println
 
 ; A namespace can continue one from another file.
 namespace shapes in
@@ -113,7 +115,7 @@ func square x int64 : int64 in x x * end
 var circle shapes::Circle
 circle shapes::Circle.radius 1 !!
 circle shapes::Circle.grow
-circle shapes::area print
+circle shapes::area println
 
 ; A global cannot replace what a namespace declares, and a skipped local falls back to it.
 namespace lib in
@@ -132,11 +134,11 @@ end
 5 let rand
 5 let level
 1 random::srand
-0 9 random::randint print
+0 9 random::randint println
 lib::level 8 !!
-lib::roll print
-1 lib::choose print
-0 lib::choose print
+lib::roll println
+1 lib::choose println
+0 lib::choose println
 
 define lib::LIMIT 12
-lib::LIMIT print
+lib::LIMIT println

@@ -33,31 +33,31 @@ namespace detail in
 end
 
 total 7 !!
-count print
-total ?? print
-level ?? print
-STEP DOUBLE print
-sizeof@Count print
-sizeof@Node print
-sizeof@Pair@char print
-4 5 Unary.advance () print
-8 first print
-8 keep print
-detail::OFFSET print
+count println
+total ?? println
+level ?? println
+STEP DOUBLE println
+sizeof@Count println
+sizeof@Node println
+sizeof@Pair@char println
+4 5 Unary.advance () println
+8 first println
+8 keep println
+detail::OFFSET println
 
 var node Node
 node Node.value 1 !!
 node Node.more 2 !!
-node Node.get print
+node Node.get println
 
 var counter Counter
 counter Counter.tick
 counter Counter.tick
-counter Counter.count ?? print
+counter Counter.count ?? println
 counter 40 Counter.add
-counter Counter.count ?? print
+counter Counter.count ?? println
 
 ; A private name also replaces a public one from an included file.
 private const EOF 12
 private func putchar x int64 : int64 in x 1 + end
-EOF putchar print
+EOF putchar println

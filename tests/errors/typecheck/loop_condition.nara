@@ -1,1 +1,1 @@
-0 while do end print
+0 while do end __builtin_print_int__

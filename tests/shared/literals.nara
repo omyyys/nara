@@ -1,29 +1,31 @@
-'A' int64 print
-'\'' int64 print
-'\\' int64 print
-'\n' '\t' - int64 print
-'\r' 13 = print
-'\0' 0 = print
-'🌍' int64 print
--1 char int64 print
-0xfF print
--0x10 print
-0xffffffffffffffff print
-0x1e print
+include "stdio.nara"
+
+'A' int64 println
+'\'' int64 println
+'\\' int64 println
+'\n' '\t' - int64 println
+'\r' 13 = println
+'\0' 0 = println
+'🌍' int64 println
+-1 char int64 println
+0xfF println
+-0x10 println
+0xffffffffffffffff println
+0x1e println
 
 "é; \"\\\0\xFf" let text
-text ?? int64 print
-text 1 + ?? int64 print
-text 4 + ?? '"' = print
-text 5 + ?? '\\' = print
-text 6 + ?? int64 print
-text 7 + ?? int64 print
-text 8 + ?? int64 print
+text ?? int64 println
+text 1 + ?? int64 println
+text 4 + ?? '"' = println
+text 5 + ?? '\\' = println
+text 6 + ?? int64 println
+text 7 + ?? int64 println
+text 8 + ?? int64 println
 
-"" ?? int64 print
-"A\0B" "A\0C" != print
-"é" "\xC3\xa9" = print
-text 3 + text - print
+"" ?? int64 println
+"A\0B" "A\0C" != println
+"é" "\xC3\xa9" = println
+text 3 + text - println
 
 0 "abc" let total p
 
@@ -32,4 +34,4 @@ while p ?? do
     p 1 + let p
 end
 
-total print
+total println

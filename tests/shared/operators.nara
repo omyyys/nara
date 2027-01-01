@@ -1,27 +1,27 @@
--2 -2 = print
--2 2 != print
--2 1 < print
-3 3 <= print
--1 0 > print
-1 2 >= print
+-2 -2 = __builtin_print_int__
+-2 2 != __builtin_print_int__
+-2 1 < __builtin_print_int__
+3 3 <= __builtin_print_int__
+-1 0 > __builtin_print_int__
+1 2 >= __builtin_print_int__
 
-0 ! print
--3 ! print
--2 4 && print
-0 1 && print
-0 -2 || print
-0 0 || print
-6 3 & print
-6 3 | print
-6 3 ^ print
--3 6 ^ print
--3 ~ print
-3 65 << print
-8 64 >> print
--1 -1 >> print
--8 1 >> print
--7 1 >> print
--8 uint64 1 >> print
--17 5 / -3 = print
--17 5 % -2 = print
-9223372036854775807 1 + 0 < print
+0 ! __builtin_print_int__
+-3 ! __builtin_print_int__
+-2 4 && __builtin_print_int__
+0 1 && __builtin_print_int__
+0 -2 || __builtin_print_int__
+0 0 || __builtin_print_int__
+6 3 & __builtin_print_int__
+6 3 | __builtin_print_int__
+6 3 ^ __builtin_print_int__
+-3 6 ^ __builtin_print_int__
+-3 ~ __builtin_print_int__
+3 65 << __builtin_print_int__
+8 64 >> __builtin_print_int__
+-1 -1 >> __builtin_print_int__
+-8 1 >> __builtin_print_int__
+-7 1 >> __builtin_print_int__
+-8 uint64 1 >> __builtin_print_int__
+-17 5 / -3 = __builtin_print_int__
+-17 5 % -2 = __builtin_print_int__
+9223372036854775807 1 + 0 < __builtin_print_int__

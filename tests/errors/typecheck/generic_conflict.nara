@@ -3,4 +3,4 @@ func max@T T T : T in
     if a b > then a else b end
 end
 
-3 4.0 max print
+3 4.0 max __builtin_print_int__

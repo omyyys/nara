@@ -1,8 +1,10 @@
-5 dup * print
-7 8 drop print
-10 20 swap - print
-1 2 over print print print
-99 1 2 3 reach print print print print
+include "stdio.nara"
+
+5 dup * println
+7 8 drop println
+10 20 swap - println
+1 2 over println println println
+99 1 2 3 reach println println println println
 
 ; The stack is [1, 3, 7] before reach moves 1 to the top.
-1 2 3 swap dup * over + reach drop print print
+1 2 3 swap dup * over + reach drop println println

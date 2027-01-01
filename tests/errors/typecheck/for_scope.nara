@@ -1,2 +1,2 @@
-for 0 3 x do x print end
-x print
+for 0 3 x do x __builtin_print_int__ end
+x __builtin_print_int__

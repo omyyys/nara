@@ -1,1 +1,1 @@
-0 ! print ~
+0 ! __builtin_print_int__ ~

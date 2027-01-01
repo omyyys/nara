@@ -6,13 +6,13 @@ func half int64 : float64 in float64 2.0 / end
 func add int64 int64 : int64 in + end
 
 func print_ints xs ptr@Array@int64 : in
-    "[ " prints
+    "[ " print
 
     for xs Array.items x do
-        x printi64 " " prints
+        x print " " print
     end
 
-    "]" puts
+    "]" println
 end
 
 var xs Array@int64
@@ -26,20 +26,20 @@ Mapper.square xs squares Array.map
 Predicate.even? squares evens Array.filter
 Mapper.half xs halves Array.map
 
-"numbers: " prints
+"numbers: " print
 xs print_ints
 
-"squares: " prints
+"squares: " print
 squares print_ints
 
-"even squares: " prints
+"even squares: " print
 evens print_ints
 
-"sum of squares: " prints
-Folder.add 0 squares Array.fold print
+"sum of squares: " print
+Folder.add 0 squares Array.fold println
 
-"half of the first: " prints
-halves 0 Array.& ?? putf64
+"half of the first: " print
+halves 0 Array.& ?? println
 
 xs Array.free
 squares Array.free

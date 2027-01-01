@@ -2,4 +2,4 @@ if 1 then
     42 let local
 end
 
-local print
+local __builtin_print_int__

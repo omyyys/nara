@@ -1,12 +1,14 @@
+include "stdio.nara"
+
 99 5 6 let x y ; keep 99 on the stack
-x y - print
-print
+x y - println
+println
 
 y x let x y
-x print y print
+x println y println
 
 7 8 let same same
-same print
+same println
 
 3 let n
 0 let total
@@ -26,8 +28,8 @@ while n do
     n 1 - let n
 end
 
-total print
-n print
+total println
+n println
 
 if 0 then
     1.5 let total
@@ -35,8 +37,8 @@ else
     'a' let total
     2.5 let total
 end
-total 2.0 * int64 print
+total 2.0 * int64 println
 
 if 0 then 1 let temporary else 0 drop end
 9 let temporary
-temporary print
+temporary println

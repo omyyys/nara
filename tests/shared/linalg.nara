@@ -125,6 +125,6 @@ end
 saved ?? 0 0 Matrix.?? 0.0 = "literals are copied" assert_msg
 saved 2 + ?? 0 0 Matrix.?? 2.0 = "last copy" assert_msg
 
-A Matrix.put
+A Matrix.println
 A free
 malloc_validate "heap" assert_msg

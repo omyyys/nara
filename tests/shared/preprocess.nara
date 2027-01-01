@@ -1,37 +1,37 @@
 define NUMBER int64
 define VALUE 5
 include "includes/entry.nara"
-initial print
+initial __builtin_print_int__
 include "includes/./values.nara"
 
 func square NUMBER : NUMBER in
     dup *
 end
 
-ANSWER print
+ANSWER __builtin_print_int__
 define VALID VALUE 1 +
 define VALUE 3
 define VAL 7
-ANSWER print
-VALID print
-VAL print
+ANSWER __builtin_print_int__
+VALID __builtin_print_int__
+VAL __builtin_print_int__
 
 define EMPTY
 define TEXT "VALUE\n"
-EMPTY TEXT ?? int64 print
-TEXT 5 + ?? int64 print
+EMPTY TEXT ?? int64 __builtin_print_int__
+TEXT 5 + ?? int64 __builtin_print_int__
 
 define VALUE< 42
-VALUE< print
-3 VALUE= print
-2 VALUE<< print
+VALUE< __builtin_print_int__
+3 VALUE= __builtin_print_int__
+2 VALUE<< __builtin_print_int__
 
 define COMMENTED 3 ; three
-COMMENTED 2 + print
+COMMENTED 2 + __builtin_print_int__
 define SEMICOLONS "a;\";" ';' ; the literals keep theirs
-SEMICOLONS int64 print
-3 + ?? int64 print
+SEMICOLONS int64 __builtin_print_int__
+3 + ?? int64 __builtin_print_int__
 define QUOTES '"' '\'' ; "
-QUOTES int64 print int64 print
+QUOTES int64 __builtin_print_int__ int64 __builtin_print_int__
 define BLANK ; nothing
-BLANK COMMENTED print
+BLANK COMMENTED __builtin_print_int__

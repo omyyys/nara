@@ -1,3 +1,5 @@
+include "stdio.nara"
+
 func positive? int64 : uint8 in
     0 >
 end
@@ -30,8 +32,8 @@ func classify int64 : int64 in
     unreachable
 end
 
-5 find print
-3 find print
-1 find print
--1 classify print
-1 classify print
+5 find println
+3 find println
+1 find println
+-1 classify println
+1 classify println

@@ -4,7 +4,7 @@
 2 * 0 /
 :s
 3 +
-dup print
+dup __builtin_print_int__
 1 +
 10 * 60 0 __syscall1__
 2 *

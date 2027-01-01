@@ -1,33 +1,35 @@
+include "stdio.nara"
+
 func bits float64 : int64 in
     var value float64
     value swap !!
     value ptr@int64 ??
 end
 
-7 2 / print
-7 float64 2.0 / 3.5 = print
-3.2 4.34 + 0.0234 / 67.55 * int64 print
-1.25 5.0 - float64 int64 print
--4.5 -4.5 >= print
-1e+2 1.01E2 < print
-9007199254740993 float64 int64 print
+7 2 / println
+7 float64 2.0 / 3.5 = println
+3.2 4.34 + 0.0234 / 67.55 * int64 println
+1.25 5.0 - float64 int64 println
+-4.5 -4.5 >= println
+1e+2 1.01E2 < println
+9007199254740993 float64 int64 println
 
--0.0 bits print
-0.0 -0.0 = print
-1.0 -0.0 / 0.0 < print
-1.0 0.0 / 1.0 > print
+-0.0 bits println
+0.0 -0.0 = println
+1.0 -0.0 / 0.0 < println
+1.0 0.0 / 1.0 > println
 0.0 0.0 / let nan
-nan nan = print
-nan nan != print
-nan 1.0 <= print
-nan int64 print
-1.0e30 int64 print
+nan nan = println
+nan nan != println
+nan 1.0 <= println
+nan int64 println
+1.0e30 int64 println
 
-0.1 bits print
-5e-324 bits print
-1.7976931348623157e308 bits print
-9007199254740993.0 bits print
-9007199254740995.0 bits print
+0.1 bits println
+5e-324 bits println
+1.7976931348623157e308 bits println
+9007199254740993.0 bits println
+9007199254740995.0 bits println
 
 ; Floats and integers can share a name, an operand stack and a loop.
 func blend data ptr@float64 count int64 : float64 float64 in
@@ -56,8 +58,8 @@ func blend data ptr@float64 count int64 : float64 float64 in
 end
 
 [ 1.5 -2.0 0.25 8.0 ] let values count
-values count blend bits print bits print
-values 3 + ?? bits print
+values count blend bits println bits println
+values 3 + ?? bits println
 
 func total : float64 in
     1.0
@@ -67,4 +69,4 @@ func total : float64 in
         i 1 + let i
     end
 end
-total bits print
+total bits println

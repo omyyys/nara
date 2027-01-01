@@ -245,12 +245,12 @@ private func malloc_inspect report bool : bool in
     if next NULL != then false return end
     if report then
         limit start - let total
-        "Heap size: " prints total print
-        "Allocated capacity: " prints allocated print
-        "Free capacity: " prints available print
-        "Metadata: " prints total allocated - available - print
-        "Free blocks: " prints count print
-        "Largest free block: " prints largest print
+        "Heap size: " prints total println
+        "Allocated capacity: " prints allocated println
+        "Free capacity: " prints available println
+        "Metadata: " prints total allocated - available - println
+        "Free blocks: " prints count println
+        "Largest free block: " prints largest println
     end
     true
 end

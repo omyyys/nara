@@ -116,6 +116,6 @@ func Complex.print ptr@Complex : in
     end
 end
 
-func Complex.put ptr@Complex : in
+func Complex.println ptr@Complex : in
     Complex.print '\n' putchar
 end

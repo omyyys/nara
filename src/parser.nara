@@ -276,7 +276,6 @@ func reserved_word tok ptr@Token : char in
     if tok "envp" word_is? then OP_ENVP return end
     if tok syscall_arity 0 >= then OP_SYSCALL return end
     if tok "__builtin_print_int__" word_is? then PRINT_INT return end
-    if tok "print" word_is? then PRINT_INT return end
     if tok "__builtin_popcount__" word_is? then OP_POPCOUNT return end
     if tok "__builtin_ctz__" word_is? then OP_CTZ return end
     if tok "__builtin_clz__" word_is? then OP_CLZ return end

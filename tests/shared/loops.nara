@@ -1,6 +1,8 @@
-while 0 do 1 0 / print end
+include "stdio.nara"
 
-3 while dup print dup do
+while 0 do 1 0 / println end
+
+3 while dup println dup do
     1 -
 end drop
 
@@ -8,19 +10,19 @@ if 1 then
     2 while dup do
         3 while dup do
             if dup 2 = then
-                over 10 * over + print
+                over 10 * over + println
 
             elif dup 1 = then
-                99 print
+                99 println
             end
 
             1 -
         end drop
         1 -
-    end print
+    end println
 end
 
-0 while dup 100000 < do 1 + end print
+0 while dup 100000 < do 1 + end println
 
 func search int64 : int64 in
     while dup do
@@ -36,8 +38,8 @@ func search int64 : int64 in
     end
 end
 
-4 search print
-1 search print
+4 search println
+1 search println
 
 2 let n
 while n do
@@ -46,9 +48,9 @@ while n do
         k 1 - let k
         if k 2 = then continue end
         if k 1 = then break end
-        99 print
+        99 println
     end
-    n k + print
+    n k + println
     n 1 - let n
     continue
     unreachable

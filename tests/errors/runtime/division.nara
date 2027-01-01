@@ -1,2 +1,2 @@
-42 print
- -12 0 / print
+42 __builtin_print_int__
+ -12 0 / __builtin_print_int__

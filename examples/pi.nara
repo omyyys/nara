@@ -50,5 +50,5 @@ if argc 1 > then argv 1 + ?? stoi else DEFAULT_PLACES end let places
 
 var result Decimal
 places result pi
-result Decimal.put
+result Decimal.println
 result Decimal.clear

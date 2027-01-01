@@ -2,50 +2,50 @@ define N 6
 
 ; Constant and runtime operands must agree, including negative dividends.
 -17 let n
-n 1 / print n 1 % print
-n 8 / print n 8 % print
--17 8 / print -17 8 % print
-n -8 / print n -8 % print
-n 2147483648 / print n 4294967296 % print
-n 4294967296 * print n 24 * print
+n 1 / __builtin_print_int__ n 1 % __builtin_print_int__
+n 8 / __builtin_print_int__ n 8 % __builtin_print_int__
+-17 8 / __builtin_print_int__ -17 8 % __builtin_print_int__
+n -8 / __builtin_print_int__ n -8 % __builtin_print_int__
+n 2147483648 / __builtin_print_int__ n 4294967296 % __builtin_print_int__
+n 4294967296 * __builtin_print_int__ n 24 * __builtin_print_int__
 9223372036854775807 let big
-big 1 + print 9223372036854775807 1 + print
-big 4294967296 - print
-n 65 << print n 60 >> print
+big 1 + __builtin_print_int__ 9223372036854775807 1 + __builtin_print_int__
+big 4294967296 - __builtin_print_int__
+n 65 << __builtin_print_int__ n 60 >> __builtin_print_int__
 
 ; Rebinding must not change copies already on the stack.
 1 2 let a b
 a b a 10 let a
-print print print
+__builtin_print_int__ __builtin_print_int__ __builtin_print_int__
 a b let b a
-a print b print
+a __builtin_print_int__ b __builtin_print_int__
 a dup 5 let a
-+ a + print
++ a + __builtin_print_int__
 
 ; Keep more values pending than the operand cache can hold.
 1 2 3 4 5 6 7 8 9 a
-+ + + + + + + + + print
-a dup dup 1 + swap 2 * reach print print print
++ + + + + + + + + __builtin_print_int__
+a dup dup 1 + swap 2 * reach __builtin_print_int__ __builtin_print_int__ __builtin_print_int__
 
 ; Pending values must survive branches, loops and calls.
 func twice int64 : int64 in dup + end
 
 100 a
 if a b < then 1 + else 2 + end
-+ print
-40 a twice + print
++ __builtin_print_int__
+40 a twice + __builtin_print_int__
 
-0 while dup N N * < do 1 + end print
-if 3 a < then 1 print else 0 print end
-if a b = ! then 1 print end
-if a 0 > b 0 > && then 1 print end
-if a 5 = b 5 = && ! then 1 print end
+0 while dup N N * < do 1 + end __builtin_print_int__
+if 3 a < then 1 __builtin_print_int__ else 0 __builtin_print_int__ end
+if a b = ! then 1 __builtin_print_int__ end
+if a 0 > b 0 > && then 1 __builtin_print_int__ end
+if a 5 = b 5 = && ! then 1 __builtin_print_int__ end
 
 1.5 let f
-f 2.0 * 1.0 2.0 / + 3.5 = print
-7 float64 2.0 / int64 print
--2.9 int64 print
-321 char int64 print n char int64 print
+f 2.0 * 1.0 2.0 / + 3.5 = __builtin_print_int__
+7 float64 2.0 / int64 __builtin_print_int__
+-2.9 int64 __builtin_print_int__
+321 char int64 __builtin_print_int__ n char int64 __builtin_print_int__
 
 ; Bindings held in registers must survive copies, nested loops and every way out.
 func crowded limit int64 : int64 in
@@ -71,23 +71,23 @@ func crowded limit int64 : int64 in
     a b c d e f + + + + + i -
 end
 
-0 crowded print
-2 crowded print
-40 crowded print
+0 crowded __builtin_print_int__
+2 crowded __builtin_print_int__
+40 crowded __builtin_print_int__
 
 0 1.0 let steps half
 while half 0.001 > half 0.01 != && do
     steps 1 + let steps
     half 2.0 / let half
 end
-steps print
+steps __builtin_print_int__
 
 func shared int64 : int64 in steps + end
 while steps 3 > do
     steps 1 - let steps
     if steps shared 8 = then break end
 end
-steps shared print
+steps shared __builtin_print_int__
 
 ; A condition repeated at the end of a loop must behave like the first one.
 func below? int64 int64 : uint8 in < end
@@ -107,10 +107,10 @@ func climb limit int64 : int64 in
     while dup limit - 7 % do 1 + end
 end
 
-0 climb print
-2 climb print
-9 climb print
-12 climb print
+0 climb __builtin_print_int__
+2 climb __builtin_print_int__
+9 climb __builtin_print_int__
+12 climb __builtin_print_int__
 
 ; An update in place must not change operands that still need the old value.
 func update data ptr@int64 count int64 : int64 in
@@ -136,4 +136,4 @@ func update data ptr@int64 count int64 : int64 in
     x small int64 +
 end
 
-[ 3 -5 8 13 21 ] update print
+[ 3 -5 8 13 21 ] update __builtin_print_int__

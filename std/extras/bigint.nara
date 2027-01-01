@@ -252,6 +252,6 @@ func BigInt.print a ptr@BigInt : in
     end
 end
 
-func BigInt.put ptr@BigInt : in
+func BigInt.println ptr@BigInt : in
     BigInt.print '\n' putchar
 end

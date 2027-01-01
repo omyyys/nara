@@ -1,3 +1,5 @@
+include "stdio.nara"
+
 func factorial int64 : int64 in
     let n
 
@@ -24,7 +26,7 @@ func odd? int64 : uint8 in
     1 - even?
 end
 
-88 6 factorial print print
-0 factorial print
-20 even? print
-21 even? print
+88 6 factorial println println
+0 factorial println
+20 even? println
+21 even? println

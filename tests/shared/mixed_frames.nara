@@ -1,3 +1,5 @@
+include "stdio.nara"
+
 func descend ptr@char float64 int64 : char float64 in
     let p f n
     if n 0 = then
@@ -9,13 +11,13 @@ end
 var ch char
 ch 'b' !!
 ch 1.5 5 descend
-int64 print int64 print
-1.25 dup swap + 2.5 = print
-ch dup ?? over ?? = print drop
+int64 println int64 println
+1.25 dup swap + 2.5 = println
+ch dup ?? over ?? = println drop
 2 let n
 while n do
     var local int64
     if n 2 = then local 45 !! end
-    local ?? print
+    local ?? println
     n 1 - let n
 end

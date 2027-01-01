@@ -1,0 +1,32 @@
+include "stdio.nara"
+
+"values: " print -42 print ' ' print 2.5 println
+-1 int8 print ' ' print -2 int16 print ' ' print -3 int32 println
+255 uint8 print ' ' print 65535 uint16 print ' ' print -1 uint32 println
+-1 uint64 println
+i64::MIN println
+true println
+'!' println
+NULL println
+0xabc ptr@int64 println
+
+struct Point in x int64 end
+
+var p Point
+p Point.x 7 !!
+p println
+
+func print ptr@Point : in
+    "x=" print Point.x ?? print
+end
+
+namespace pair in
+    func pick int64 char : char in swap drop end
+    func pick char int64 : int64 in swap drop end
+end
+
+100 2 'a' pair::pick println
+'b' 3 pair::pick + println
+
+functype Writer string : end
+"done" Writer.print () '\n' putchar

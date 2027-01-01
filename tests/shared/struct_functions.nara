@@ -25,14 +25,14 @@ end
 
 var p Point
 3 4 p Point.set
-p Point.sum print
-p 10 Point.scaled_sum print
+p Point.sum println
+p 10 Point.scaled_sum println
 
 ; An alias finds the same functions and fields.
 var v Vec
 5 6 v Vec.set
-v Vec.sum print
-v Point.sum v Vec.x ?? - print
+v Vec.sum println
+v Point.sum v Vec.x ?? - println
 
 struct Pair@A@B in
     left A
@@ -59,12 +59,12 @@ var swapped Pair@float64@int64
 7 2.5 mixed Pair.set
 mixed swapped Pair.swap
 swapped Pair.left ?? putf64
-swapped Pair.right ?? print
-Pair.size@char@int8 print
+swapped Pair.right ?? println
+Pair.size@char@int8 println
 
 var ints Ints
 8 9 ints Ints.set
-ints Ints.right ?? print
+ints Ints.right ?? println
 
 ; An alias supplies the struct's types, which leaves only the extra ones.
 func Pair.first@X@Y ptr@Pair@X@Y : X in Pair.left ?? end
@@ -84,23 +84,23 @@ func add_all int64 int64 int64 : int64 in + + end
 
 typealias Small Pair@char@int8
 
-Ints.size print
-Small.size print
-ints Ints.first print
-ints Ints.count_as@int32 print
-ints Pair.count_as@int64@int64@char print
-100 ints Folder.add_all Ints.fold print
-ints First.Ints.first () print
-Size.Small.size () print
+Ints.size println
+Small.size println
+ints Ints.first println
+ints Ints.count_as@int32 println
+ints Pair.count_as@int64@int64@char println
+100 ints Folder.add_all Ints.fold println
+ints First.Ints.first () println
+Size.Small.size () println
 
 functype Measure ptr@Point : int64 end
 functype Setter@A@B@P A B ptr@P : end
 
-p Measure.Point.sum () print
-v Measure.Vec.sum () print
+p Measure.Point.sum () println
+v Measure.Vec.sum () println
 1 2 ints Setter.Pair.set@int64@int64 ()
-ints Pair.left ?? print
+ints Pair.left ?? println
 
 ; Without a matching type the dot is part of an ordinary name.
 func Other.sum int64 int64 : int64 in + end
-20 22 Other.sum print
+20 22 Other.sum println

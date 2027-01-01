@@ -98,7 +98,7 @@ end
 func print_complex_list x ptr@Complex size int64 : in
     for 0 size i do
         i printi64 ": " prints
-        x i Complex.?? Complex.put
+        x i Complex.?? Complex.println
     end
 end
 

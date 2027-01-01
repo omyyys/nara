@@ -1,6 +1,6 @@
 ; array writes with varying stride
 
-include "prelude.nara"
+include "stdio.nara"
 
 define SIZE 2000000
 
@@ -23,4 +23,4 @@ func count_primes flags ptr@bool size int64 : int64 in
     count
 end
 
-composite SIZE count_primes print
+composite SIZE count_primes println

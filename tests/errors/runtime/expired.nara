@@ -2,4 +2,4 @@ func address : int64 in
     var x int64
     x int64
 end
-address ptr@int64 ?? print
+address ptr@int64 ?? __builtin_print_int__

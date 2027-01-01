@@ -20,11 +20,11 @@ item Record.flags item - 4 = assert
 item Record.size item - 8 = assert
 item Record.delta item - 16 = assert
 sizeof@Record 24 = assert
-item Record.tag ?? print
-item Record.code ?? print
-item Record.flags ?? print
-item Record.size ?? print
-item Record.delta ?? print
+item Record.tag ?? println
+item Record.code ?? println
+item Record.flags ?? println
+item Record.size ?? println
+item Record.delta ?? println
 
 func widen int32 : int64 in int64 end
 
@@ -62,8 +62,8 @@ item Record.tag ?? char 255 = assert
 item Record.size ?? let high
 if high 1 uint64 <= then false assert end
 high 9223372036854775808 uint64 > assert
-high 10 uint64 / print
-high 10 uint64 % print
+high 10 uint64 / println
+high 10 uint64 % println
 high 1 uint64 + 0 uint64 = assert
 -1 uint64 10 uint64 / high 10 uint64 / = assert
 

@@ -1,4 +1,4 @@
-include "prelude.nara"
+include "stdio.nara"
 
 func row_ptr ptr@any : ptr@int64 in
     ptr@char 1 + ptr@int64
@@ -12,21 +12,21 @@ end
 bytes row_ptr let row
 row 0 513 at!!
 row 1 42 at!!
-row 0 at?? print
-row 1 at?? print
-bytes 2 + ?? int64 print
+row 0 at?? println
+row 1 at?? println
+bytes 2 + ?? int64 println
 bytes 2 + '\0' !!
-row ?? print
+row ?? println
 
 bytes ptr@ptr@int64 let holder
 holder row !!
-holder ?? 1 at?? print
+holder ?? 1 at?? println
 
-1 row + row - print
-1 row 2 + - row - print
-row 1 - row - print
-row int64 ptr@int64 row = print
-row 0 ptr@any != print
-argv first argv ?? = print
+1 row + row - println
+1 row 2 + - row - println
+row 1 - row - println
+row int64 ptr@int64 row = println
+row 0 ptr@any != println
+argv first argv ?? = println
 
-6000 ptr@ptr@ptr@any 10 + int64 print
+6000 ptr@ptr@ptr@any 10 + int64 println

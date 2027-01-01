@@ -5,4 +5,4 @@ namespace geo in
     func missing : in area end
 end
 
-size print
+size __builtin_print_int__

@@ -89,7 +89,7 @@ NULL printptr ' ' putchar -1 ptr@char putptr
 "-9223372036854775808" stoi -9223372036854775808 = "minimum int64" assert_msg
 "9223372036854775807" stoi 9223372036854775807 = "maximum int64" assert_msg
 "0" try_stoi assert 0 = "parsed zero" assert_msg
-9223372036854775808 print
+9223372036854775808 println
 
 func reject string : in
     let text

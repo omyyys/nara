@@ -12,10 +12,10 @@ func blocks int64 : int64 in
     elif n 5 = then
         "x" 1 add drop
     else
-        n print
+        n __builtin_print_int__
     end
 
-    if unknown_flag then "a" print end
+    if unknown_flag then "a" __builtin_print_int__ end
     [ 1 gone 3 ] drop drop
     also_skipped
 end
@@ -49,6 +49,6 @@ while 1 do
     skipped_after_underflow
 end
 
-5 1.5 add print
+5 1.5 add __builtin_print_int__
 undefined
 var total int64

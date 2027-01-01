@@ -1,3 +1,5 @@
+include "stdio.nara"
+
 func double int64 : int64 in dup + end
 func between? int64 int64 int64 : uint8 in
     let n low high
@@ -18,20 +20,20 @@ func same int64 : int64 in
     n
 end
 
-1 same 2 same 3 same print print print
-3 4 order print print
-5 double double early print
+1 same 2 same 3 same println println println
+3 4 order println println
+5 double double early println
 
-if 53 digit? then 1 print end
-if 58 digit? ! then 2 print end
-0 while dup 0 9 between? do 1 + end print
+if 53 digit? then 1 println end
+if 58 digit? ! then 2 println end
+0 while dup 0 9 between? do 1 + end println
 
 func sum_to int64 : int64 in
     let n
     if n 0 <= then 0 return end
     n same n 1 - sum_to + n same n - +
 end
-10 sum_to print
+10 sum_to println
 
 func ping int64 : int64 in
     let n
@@ -43,4 +45,4 @@ func pong int64 : int64 in
     if n 0 <= then 0 return end
     n 1 - ping
 end
-4 ping print
+4 ping println

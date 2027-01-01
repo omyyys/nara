@@ -1,5 +1,7 @@
 ; byte loads in nested loops
 
+include "stdio.nara"
+
 declare data char 10000
 
 func checksum buf ptr@char size int64 rounds int64 : int64 in
@@ -15,4 +17,4 @@ func checksum buf ptr@char size int64 rounds int64 : int64 in
 end
 
 for data data 10000 + p do p p data - char !! end
-data 10000 5000 checksum print
+data 10000 5000 checksum println

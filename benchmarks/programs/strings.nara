@@ -1,6 +1,6 @@
 ; copying and scanning strings
 
-include "string.nara"
+include "stdio.nara"
 
 define SIZE 4000
 
@@ -17,4 +17,4 @@ for 0 8000 round do
     if copy source streq? then total 1 + let total end
     copy 'z' int64 SIZE memchr ptr@char copy - total + let total
 end
-total print
+total println

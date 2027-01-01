@@ -1,2 +1,2 @@
 "hi" let s
-s print
+s __builtin_print_int__

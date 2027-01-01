@@ -24,34 +24,34 @@ func increment int64 : int64 in 1 + end
 func apply int64 ptr@Op : int64 in () end
 func length Text : int64 in strlen end
 
-300 Count print
+300 Count println
 -1 Count 1 uint8 + 0 uint8 = assert
 7 Real 2.0 / 3.5 = assert
 NULL Text NULL = assert
 
 declare lines Text 2
 lines 1 + "abc" !!
-lines Lines 1 + ?? length print
+lines Lines 1 + ?? length println
 
 var p Vec
 p Vec.x 4 !!
 p Point.y 5 Count !!
-p Vec.x ?? p Vec.y ?? int64 + print
+p Vec.x ?? p Vec.y ?? int64 + println
 
 var last Node
 var first Node
 last Node.value 9 !!
 first Node.next last !!
-first Node.next ?? Node.value ?? print
+first Node.next ?? Node.value ?? println
 
-4 Op.increment apply print
+4 Op.increment apply println
 
-sizeof@Count sizeof@Text + sizeof@Vec + sizeof@ptr@Vec + print
-sizeof@int32 sizeof@Real + print
+sizeof@Count sizeof@Text + sizeof@Vec + sizeof@ptr@Vec + println
+sizeof@int32 sizeof@Real + println
 
 declare bytes Count sizeof@Vec
 bytes 1 + bytes - 1 = assert
 
 ; Aliases only name types, other names may still contain them.
 5 let Counted
-Counted print
+Counted println

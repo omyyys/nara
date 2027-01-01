@@ -1,5 +1,7 @@
 ; float arrays in nested loops
 
+include "stdio.nara"
+
 define N 160
 
 declare a float64 N N *
@@ -29,4 +31,4 @@ for 0 5 round do a b c N multiply end
 
 0.0 let total
 for c c N N * + entry do total entry ?? + let total end
-total int64 print
+total int64 println

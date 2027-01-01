@@ -49,13 +49,13 @@ raw 1 + let buf
 "input" fopenr let fd
 fd getc putchar
 getchar putchar getchar putchar
-fd buf 4 fgets print buf puts
-fd buf 4 fgets print buf puts
-fd buf 4 fgets print buf puts
-fd buf 4 fgets print buf puts
-fd getc int64 print
+fd buf 4 fgets println buf puts
+fd buf 4 fgets println buf puts
+fd buf 4 fgets println buf puts
+fd buf 4 fgets println buf puts
+fd getc int64 println
 fd sys_close drop
-fd buf 4 fgets print buf puts
+fd buf 4 fgets println buf puts
 
 buf 'T' !!
 buf 0 gets buf ?? putchar
@@ -76,7 +76,7 @@ raw ?? putchar raw 5 + ?? putchar
 
 def test_system_status(compiler, tmp_path, backend):
     source = tmp_path / "status.nara"
-    source.write_text('include "prelude.nara"\n"exit 42" system print\n"kill -TERM $$" system print\n')
+    source.write_text('include "prelude.nara"\n"exit 42" system __builtin_print_int__\n"kill -TERM $$" system __builtin_print_int__\n')
     result = subprocess.run([compiler, "-s", *backend, source], cwd=tmp_path,
                             capture_output=True, check=True, timeout=10)
     assert result.stdout == b"42\n143\n"
@@ -130,7 +130,7 @@ def test_large_source(compiler, tmp_path, backend):
     (tmp_path / "binding.nara").write_text("41 let NAME\n")
     source = tmp_path / "main.nara"
     source.write_text('include "definition.nara"\ninclude "binding.nara"\n'
-                      'NAME 1 + print\n;' + "x" * mib)
+                      'NAME 1 + __builtin_print_int__\n;' + "x" * mib)
 
     result = subprocess.run([compiler, "-s", *backend, source], cwd=tmp_path,
                             capture_output=True, timeout=10)
@@ -150,7 +150,7 @@ def test_large_program(compiler, tmp_path, backend):
         + "STEP " * (old_limit + 1)
         + "\nend\nend\n"
         "large::answer large::identity let result\n"
-        "if result 42 = then result print end\n"
+        "if result 42 = then result __builtin_print_int__ end\n"
     )
     result = subprocess.run([compiler, "-s", *backend, source], cwd=tmp_path,
                             capture_output=True, timeout=10)
@@ -164,7 +164,7 @@ def test_large_declaration_tables(compiler, tmp_path):
     old_limit = 1 << 16
     source = tmp_path / "functions.nara"
     source.write_text("".join(f"func f{i} : int64 in {i} end\n" for i in range(old_limit + 1))
-                      + f"f0 print f{old_limit} print\n")
+                      + f"f0 __builtin_print_int__ f{old_limit} __builtin_print_int__\n")
     result = subprocess.run([compiler, "-s", "--interpret", source], cwd=tmp_path,
                             capture_output=True, timeout=10)
     assert result.returncode == 0, result.stderr
@@ -179,9 +179,9 @@ def test_include_search(compiler, tmp_path):
     local = tmp_path / "project"
     std.mkdir()
     local.mkdir()
-    (std / "value.nara").write_text("1 print\n")
-    (local / "value.nara").write_text("2 print\n")
-    (std / "extra.nara").write_text("3 print\n")
+    (std / "value.nara").write_text("1 __builtin_print_int__\n")
+    (local / "value.nara").write_text("2 __builtin_print_int__\n")
+    (std / "extra.nara").write_text("3 __builtin_print_int__\n")
     (local / "extra.nara").mkdir()
     (local / "alias.nara").symlink_to(std / "extra.nara")
     (local / "main.nara").write_text(
@@ -205,15 +205,15 @@ func expired : int64 in
     c int64
 end
 
-STDOUT "A\0B" 3 sys_write print
-STDERR "error" 5 sys_write print
-STDOUT NULL 0 sys_write print
-STDOUT NULL 1 sys_write print
-STDOUT "abc" 5 sys_write print
-STDOUT expired ptr@char 1 sys_write print
-STDOUT "abc" -1 sys_write print
-99 NULL 1 sys_write print
-SYS_WRITE __syscall0__ print
+STDOUT "A\0B" 3 sys_write println
+STDERR "error" 5 sys_write println
+STDOUT NULL 0 sys_write println
+STDOUT NULL 1 sys_write println
+STDOUT "abc" 5 sys_write println
+STDOUT expired ptr@char 1 sys_write println
+STDOUT "abc" -1 sys_write println
+99 NULL 1 sys_write println
+SYS_WRITE __syscall0__ println
 ''')
     result = subprocess.run([compiler, "--silent", "--interpret", source], cwd=tmp_path,
                             capture_output=True, timeout=10, check=True)
@@ -361,7 +361,7 @@ def test_native_driver(compiler, tmp_path):
 @pytest.mark.parametrize("expression", ["1 0 /", "1 0 %", "-9223372036854775808 -1 /"])
 def test_constant_division_faults(expression, compiler, tmp_path):
     source = tmp_path / "fault.nara"
-    source.write_text(f"{expression} print\n")
+    source.write_text(f"{expression} __builtin_print_int__\n")
     subprocess.run([compiler, "-s", source.name], cwd=tmp_path, check=True, timeout=10)
     result = subprocess.run([source.with_suffix("")], capture_output=True, timeout=10)
     assert result.returncode == -signal.SIGFPE
@@ -371,7 +371,7 @@ def test_constant_division_faults(expression, compiler, tmp_path):
 @pytest.mark.native
 def test_output_path(compiler, tmp_path):
     source = tmp_path / "demo.nara"
-    source.write_text("42 print\n")
+    source.write_text("42 __builtin_print_int__\n")
     dest = tmp_path / "bin"
     dest.mkdir()
 
@@ -396,7 +396,7 @@ def test_invalid_output(compiler, tmp_path):
     source = tmp_path / "demo.nara"
     source.write_text('include "data.asm"\n')
     included = tmp_path / "data.asm"
-    included.write_text("42 print\n")
+    included.write_text("42 __builtin_print_int__\n")
 
     for args, message in [
         (["-o"], b"nara: -o requires an output filename"),
@@ -413,7 +413,7 @@ def test_invalid_output(compiler, tmp_path):
         assert result.returncode == 1
         assert message in result.stderr
     assert source.read_text() == 'include "data.asm"\n'
-    assert included.read_text() == "42 print\n"
+    assert included.read_text() == "42 __builtin_print_int__\n"
     assert set(tmp_path.iterdir()) == {source, included}
 
 
@@ -433,47 +433,47 @@ def test_bootstrap(compiler, tmp_path):
 @pytest.mark.parametrize("program, status, stdout, stderr", [
     pytest.param("""
         NULL sys_brk ptr@char let base
-        base int64 print
+        base int64 println
         base 8192 + sys_brk drop
         base 1 + 'A' !!
         base 2 + 'B' !!
         base 4096 + 'C' !!
         base 2 + sys_brk drop
         base 8192 + sys_brk drop
-        base 1 + ?? int64 print
-        base 2 + ?? int64 print
-        base 4096 + ?? int64 print
-        base 268435457 + sys_brk base - print
+        base 1 + ?? int64 println
+        base 2 + ?? int64 println
+        base 4096 + ?? int64 println
+        base 268435457 + sys_brk base - println
     """, 0, b"1073741824\n65\n0\n0\n8192\n", b"", id="heap"),
     pytest.param("""
         declare buf char 4
-        STDIN buf 5 sys_read print
-        STDIN buf 4 sys_read print
+        STDIN buf 5 sys_read println
+        STDIN buf 4 sys_read println
         "file" fopenw let fd
-        fd buf 4 sys_write print
-        fd sys_close print
-        fd buf 1 sys_read print
+        fd buf 4 sys_write println
+        fd sys_close println
+        fd buf 1 sys_read println
         "file" fopenr let input
-        input buf 4 sys_read print
-        STDOUT buf 4 sys_write print
-        input sys_close print
-        99 "file" 0 0 sys_openat print
+        input buf 4 sys_read println
+        STDOUT buf 4 sys_write println
+        input sys_close println
+        99 "file" 0 0 sys_openat println
         var c char
         c 'X' !!
-        c fopenr print
+        c fopenr __builtin_print_int__
         STDOUT sys_close drop
-        123 print
+        123 __builtin_print_int__
     """, 0, b"-14\n4\n4\n0\n-9\n4\na\0bc4\n0\n-9\n-14\n", b"", id="descriptors"),
     pytest.param("""
         var stamp int64
-        stamp sys_time stamp ?? = print
+        stamp sys_time stamp ?? = println
         var delay Timespec
         delay Timespec.tv_nsec -1 !!
-        delay NULL sys_nanosleep print
-        1 ptr@any sys_time print
-        NULL NULL sys_nanosleep print
-        -1 1 ptr@int64 0 NULL sys_wait4 print
-        "/bin/echo" 1 ptr@ptr@char envp sys_execve print
+        delay NULL sys_nanosleep println
+        1 ptr@any sys_time println
+        NULL NULL sys_nanosleep println
+        -1 1 ptr@int64 0 NULL sys_wait4 println
+        "/bin/echo" 1 ptr@ptr@char envp sys_execve println
         sys_fork let pid
         if pid 0 = then
             "/bin/echo" argv envp sys_execve drop
@@ -482,8 +482,8 @@ def test_bootstrap(compiler, tmp_path):
         var status int64
         status -1 !!
         declare usage char 144
-        pid status 0 usage sys_wait4 pid = print
-        status ?? print
+        pid status 0 usage sys_wait4 pid = println
+        status ?? println
         279 exit
     """, 23, b"1\n-22\n-14\n-14\n-14\n-14\ntwo words\n1\n-4294967296\n", b"", id="process"),
     pytest.param("""
@@ -509,7 +509,7 @@ def test_interpreter_runtime(program, status, stdout, stderr, compiler, tmp_path
 
 @pytest.mark.interpreter
 def test_interpreter_messages(compiler, tmp_path):
-    (tmp_path / "demo.nara").write_text("2 print\n")
+    (tmp_path / "demo.nara").write_text("2 __builtin_print_int__\n")
     args = [compiler, "--interpret", "demo.nara"]
     result = subprocess.run(args, cwd=tmp_path, capture_output=True, timeout=10, check=True)
     assert result.stdout == (b"nara: demo.nara: checking types\n"
@@ -564,7 +564,7 @@ greet
     unused = '''
 func first : in
     "unreachable" puts
-    argc print
+    argc __builtin_print_int__
     second
 end
 func second : in first end
@@ -590,7 +590,7 @@ def test_bit_count_codegen(compiler, tmp_path):
 
     def compile_counts(value):
         source.write_text(f"{value} uint64 dup __builtin_popcount__ swap "
-                          "dup __builtin_ctz__ swap __builtin_clz__ + + print\n")
+                          "dup __builtin_ctz__ swap __builtin_clz__ + + __builtin_print_int__\n")
         result = subprocess.run([compiler, "-s", "--keep-asm", "-r", source.name],
                                 cwd=tmp_path, check=True, capture_output=True, timeout=10)
         assert result.stdout == b"64\n"

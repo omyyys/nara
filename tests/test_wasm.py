@@ -47,8 +47,8 @@ end
     assert subprocess.check_output(["wasmtime", binary], timeout=10) == b"25\n"
 
     source.write_text(source.read_text() + '''
-func unused : in argc print end
--42 puti64 0 print -9223372036854775808 print 9223372036854775807 print
+func unused : in argc __builtin_print_int__ end
+-42 puti64 0 __builtin_print_int__ -9223372036854775808 __builtin_print_int__ 9223372036854775807 __builtin_print_int__
 "error" eprints
 ''')
     result = wasm("--keep-asm", "--output", "custom.wasm", "-r", source.name)
@@ -60,19 +60,19 @@ func unused : in argc print end
 def test_wasm_inputs(wasm, tmp_path):
     source = tmp_path / "inputs.nara"
     source.write_text('''include "stdio.nara"
-argc print
+argc println
 1 let i
 while i argc < do
     argv i + ?? puts
     i 1 + let i
 end
-argv argc + ?? NULL = print
+argv argc + ?? NULL = println
 0 let j
 while envp j + ?? NULL != do
     envp j + ?? puts
     j 1 + let j
 end
-j print
+j println
 ''')
     assert wasm("-r", source.name).stdout == b"1\n1\n0\n"
     result = subprocess.run(["wasmtime", "run", "--env", "EXAMPLE=hello",
@@ -90,11 +90,11 @@ func order int64 int64 int64 : int64 int64 in reach drop swap end
     1 +
     if dup 3 = then break end
 end
-+ print
-[ 7 8 9 ] 1 - at?? print
-STDOUT "ok\\n" 3 sys_write print
++ println
+[ 7 8 9 ] 1 - at?? println
+STDOUT "ok\\n" 3 sys_write println
 functype Order int64 int64 int64 : int64 int64 end
-100 1 2 3 Order.order () - + print
+100 1 2 3 Order.order () - + println
 '''
     source.write_text(program)
     expected = b"104\n9\nok\n3\n101\n"
@@ -109,7 +109,7 @@ func count int64 : in
         n 1 - let n
     end
 end
-4 count + + + print
+4 count + + + __builtin_print_int__
 ''')
     assert wasm("--unsafe", "-r", source.name).stdout == expected + b"10\n"
 
@@ -119,18 +119,18 @@ def test_wasm_frame_growth(wasm, tmp_path):
     source.write_text('''func descend int64 : int64 in
     let n
     declare buf int64 10000
-    buf 9999 + ?? print
+    buf 9999 + ?? __builtin_print_int__
     buf 9999 + n !!
     if n 0 = then 0 return end
     n 1 - descend buf 9999 + ?? +
 end
-4 descend print
-2 descend print
+4 descend __builtin_print_int__
+2 descend __builtin_print_int__
 ''')
     assert wasm("-r", source.name).stdout == b"0\n0\n0\n0\n0\n10\n0\n0\n0\n3\n"
 
 
-@pytest.mark.parametrize("operation", ["0 ptr@int64 ?? print", "64 ptr@char 'x' !!"])
+@pytest.mark.parametrize("operation", ["0 ptr@int64 ?? __builtin_print_int__", "64 ptr@char 'x' !!"])
 def test_wasm_reserved_memory(operation, wasm, tmp_path):
     source = tmp_path / "reserved.nara"
     source.write_text(operation + "\n")
@@ -178,24 +178,24 @@ def test_wasm_syscalls(wasm, tmp_path):
     source = tmp_path / "io.nara"
     source.write_text('''include "stdio.nara"
 var t int64
-t sys_time t ?? = print
-time 0 > print
-1 ptr@any sys_time print
+t sys_time t ?? = println
+time 0 > println
+1 ptr@any sys_time println
 NULL sys_brk let base
-base 70000 + sys_brk base - print
+base 70000 + sys_brk base - println
 base ptr@int64 42 !!
-base sys_brk base = print
+base sys_brk base = println
 base 8 + sys_brk drop
-base ptr@int64 ?? print
-base 1073741824 + sys_brk base - print
+base ptr@int64 ?? println
+base 1073741824 + sys_brk base - println
 declare buf char 8
 STDIN buf 8 sys_read let n
-STDOUT buf n sys_write print
-STDIN buf 8 sys_read print
-STDOUT NULL 0 sys_write print
-STDOUT NULL 1 sys_write print
-STDIN buf n sys_write print
-sys_fork print
+STDOUT buf n sys_write println
+STDIN buf 8 sys_read println
+STDOUT NULL 0 sys_write println
+STDOUT NULL 1 sys_write println
+STDIN buf n sys_write println
+sys_fork println
 "error" eprints
 263 exit
 ''')
@@ -211,14 +211,14 @@ def test_wasm_files(wasm, tmp_path):
     source = tmp_path / "files.nara"
     source.write_text('''include "stdio.nara"
 "output" fopenw let fd
-fd "hello" 5 sys_write print
-fd sys_close print
+fd "hello" 5 sys_write println
+fd sys_close println
 "output" fopenr let input
 declare buf char 5
-input buf 5 sys_read print
-input sys_close print
+input buf 5 sys_read println
+input sys_close println
 STDOUT buf 5 sys_write drop
-"absent" fopenr print
+"absent" fopenr println
 ''')
     (tmp_path / "output").write_text("truncate this")
     wasm(source.name)
@@ -234,7 +234,7 @@ def test_wasm_heap_and_frames(wasm, tmp_path):
 func big : in
     declare bytes char 17000000
     bytes 16999999 + 'x' !!
-    bytes 16999999 + ?? int64 print
+    bytes 16999999 + ?? int64 println
 end
 64 1 calloc ptr@int64 let old
 old 42 !!
@@ -244,8 +244,8 @@ guard 99 !!
 small free
 old 8 realloc ptr@int64 let p
 big
-p ?? print
-guard ?? print
+p ?? println
+guard ?? println
 ''')
     assert wasm("-r", source.name).stdout == b"120\n42\n99\n"
 
@@ -288,7 +288,7 @@ flush_asm
     wasm("--keep-asm", source.name)
     assert result.stdout == source.with_suffix(".wat").read_bytes()
 
-    source.write_text("1 + print\n")
+    source.write_text("1 + __builtin_print_int__\n")
     result = subprocess.run(args, cwd=tmp_path, capture_output=True, timeout=15)
     assert result.returncode == 1
     assert result.stdout == b""
@@ -310,16 +310,16 @@ def test_wasm_interpreter(entry, wasm, tmp_path):
     source.write_text('''include "stdio.nara"
 include "malloc.nara"
 include "./std/stdio.nara"
-argc print argv 1 + ?? puts
+argc println argv 1 + ?? puts
 getchar putchar
-"main.nara" fopenr print
-sys_fork print
-3 NULL 0 sys_read print
-time 0 > print
+"main.nara" fopenr println
+sys_fork println
+3 NULL 0 sys_read println
+time 0 > println
 2 8 calloc ptr@int64 let p
 p 1 + 42 !!
 p 70000 realloc ptr@int64 let q
-q 1 + ?? print
+q 1 + ?? println
 q free
 "error" eprints 7 exit
 ''')
@@ -329,8 +329,8 @@ q free
     assert result.stdout == b"2\ntwo words\nZ-38\n-38\n-9\n1\n42\n"
     assert result.stderr == b"error"
 
-    source.write_text("42 print 1 0 / print\n")
+    source.write_text("42 __builtin_print_int__ 1 0 / __builtin_print_int__\n")
     result = subprocess.run(args, cwd=tmp_path, capture_output=True, timeout=10)
     assert result.returncode == 1
     assert result.stdout == b"42\n"
-    assert result.stderr == b"main.nara:1:14: runtime error: division by zero\n"
+    assert result.stderr == b"main.nara:1:30: runtime error: division by zero\n"

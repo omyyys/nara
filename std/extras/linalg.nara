@@ -744,7 +744,7 @@ func Matrix.eq? a ptr@Matrix b ptr@Matrix tolerance float64 : bool in
     true
 end
 
-func Matrix.put m ptr@Matrix : in
+func Matrix.println m ptr@Matrix : in
     0 let i
     while i m Matrix.rows ?? < do
         0 let j
