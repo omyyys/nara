@@ -1,0 +1,2 @@
+3:6: error: duplicate function: show
+duplicate_struct_overload.nara:2:1: note: first defined here

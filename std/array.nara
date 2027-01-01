@@ -115,3 +115,19 @@ end
 func Array.sort@T comp ptr@Comparator@T a ptr@Array@T : in
     a Array.items comp quicksort
 end
+
+func print@T xs ptr@Array@T : in
+    "[ " print
+    for xs Array.items x do
+        x print " " print
+    end
+    "]" print
+end
+
+func fprint@T fd int64 xs ptr@Array@T : in
+    fd "[ " fprint
+    for xs Array.items x do
+        fd x fprint fd " " fprint
+    end
+    fd "]" fprint
+end

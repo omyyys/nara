@@ -33,6 +33,54 @@ func open_type? int64 : bool in
     false
 end
 
+func valid_overload? fn ptr@Function : bool in
+    if fn generic? ! then true return end
+
+    false let found
+    0 let i
+    while i fn Function.arity ?? < do
+        fn Function.inputs ?? i + ?? let kind
+        if kind open_type? then
+            if found kind pointee struct_type? ! || then false return end
+            kind pointee struct_function let param
+            fn Function.type_param_count ?? let n
+            if param Function.type_param_count ?? n != then false return end
+            if param Function.type_args ?? fn Function.type_args ?? n sizeof@int64 * memeq? ! then false return end
+            true let found
+        end
+        i 1 + let i
+    end
+    found
+end
+
+; One struct pointer supplies all type arguments in declaration order.
+func overload_args fn ptr@Function args ptr@int64 : ptr@int64 in
+    NULL ptr@int64 let choices
+    0 let i
+    while i fn Function.arity ?? < do
+        fn Function.inputs ?? i + ?? let declared
+        args i + ?? let actual
+        if declared open_type? then
+            if actual pointee struct_type? ! then NULL ptr@int64 return end
+            actual pointee struct_function let param
+            if declared pointee struct_function Function.template ?? param Function.template ?? != then
+                NULL ptr@int64 return
+            end
+            param Function.type_args ?? let choices
+        elif declared actual != then
+            NULL ptr@int64 return
+        end
+        i 1 + let i
+    end
+    choices
+end
+
+func same_inputs? fn ptr@Function other ptr@Function : bool in
+    if fn generic? other generic? != then false return end
+    if fn generic? then fn other Function.inputs ?? overload_args NULL != return end
+    fn Function.inputs ?? other Function.inputs ?? fn Function.arity ?? sizeof@int64 * memeq?
+end
+
 func substitute_type kind int64 args ptr@int64 : int64 in
     if kind open_type? ! then kind return end
 
@@ -158,27 +206,29 @@ func first_unknown fn ptr@Function : int64 in
     i
 end
 
-; Returns false when some types are left to infer
-func explicit_types ins ptr@Instruction fn ptr@Function : bool in
+func prepare_choices ins ptr@Instruction fn ptr@Function : bool in
     clear_choices
     ins fix_choices
     fixed_choices ?? let fixed
     fn Function.type_param_count ?? fixed - let n
 
-    ins Instruction.value ?? let list
-    if list 0 = then n 0 = return end
+    ins Instruction.value ?? ptr@int64 let args
+    if args NULL = then true return end
+    if args 1 - ?? n != then false return end
+    type_choices fixed + args n sizeof@int64 * memcpy
+    true
+end
 
-    list ptr@int64 let args
-    args 1 - ?? let count
-    if count n != then
+; Returns false when some types are left to infer
+func explicit_types ins ptr@Instruction fn ptr@Function : bool in
+    if ins fn prepare_choices ! then
         ins lowering_diagnostic
-        ins Instruction.word ?? ins Instruction.length ?? n count type_count_error
+        ins Instruction.word ?? ins Instruction.length ?? fn Function.type_param_count ?? fixed_choices ?? -
+        ins Instruction.value ?? ptr@int64 1 - ?? type_count_error
         abandon
         true return
     end
-
-    type_choices fixed + args n sizeof@int64 * memcpy
-    true
+    fn first_unknown fn Function.type_param_count ?? =
 end
 
 func infer_list ins ptr@Instruction declared ptr@int64 n int64 actual ptr@int64 m int64 : bool in

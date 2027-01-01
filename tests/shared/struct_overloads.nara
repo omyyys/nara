@@ -1,0 +1,47 @@
+include "array.nara"
+
+struct Box@T in value T end
+
+func print@T box ptr@Box@T : in
+    '<' print box Box.value ?? print '>' print
+end
+
+func print ptr@Box@char : in drop "special" print end
+
+var box Box@char
+box Box.value 'x' !!
+box println
+box print@char '\n' print
+
+var n Box@int64
+n Box.value 42 !!
+var boxes Array@ptr@Box@int64
+boxes n Array.push
+boxes println
+
+typealias Words Array@string
+functype Writer ptr@Words : end
+var words Words
+words println
+words "hello" Array.push
+words "world" Array.push
+words Writer.print () '\n' print
+
+var rows Array@ptr@Words
+rows words Array.push
+rows println
+STDOUT rows fprintln
+NULL println
+
+struct Pair@A@B in first A second B end
+func read@A@B ptr@Pair@A@B : B in Pair.second ?? end
+func read@T ptr@Box@T : T in Box.value ?? end
+
+var p Pair@int64@char
+p Pair.second 'y' !!
+p read println
+n read println
+
+rows Array.free
+words Array.free
+boxes Array.free

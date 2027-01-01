@@ -188,6 +188,11 @@ func resolve_function ins ptr@Instruction : int64 in
     end
 
     if ins Instruction.value ?? 0 != index function_at generic? ! && then
+        index function_at Function.overload ?? let next
+        while next do
+            if next function_at generic? then index return end
+            next function_at Function.overload ?? let next
+        end
         ins "function is not generic: " unresolved
         0 return
     end
@@ -207,23 +212,48 @@ func call_types stack int64 fn ptr@Function : int64 in
     stack
 end
 
+func matches_choices? ins ptr@Instruction fn ptr@Function choices ptr@int64 : bool in
+    if ins fn prepare_choices ! then false return end
+    if ins Instruction.value ?? then fn Function.type_param_count ?? else fixed_choices ?? end let n
+    choices type_choices n sizeof@int64 * memeq?
+end
+
 func select_overload ins ptr@Instruction index int64 args ptr@int64 n int64 : int64 in
     0 let candidate
     false let ambiguous
+    0 let template
+    NULL ptr@int64 let choices
 
     while index do
         index function_at let fn
         if fn Function.arity ?? n = then
-            if fn Function.inputs ?? args n sizeof@int64 * memeq? then index return end
-            if fn args compatible_inputs? then
-                if candidate then true let ambiguous end
-                index let candidate
+            if fn generic? then
+                fn args overload_args let inferred
+                if inferred NULL != then
+                    if ins fn inferred matches_choices? then
+                        template 0 != let ambiguous
+                        index let template
+                        inferred let choices
+                    end
+                end
+            elif ins Instruction.value ?? 0 = then
+                if fn Function.inputs ?? args n sizeof@int64 * memeq? then index return end
+                if template 0 = fn args compatible_inputs? && then
+                    if candidate then true let ambiguous end
+                    index let candidate
+                end
             end
         end
         fn Function.overload ?? let index
     end
 
-    if candidate 0 != ambiguous ! && then candidate return end
+    if ambiguous ! then
+        if template then
+            type_choices choices template function_at Function.type_param_count ?? sizeof@int64 * memcpy
+            ins template instantiate return
+        end
+        if candidate then candidate return end
+    end
 
     ins lowering_diagnostic
     if ambiguous then "ambiguous overload for " else "no matching overload for " end eprint

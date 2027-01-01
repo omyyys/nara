@@ -790,17 +790,16 @@ func link_overload pos ptr@Position name ptr@Instruction fn ptr@Function : in
 
     if name private_name? other private_name? != then
         pos name "duplicate function: " other check_conflict
-    elif fn generic? previous generic? || then
+    elif fn valid_overload? previous valid_overload? && ! then
         pos name "cannot overload generic function: " other check_conflict
     elif fn Function.arity ?? previous Function.arity ?? != then
         pos name "overloads must have the same arity: " other check_conflict
     end
 
     fn Function.overload index !!
-    fn Function.arity ?? sizeof@int64 * let size
     while index do
         index function_at let previous
-        if fn Function.inputs ?? previous Function.inputs ?? size memeq? then
+        if fn previous same_inputs? then
             pos name "duplicate function: " previous Function.start ?? instruction check_conflict
         end
         previous Function.overload ?? let index

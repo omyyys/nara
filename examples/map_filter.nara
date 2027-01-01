@@ -5,16 +5,6 @@ func even? int64 : bool in 2 % 0 = end
 func half int64 : float64 in float64 2.0 / end
 func add int64 int64 : int64 in + end
 
-func print_ints xs ptr@Array@int64 : in
-    "[ " print
-
-    for xs Array.items x do
-        x print " " print
-    end
-
-    "]" println
-end
-
 var xs Array@int64
 var squares Array@int64
 var evens Array@int64
@@ -27,13 +17,13 @@ Predicate.even? squares evens Array.filter
 Mapper.half xs halves Array.map
 
 "numbers: " print
-xs print_ints
+xs println
 
 "squares: " print
-squares print_ints
+squares println
 
 "even squares: " print
-evens print_ints
+evens println
 
 "sum of squares: " print
 Folder.add 0 squares Array.fold println

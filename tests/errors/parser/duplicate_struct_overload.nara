@@ -1,0 +1,3 @@
+struct Box@T in value T end
+func show@T ptr@Box@T : in drop end
+func show@U ptr@Box@U : int64 in drop 0 end

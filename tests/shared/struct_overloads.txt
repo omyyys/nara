@@ -1,0 +1,10 @@
+special
+<x>
+[ <42> ]
+[ ]
+[ hello world ]
+[ [ hello world ] ]
+[ [ hello world ] ]
+0x0
+y
+42

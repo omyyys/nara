@@ -1,0 +1,8 @@
+struct Box@T in value T end
+func choose@T ptr@Box@T ptr@Box@char : in drop drop end
+func choose@T ptr@Box@int64 ptr@Box@T : in drop drop end
+
+var a Box@int64
+var b Box@char
+func ambiguous : in a b choose end
+func mismatch : in a b choose@float64 end

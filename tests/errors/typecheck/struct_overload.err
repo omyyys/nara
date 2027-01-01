@@ -1,0 +1,3 @@
+7:25: type error: ambiguous overload for choose with arguments [ptr@Box@int64, ptr@Box@char]
+struct_overload.nara:8:24: type error: no matching overload for choose with arguments [ptr@Box@int64, ptr@Box@char]
+2 errors

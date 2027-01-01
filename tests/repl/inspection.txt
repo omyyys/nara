@@ -30,3 +30,4 @@ narai> usage: :type EXPR
 narai> usage: :info NAME
 narai> usage: :info NAME
 narai> 13
+narai> narai> func identity@int64 [ptr@Box@int64] : [int64]

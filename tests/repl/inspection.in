@@ -34,3 +34,5 @@ func identity char : char in end
 :info
 :info n N
 n + identity println
+func identity@T ptr@Box@T : T in Box.value ?? end
+:info identity@int64

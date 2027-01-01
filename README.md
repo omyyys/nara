@@ -100,7 +100,7 @@ narai> 3 / println
 10
 ```
 
-`:type EXPR` shows the resulting stack types without executing the expression. `:info NAME` displays a function signature, struct layout, or the type of a binding or constant. For an [overloaded function](#function-overloading), it lists all visible signatures.
+`:type EXPR` shows the resulting stack types without executing the expression. `:info NAME` displays a function signature, struct layout, or the type of a binding or constant. For an [overloaded function](#function-overloading), it lists all visible signatures. Explicit type arguments filter the list to signatures that accept them.
 
 ```text
 narai> func square int64 : int64 in dup * end
@@ -451,11 +451,34 @@ func twice float64 : float64 in dup + end
 1.25 twice println   ; 2.5000000000
 ```
 
-The compiler selects an overload from the types on top of the stack. An exact match wins. Otherwise, the compiler reports an error unless exactly one overload is compatible.
+The compiler matches the input types on top of the stack in order of preference.
 
-For example, a `ptr@char` argument selects a `ptr@char` overload ahead of `ptr@any`. If only `ptr@char` and `ptr@int64` overloads exist, passing `NULL` is ambiguous because its type is `ptr@any`.
+1. A concrete overload with exactly those input types.
+2. A generic struct overload whose inputs match exactly after substitution.
+3. A compatible concrete overload, such as one accepting `ptr@any`.
 
-Generic functions cannot be overloaded, but their bodies can call overloaded functions. The compiler resolves those calls when it instantiates the generic, as in [`println@T` and `fprintln@T`](#printing-values).
+The first level with a match must have exactly one candidate. For example, if only `ptr@char` and `ptr@int64` overloads exist, passing `NULL` is ambiguous because its type is `ptr@any`.
+
+A generic overload must take one pointer to a generic struct that supplies all the function’s type parameters directly and in declaration order, as in `ptr@Pair@A@B` for `func show@A@B`. All other inputs must be concrete. Renaming type parameters does not distinguish overloads.
+
+```nara
+include "stdio.nara"
+
+struct Box@T in value T end
+
+func print@T box ptr@Box@T : in
+    '<' print box Box.value ?? print '>' print
+end
+
+func print ptr@Box@char : in drop "special" print end
+
+var box Box@char
+box Box.value 'x' !!
+box println              ; special
+box print@char '\n' print  ; <x>
+```
+
+Explicit type arguments restrict the call to generic overloads. Here `print@char` selects the generic box printer. When the compiler instantiates its body, it resolves the inner `print` on the stored value to the `char` overload.
 
 ### Struct functions
 
@@ -753,7 +776,7 @@ math::PI math::cos putf64       ; -1.0000000000
 | [`assert.nara`](std/assert.nara) | Runtime checks with `assert` and `assert_msg`. |
 | [`malloc.nara`](std/malloc.nara) | `malloc`, `calloc`, `realloc`, `free`, and heap inspection with `malloc_validate` and `malloc_stats`. |
 | [`buffer.nara`](std/buffer.nara) | Growable byte buffers with a trailing null byte. |
-| [`array.nara`](std/array.nara) | Growable typed arrays (`Array@T`) with bounds-checked access, `Array.items` for looping with `for`, `Array.map`, `Array.filter`, and `Array.fold`. |
+| [`array.nara`](std/array.nara) | Growable typed arrays (`Array@T`) with bounds-checked access, `Array.items` for looping with `for`, `Array.map`, `Array.filter`, and `Array.fold`. Includes [array printing](#printing-values). |
 | [`math.nara`](std/math.nara) | Mathematical constants and functions, including trigonometry, powers, and logarithms. |
 | [`net.nara`](std/net.nara) | IPv4 addresses, byte order conversion, and TCP and UDP sockets. |
 | [`random.nara`](std/random.nara) | Seeded pseudorandom integers and floating-point values. |
@@ -790,11 +813,29 @@ STDOUT "done" fprintln        ; done
 | `float64` | Ten fractional digits for finite values, or `inf`, `-inf`, `nan` |
 | `char` | One byte |
 | `string` (`ptr@char`) | Bytes up to the first null byte |
+| `ptr@Array@T` with `array.nara` | Space-separated elements in brackets, or `[ ]` for an empty array |
 | Other pointers | Hexadecimal address with a `0x` prefix, unless a more specific overload exists |
 
 All six printers treat `ptr@char` as a null-terminated string. To print the address instead, cast the pointer to `ptr@any`, as in `text ptr@any println`.
 
 `print` and `fprint` are [overloaded](#function-overloading). The other four functions infer `T` from the value. `println@T` calls `print`, while `fprintln@T`, `eprint@T`, and `eprintln@T` use `fprint`. The stderr functions supply `STDERR` as the descriptor.
+
+`array.nara` defines `print@T` and `fprint@T` for `ptr@Array@T`. Each calls the corresponding printer for each element, so arrays of pointers to other arrays print recursively.
+
+```nara
+include "array.nara"
+
+var xs Array@int64
+xs [ 1 2 3 ] Array.append
+xs println             ; [ 1 2 3 ]
+
+var rows Array@ptr@Array@int64
+rows xs Array.push
+STDOUT rows fprintln   ; [ [ 1 2 3 ] ]
+
+rows Array.free
+xs Array.free
+```
 
 To format a struct for all destinations, define a global `fprint` overload for its pointer type and have `print` call it with `STDOUT`. 
 

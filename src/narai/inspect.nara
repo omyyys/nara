@@ -65,14 +65,10 @@ func show_layout kind int64 : in
     end
 end
 
-func show_function tok ptr@Token ins ptr@Instruction fn ptr@Function : in
+func show_function ins ptr@Instruction fn ptr@Function : in
     var instance Function
     fn let signature
-    tok ins read_instruction
-    if ins Instruction.value ?? then program 0 resolve_layouts end
-    ins fn explicit_types let complete
-    stop_on_errors
-    if fn generic? complete && then
+    if fn generic? fn first_unknown fn Function.type_param_count ?? = && then
         instance Function.type_args type_choices !!
         ins instance fn instance_signature
         stop_on_errors
@@ -131,11 +127,20 @@ func inspect_name text string : in
         text bindings slot + Binding.kind ?? show_named_type return
     elif constant 0 != plain len = && then
         "const " print text constants constant + Constant.kind ?? show_named_type return
+
     elif function then
+        tok ins read_instruction
+        if ins Instruction.value ?? then program 0 resolve_layouts end
+        false let shown
         while function do
-            tok ins function function_at show_function
-            function function_at Function.overload ?? let function
+            function function_at let fn
+            if ins fn prepare_choices then
+                ins fn show_function
+                true let shown
+            end
+            fn Function.overload ?? let function
         end
+        if shown ! then ins "no matching type arguments for " unresolved end
         return
     end
 
