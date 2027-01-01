@@ -81,6 +81,7 @@ inf neg math::atan math::PI_2 neg = "atan of negative infinity" assert_msg
 
 -9223372036854775808 puti64
 -9223372036854775808 printi64 '\n' putchar
+NULL printptr ' ' putchar -1 ptr@char putptr
 10752 wait_exit_code 42 = "exit status" assert_msg
 131071 wait_exit_code 255 = "exit status mask" assert_msg
 

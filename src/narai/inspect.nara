@@ -19,7 +19,8 @@ end
 func show_value value int64 kind int64 : in
     if kind TYPE_FLOAT64 = then value bitcast@int64@float64 printf64
     elif kind TYPE_CHAR = then value char show_char
-    elif kind pointer_type? kind TYPE_UINT64 = || then value print_uint64
+    elif kind pointer_type? then value ptr@any printptr
+    elif kind TYPE_UINT64 = then value print_uint64
     else value printi64 end
 end
 

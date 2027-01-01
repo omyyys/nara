@@ -12,6 +12,6 @@ drop
 reach
 :s
 :reset
-0 ptr@char
+0 ptr@char 0xabc ptr@int64
 :s
 :quit

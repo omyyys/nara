@@ -218,11 +218,25 @@ func putf64 float64 : in
     printf64 '\n' putchar 
 end
 
-func putptr ptr@any : in
-    int64 let as_int
+func printptr ptr@any : in
+    int64 uint64 let address
     declare hex_buf char stdio::INT64_HEX_DIGITS 1 +
-    as_int hex_buf string::HEX_BASE itos
-    "0x" prints hex_buf puts
+    stdio::INT64_HEX_DIGITS let i
+    hex_buf i '\0' at!!
+
+    while true do
+        i 1 - let i
+        address string::HEX_BASE uint64 % int64 let digit
+        hex_buf i "0123456789abcdef" digit at?? at!!
+        address string::HEX_BASE uint64 / let address
+        if address 0 uint64 = then break end
+    end
+
+    "0x" prints hex_buf i + prints
+end
+
+func putptr ptr@any : in
+    printptr '\n' putchar
 end
 
 func fopenr string : int64 in

@@ -10,4 +10,5 @@ narai> narai> narai>   2  uint64  18446744073709551615  <- top
   1  int8  -1
   0  char  '\n'
 narai> []
-narai> narai>   0  ptr@char  0  <- top
+narai> narai>   1  ptr@int64  0xabc  <- top
+  0  ptr@char  0x0
