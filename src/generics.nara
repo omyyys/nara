@@ -196,15 +196,7 @@ func infer_call ins ptr@Instruction fn ptr@Function stack int64 : in
     stack type_depth n >= let matches
 
     if matches then
-        actual_args_table n Table.ensure
-        stack let rest
-        n let i
-        while i do
-            i 1 - let i
-            actual_args i + rest top_type !!
-            rest pop_type let rest
-        end
-        ins fn Function.inputs ?? n actual_args n infer_list let matches
+        ins fn Function.inputs ?? n stack n call_arguments n infer_list let matches
     end
 
     if matches ! then

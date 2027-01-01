@@ -1,0 +1,2 @@
+4:6: error: duplicate function: choose
+overload_inputs.nara:2:1: note: first defined here

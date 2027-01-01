@@ -275,6 +275,8 @@ func reserved_word tok ptr@Token : char in
     if tok "argv" word_is? then OP_ARGV return end
     if tok "envp" word_is? then OP_ENVP return end
     if tok syscall_arity 0 >= then OP_SYSCALL return end
+    if tok "__builtin_print_int__" word_is? then PRINT_INT return end
+    if tok "print" word_is? then PRINT_INT return end
     if tok "__builtin_popcount__" word_is? then OP_POPCOUNT return end
     if tok "__builtin_ctz__" word_is? then OP_CTZ return end
     if tok "__builtin_clz__" word_is? then OP_CLZ return end
@@ -311,7 +313,6 @@ func reserved_word tok ptr@Token : char in
     if tok "do" word_is? then OP_DO return end
     if tok "break" word_is? then OP_BREAK return end
     if tok "continue" word_is? then OP_CONTINUE return end
-    if tok "print" word_is? then PRINT_INT return end
     if tok "dup" word_is? then OP_DUP return end
     if tok "drop" word_is? then OP_DROP return end
     if tok "swap" word_is? then OP_SWAP return end
@@ -352,6 +353,7 @@ end
 struct Function in
     space ptr@Instruction
     previous int64
+    overload int64
     start int64
     finish int64
     inputs ptr@int64
@@ -774,11 +776,36 @@ func check_conflict pos ptr@Position name ptr@Instruction message string other p
     1 exit
 end
 
-func check_duplicate pos ptr@Position name ptr@Instruction message string : in
-    name find_function let index
-    if index then pos name message index function_at Function.start ?? instruction check_conflict end
+func check_constant_conflict pos ptr@Position name ptr@Instruction message string : in
     name find_constant let index
     if index then pos name message constants index + Constant.name ?? instruction check_conflict end
+end
+
+func link_overload pos ptr@Position name ptr@Instruction fn ptr@Function : in
+    name find_function let index
+    if index 0 = then return end
+
+    index function_at let previous
+    previous Function.start ?? instruction let other
+    if other Instruction.pos Position.file ?? name private_name? in_scope? ! then return end
+
+    if name private_name? other private_name? != then
+        pos name "duplicate function: " other check_conflict
+    elif fn generic? previous generic? || then
+        pos name "cannot overload generic function: " other check_conflict
+    elif fn Function.arity ?? previous Function.arity ?? != then
+        pos name "overloads must have the same arity: " other check_conflict
+    end
+
+    fn Function.overload index !!
+    fn Function.arity ?? sizeof@int64 * let size
+    while index do
+        index function_at let previous
+        if fn Function.inputs ?? previous Function.inputs ?? size memeq? then
+            pos name "duplicate function: " previous Function.start ?? instruction check_conflict
+        end
+        previous Function.overload ?? let index
+    end
 end
 
 func private_owner? ins ptr@Instruction : bool in
@@ -796,16 +823,12 @@ func parse_signature lexer ptr@Lexer ins ptr@Instruction start int64 : int64 in
     ins Instruction.length name Token.length ?? !!
 
     ins private_declaration ?? ins private_owner? || mark_private
-    name Token.pos ins "duplicate function: " check_duplicate
+    name Token.pos ins "duplicate function: " check_constant_conflict
 
     new_function let fn
     ins Instruction.value function_count !!
     fn Function.space current_namespace ?? !!
     fn Function.start start !!
-
-    ins function_head let head
-    fn Function.previous head ?? !!
-    head function_count !!
 
     generic_index 0 !!
     tok name_length let len
@@ -815,6 +838,12 @@ func parse_signature lexer ptr@Lexer ins ptr@Instruction start int64 : int64 in
 
     lexer fn OP_IN start 2 + parse_types let named
     start instruction let ins
+    name Token.pos ins fn link_overload
+
+    ins function_head let head
+    fn Function.previous head ?? !!
+    head function_count !!
+
     if named 0 = then 0 return end
 
     ins 1 + let binding

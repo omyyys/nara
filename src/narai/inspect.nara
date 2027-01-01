@@ -132,7 +132,11 @@ func inspect_name text string : in
     elif constant 0 != plain len = && then
         "const " prints text constants constant + Constant.kind ?? show_named_type return
     elif function then
-        tok ins function function_at show_function return
+        while function do
+            tok ins function function_at show_function
+            function function_at Function.overload ?? let function
+        end
+        return
     end
 
     text plain find_type drop let kind

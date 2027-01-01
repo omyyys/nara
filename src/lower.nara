@@ -207,12 +207,48 @@ func call_types stack int64 fn ptr@Function : int64 in
     stack
 end
 
+func select_overload ins ptr@Instruction index int64 args ptr@int64 n int64 : int64 in
+    0 let candidate
+    false let ambiguous
+
+    while index do
+        index function_at let fn
+        if fn Function.arity ?? n = then
+            if fn Function.inputs ?? args n sizeof@int64 * memeq? then index return end
+            if fn args compatible_inputs? then
+                if candidate then true let ambiguous end
+                index let candidate
+            end
+        end
+        fn Function.overload ?? let index
+    end
+
+    if candidate 0 != ambiguous ! && then candidate return end
+
+    ins lowering_diagnostic
+    if ambiguous then "ambiguous overload for " else "no matching overload for " end eprints
+    ins write_name " with arguments " eprints args n print_signature "" eputs
+    abandon
+    0
+end
+
 func lower_call ins ptr@Instruction stack int64 : int64 in
     ins resolve_function let index
     if index 0 = then stack return end
 
     index function_at let fn
-    if fn generic? then
+    if fn Function.overload ?? then
+        fn Function.arity ?? let n
+        if stack type_depth n < then
+            validate_pending
+            fn ins stack check_call
+            abandoned true !!
+            stack return
+        end
+
+        ins index stack n call_arguments n select_overload let index
+        if index 0 = then stack return end
+    elif fn generic? then
         if ins fn explicit_types ! then ins fn stack infer_call end
         ins index instantiate let index
         if index 0 = then stack return end
@@ -305,7 +341,16 @@ func lower_reference ins ptr@Instruction stack int64 owner int64 prefix int64 : 
     if index 0 = then stack return end
 
     index function_at let fn
-    if fn generic? then
+    if fn Function.overload ?? then
+        if owner open_type? then
+            ins "overloaded reference requires a concrete function type: " unresolved
+            stack return
+        end
+        ins owner call_signature let expected
+        if abandoned ?? then stack return end
+        ins index expected Function.inputs ?? expected Function.arity ?? select_overload let index
+        if index 0 = then stack return end
+    elif fn generic? then
         if ins fn explicit_types owner open_type? || ! then ins fn ins owner call_signature infer_reference end
         ins index instantiate let index
     end

@@ -68,7 +68,9 @@ func parse_constant lexer ptr@Lexer start int64 : int64 in
     tok check_plain_name
     declared name read_instruction
     name private_declaration ?? mark_private
-    tok Token.pos name "duplicate constant: " check_duplicate
+    name find_function let index
+    if index then tok Token.pos name "duplicate constant: " index function_at Function.start ?? instruction check_conflict end
+    tok Token.pos name "duplicate constant: " check_constant_conflict
     bindings global_names ?? name lookup let previous
     if previous then
         tok Token.pos name "cannot redefine binding: " bindings previous + Binding.name ?? instruction check_conflict

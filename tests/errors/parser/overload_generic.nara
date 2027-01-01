@@ -1,0 +1,2 @@
+func same@T T : T in end
+func same int64 : int64 in end

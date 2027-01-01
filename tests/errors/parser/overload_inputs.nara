@@ -1,0 +1,4 @@
+typealias Count int64
+func choose int64 : int64 in end
+func choose char : char in end
+func choose Count : float64 in float64 end

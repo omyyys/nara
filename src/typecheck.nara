@@ -271,6 +271,25 @@ end
 var actual_args_table Table@int64
 func actual_args : ptr@int64 in actual_args_table Table.data ?? end
 
+func call_arguments stack int64 n int64 : ptr@int64 in
+    actual_args_table n Table.ensure
+    while n do
+        n 1 - let n
+        actual_args n + stack top_type !!
+        stack pop_type let stack
+    end
+    actual_args
+end
+
+func compatible_inputs? fn ptr@Function args ptr@int64 : bool in
+    0 let i
+    while i fn Function.arity ?? < do
+        if fn Function.inputs ?? i + ?? args i + ?? compatible? ! then false return end
+        i 1 + let i
+    end
+    true
+end
+
 func check_call fn ptr@Function ins ptr@Instruction stack int64 : in
     fn Function.arity ?? let n
     fn Function.inputs ?? let inputs
@@ -284,24 +303,12 @@ func check_call fn ptr@Function ins ptr@Instruction stack int64 : in
         return
     end
 
-    actual_args_table n Table.ensure
-    n let i
-    true let matches
-
-    while i do
-        i 1 - let i
-        actual_args i + stack top_type !!
-
-        if inputs i + ?? stack top_type compatible? ! then false let matches end
-
-        stack pop_type let stack
-    end
-
-    if matches ! then
+    stack n call_arguments let args
+    if fn args compatible_inputs? ! then
         ins Instruction.pos "type error" diagnostic
         "function " eprints ins write_name
         " expects arguments " eprints inputs n print_signature
-        " but got " eprints actual_args n print_signature
+        " but got " eprints args n print_signature
         "" eputs add_error
     end
 end
@@ -313,11 +320,7 @@ func check_reference ins ptr@Instruction owner int64 : in
     fn Function.results ?? let results
     n expected Function.arity ?? = results expected Function.results ?? = && let matches
 
-    0 let i
-    while matches i n < && do
-        fn Function.inputs ?? i + ?? expected Function.inputs ?? i + ?? compatible? let matches
-        i 1 + let i
-    end
+    if matches then fn expected Function.inputs ?? compatible_inputs? let matches end
 
     0 let i
     while matches i results < && do

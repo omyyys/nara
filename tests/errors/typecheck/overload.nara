@@ -1,0 +1,6 @@
+func show ptr@int64 : in drop end
+func show ptr@char : in drop end
+
+func missing : in 1 show end
+func ambiguous : in 0 ptr@any show end
+func empty : in show end

@@ -1,0 +1,4 @@
+4:21: type error: no matching overload for show with arguments [int64]
+overload.nara:5:31: type error: ambiguous overload for show with arguments [ptr@any]
+overload.nara:6:17: type error: function show requires 1 arguments but stack only has 0
+3 errors

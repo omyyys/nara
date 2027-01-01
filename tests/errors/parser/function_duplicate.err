@@ -1,2 +1,2 @@
-5:6: error: duplicate function: f
+5:6: error: overloads must have the same arity: f
 function_duplicate.nara:1:1: note: first defined here
