@@ -19,10 +19,10 @@ struct Point in
 end
 
 DOUBLE println
-RATIO putf64
-LETTER putchar '\n' putchar
-GREETING puts
-ALIAS ?? putchar '\n' putchar
+RATIO println
+LETTER println
+GREETING println
+ALIAS ?? println
 SMALL 1 uint8 + println
 MASK println
 NEGATIVE println
@@ -69,8 +69,8 @@ end
 
 geo::SIZE println
 geo::limit println
-geo::inner::both puts println
-geo::inner::NAME puts
+geo::inner::both println println
+geo::inner::NAME println
 
 ; A macro is still text, and can use a constant or be used by one.
 define TWICE 2 *

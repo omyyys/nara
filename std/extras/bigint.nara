@@ -241,17 +241,15 @@ func BigInt.mod ptr@BigInt ptr@BigInt ptr@BigInt : in
     quotient BigInt.clear
 end
 
-func BigInt.print a ptr@BigInt : in
-    if a BigInt.negative ?? then '-' putchar end
+func fprint fd int64 a ptr@BigInt : in
+    if a BigInt.negative ?? then fd '-' fprint end
     a BigInt.length ?? let i
-    if i 0 = then '0' putchar return end
+    if i 0 = then fd '0' fprint return end
 
     while i 0 > do
         i 1 - let i
-        a BigInt.digits ?? i at?? '0' + putchar
+        fd a BigInt.digits ?? i at?? '0' + fprint
     end
 end
 
-func BigInt.println ptr@BigInt : in
-    BigInt.print '\n' putchar
-end
+func print ptr@BigInt : in STDOUT swap fprint end

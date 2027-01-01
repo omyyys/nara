@@ -48,15 +48,15 @@ func save_history : int64 in
     history_count ?? let n
     if n 0 = then NO_HISTORY return end
     "narai history" 0 sys_memfd_create let fd
-    if fd 0 < then "narai: cannot create history file" eputs 1 exit end
+    if fd 0 < then "narai: cannot create history file" eprintln 1 exit end
     if n HISTORY_LIMIT > then HISTORY_LIMIT let n end
     while n do
         n previous_input let line
         line strlen 1 + let size
-        if fd line size sys_write size != then "narai: cannot save history" eputs 1 exit end
+        if fd line size sys_write size != then "narai: cannot save history" eprintln 1 exit end
         n 1 - let n
     end
-    if fd 0 SEEK_SET sys_lseek 0 != then "narai: cannot rewind history" eputs 1 exit end
+    if fd 0 SEEK_SET sys_lseek 0 != then "narai: cannot rewind history" eprintln 1 exit end
     fd
 end
 
@@ -118,7 +118,7 @@ private func display_text first string last string : in
         first '\t' int64 last first - memchr ptr@char let tab
         if tab NULL = then STDOUT first last first - sys_write drop return end
         STDOUT first tab first - sys_write drop
-        ' ' putchar
+        ' ' print
         tab 1 + let first
     end
 end
@@ -153,14 +153,14 @@ private func edit_line prompt string offset int64 : int64 in
     line let finish
     0 let distance
     0 let saved_cursor
-    prompt prints
+    prompt print
 
     while true do
         STDIN terminal::read_key let key
         if key 0 < then READ_ERROR return end
         if key 0 = then drain_stdin_line INVALID_BYTE return end
         if key terminal::KEY_EOF = key CTRL_D = finish line = && || then END_OF_INPUT return end
-        if key CTRL_C = then "^C" prints CANCEL_LINE return end
+        if key CTRL_C = then "^C" print CANCEL_LINE return end
         if key '\n' = key '\r' = || then finish line - return end
         prompt display_width let width
 
@@ -206,7 +206,7 @@ private func edit_line prompt string offset int64 : int64 in
             p let finish
 
         elif key CTRL_L = then
-            terminal::clear_screen terminal::home prompt prints
+            terminal::clear_screen terminal::home prompt print
 
         elif key '\t' = key ' ' >= key BYTE_MAX <= && || then
             if finish source - 1 + input_capacity ?? = then
@@ -222,7 +222,7 @@ private func edit_line prompt string offset int64 : int64 in
             p 1 + let p
             finish 1 + let finish
             if p finish = p line - width <= && then
-                if key '\t' = then ' ' else key char end putchar
+                if key '\t' = then ' ' else key char end print
                 continue
             end
 
@@ -238,17 +238,17 @@ func read_line prompt string offset int64 : int64 in
     if STDOUT terminal::isatty? then
         if STDIN saved terminal::begin_edit then
             prompt offset edit_line let n
-            if STDIN saved terminal::setattr 0 < then "narai: cannot restore terminal" eputs 1 exit end
-            '\n' putchar
+            if STDIN saved terminal::setattr 0 < then "narai: cannot restore terminal" eprintln 1 exit end
+            '\n' print
 
-            if n READ_ERROR = then "narai: cannot read input" eputs 1 exit end
-            if n INVALID_BYTE = then "narai: invalid source byte" eputs INVALID_LINE return end
+            if n READ_ERROR = then "narai: cannot read input" eprintln 1 exit end
+            if n INVALID_BYTE = then "narai: invalid source byte" eprintln INVALID_LINE return end
             if n 0 < then n return end
             source offset + remember
             offset n + return
         end
     end
 
-    prompt prints
+    prompt print
     offset read_stream_line
 end

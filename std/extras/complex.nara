@@ -106,16 +106,14 @@ func Complex.exp ptr@Complex result ptr@Complex : in
     result Complex.set
 end
 
-func Complex.print ptr@Complex : in
-    Complex.parts let x y
+func fprint fd int64 z ptr@Complex : in
+    z Complex.parts let x y
 
     if y 0.0 >= then
-        x printf64 " + " prints y printf64 'i' putchar
+        fd x fprint fd " + " fprint fd y fprint fd 'i' fprint
     else
-        x printf64 " - " prints y neg printf64 'i' putchar
+        fd x fprint fd " - " fprint fd y neg fprint fd 'i' fprint
     end
 end
 
-func Complex.println ptr@Complex : in
-    Complex.print '\n' putchar
-end
+func print ptr@Complex : in STDOUT swap fprint end

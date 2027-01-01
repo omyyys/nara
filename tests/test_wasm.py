@@ -38,7 +38,7 @@ func square int64 : int64 in
     dup *
 end
 
-5 square puti64
+5 square println
 ''')
     wasm("--keep-asm", source.name)
     binary = source.with_suffix(".wasm")
@@ -48,8 +48,8 @@ end
 
     source.write_text(source.read_text() + '''
 func unused : in argc __builtin_print_int__ end
--42 puti64 0 __builtin_print_int__ -9223372036854775808 __builtin_print_int__ 9223372036854775807 __builtin_print_int__
-"error" eprints
+-42 println 0 __builtin_print_int__ -9223372036854775808 __builtin_print_int__ 9223372036854775807 __builtin_print_int__
+"error" eprint
 ''')
     result = wasm("--keep-asm", "--output", "custom.wasm", "-r", source.name)
     assert result.stdout == b"25\n-42\n0\n-9223372036854775808\n9223372036854775807\n"
@@ -63,13 +63,13 @@ def test_wasm_inputs(wasm, tmp_path):
 argc println
 1 let i
 while i argc < do
-    argv i + ?? puts
+    argv i + ?? println
     i 1 + let i
 end
 argv argc + ?? NULL = println
 0 let j
 while envp j + ?? NULL != do
-    envp j + ?? puts
+    envp j + ?? println
     j 1 + let j
 end
 j println
@@ -196,7 +196,7 @@ STDOUT NULL 0 sys_write println
 STDOUT NULL 1 sys_write println
 STDIN buf n sys_write println
 sys_fork println
-"error" eprints
+"error" eprint
 263 exit
 ''')
     wasm(source.name)
@@ -310,8 +310,8 @@ def test_wasm_interpreter(entry, wasm, tmp_path):
     source.write_text('''include "stdio.nara"
 include "malloc.nara"
 include "./std/stdio.nara"
-argc println argv 1 + ?? puts
-getchar putchar
+argc println argv 1 + ?? println
+getchar print
 "main.nara" fopenr println
 sys_fork println
 3 NULL 0 sys_read println
@@ -321,7 +321,7 @@ p 1 + 42 !!
 p 70000 realloc ptr@int64 let q
 q 1 + ?? println
 q free
-"error" eprints 7 exit
+"error" eprint 7 exit
 ''')
     result = subprocess.run([*args, "two words"], cwd=tmp_path, input=b"Z",
                             capture_output=True, timeout=15)

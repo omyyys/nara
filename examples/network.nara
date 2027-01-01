@@ -4,7 +4,7 @@ include "assert.nara"
 func show_peer addr ptr@net::IPv4Addr : in
     declare ip char net::IPV4_STRLEN
     addr ip net::IPV4_STRLEN net::IPv4Addr.format assert
-    ip prints ":" prints addr net::IPv4Addr.port_number printi64 "  " prints
+    ip print ":" print addr net::IPv4Addr.port_number print "  " print
 end
 
 var loopback net::IPv4Addr
@@ -56,7 +56,7 @@ sender buf 64 NULL net::udp_recvfrom let reply
 reply n = assert
 server show_peer
 STDOUT buf reply sys_write reply = assert
-'\n' putchar
+'\n' print
 
 receiver sys_close drop
 sender sys_close drop

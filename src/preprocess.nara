@@ -21,7 +21,7 @@ func grow_source data string capacity int64 needed int64 : string int64 in
     end
 
     data capacity realloc ptr@char let data
-    if data NULL = then "nara: cannot allocate source text" eputs 1 exit end
+    if data NULL = then "nara: cannot allocate source text" eprintln 1 exit end
     data capacity
 end
 
@@ -44,7 +44,7 @@ end
 
 func copy_text text string len int64 : string in
     len 1 + malloc ptr@char let copy
-    if copy NULL = then "nara: cannot allocate source text" eputs 1 exit end
+    if copy NULL = then "nara: cannot allocate source text" eprintln 1 exit end
 
     copy text len memcpy
     copy len + '\0' !!
@@ -189,7 +189,7 @@ func process_include lexer ptr@Lexer : in
     lexer Lexer.pos Position.file ?? name candidate open_include let fd
     if fd 0 < then
         lexer Lexer.pos "error" diagnostic
-        "include file not found: " eprints name eputs 1 exit
+        "include file not found: " eprint name eprintln 1 exit
     end
 
     fd candidate remember_file let path

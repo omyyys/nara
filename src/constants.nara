@@ -120,8 +120,8 @@ func check_not_constant name ptr@Instruction : in
     constants index + Constant.name ?? instruction Instruction.pos let pos
     if pos Position.file ?? name private_name? in_scope? ! then return end
 
-    name lowering_diagnostic "cannot redefine constant: " eprints name write_name "" eputs
-    pos "note" diagnostic "first defined here" eputs
+    name lowering_diagnostic "cannot redefine constant: " eprint name write_name '\n' eprint
+    pos "note" diagnostic "first defined here" eprintln
     add_error
 end
 
@@ -166,7 +166,7 @@ func lower_constant_value expr ptr@Instruction last ptr@Instruction : int64 in
 
     if types type_depth 1 != then
         expr 1 - lowering_diagnostic
-        "constant must have one value but the expression leaves " eprints types type_depth eprint_int "" eputs add_error
+        "constant must have one value but the expression leaves " eprint types type_depth eprintln add_error
         0 return
     end
     types top_type

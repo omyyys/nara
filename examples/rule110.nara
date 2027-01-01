@@ -5,10 +5,10 @@ define STEPS 25
 
 func print_row row ptr@int64 : in
     for row WIDTH cell do
-        if cell then '#' putchar else ' ' putchar end
+        if cell then '#' print else ' ' print end
     end
 
-    '\n' putchar
+    '\n' print
 end
 
 func rule110_next_cell left int64 center int64 right int64 : int64 in

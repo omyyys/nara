@@ -9,9 +9,8 @@ syntax keyword NaraKeywords func functype typealias namespace private return str
 syntax keyword NaraStdOps swap dup drop over reach argc argv envp ?? !! ()
 syntax match NaraStdOps /\<__syscall[0-6]__\>/
 syntax match NaraStdOps /\<__builtin_\k*/
-syntax keyword NaraStdIO print println prints puts fprints fputs eprints eputs putc putchar
-syntax keyword NaraStdIO printi64 puti64 printu64 printuf64 printf64 putf64 printptr putptr
-syntax match NaraStdIO /\<println\ze@/
+syntax keyword NaraStdIO print println fprint fprintln eprint eprintln
+syntax match NaraStdIO /\<\%(println\|fprintln\|eprint\|eprintln\)\ze@/
 syntax keyword NaraOperator b+ b- b* b/ c+ c- c* c/ c*s
 syntax match NaraOperator #\S\@<![+*/%=!<>&|^~-]\{1,2}\ze\%(\s\|;\|$\)#
 syntax match NaraOperator /\<b\%(!=\|=\|[<>]=\=\)/

@@ -149,7 +149,7 @@ private func malloc_block ptr@any : ptr@Malloc_Block in
         end
     end
 
-    "malloc: invalid or already freed pointer" eputs
+    "malloc: invalid or already freed pointer" eprintln
     1 exit
     NULL ptr@Malloc_Block
 end
@@ -245,12 +245,12 @@ private func malloc_inspect report bool : bool in
     if next NULL != then false return end
     if report then
         limit start - let total
-        "Heap size: " prints total println
-        "Allocated capacity: " prints allocated println
-        "Free capacity: " prints available println
-        "Metadata: " prints total allocated - available - println
-        "Free blocks: " prints count println
-        "Largest free block: " prints largest println
+        "Heap size: " print total println
+        "Allocated capacity: " print allocated println
+        "Free capacity: " print available println
+        "Metadata: " print total allocated - available - println
+        "Free blocks: " print count println
+        "Largest free block: " print largest println
     end
     true
 end
@@ -260,5 +260,5 @@ func malloc_validate : bool in
 end
 
 func malloc_stats : in
-    if true malloc_inspect ! then "malloc: invalid heap" eputs end
+    if true malloc_inspect ! then "malloc: invalid heap" eprintln end
 end

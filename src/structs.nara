@@ -80,7 +80,7 @@ func qualify text string len int64 space ptr@Instruction : string int64 in
 
     space Instruction.length ?? let prefix
     prefix len + 1 + malloc ptr@char let name
-    if name NULL = then "nara: cannot allocate qualified name" eputs 1 exit end
+    if name NULL = then "nara: cannot allocate qualified name" eprintln 1 exit end
 
     name space Instruction.word ?? prefix memcpy
     name prefix + text len memcpy
@@ -257,7 +257,7 @@ func find_field layout ptr@Layout text string len int64 : ptr@Field in
 end
 
 func struct_error pos ptr@Position message string name string : in
-    pos "error" diagnostic message eprints name eputs 1 exit
+    pos "error" diagnostic message eprint name eprintln 1 exit
 end
 
 func check_outer_type pos ptr@Position name string : in
@@ -279,7 +279,7 @@ end
 
 func function_size_error pos ptr@Position kind int64 : in
     pos "error" diagnostic
-    "function type has no size (use ptr@" eprints kind print_type ")" eputs 1 exit
+    "function type has no size (use ptr@" eprint kind print_type ")" eprintln 1 exit
 end
 
 func declare_layout lexer ptr@Lexer tok ptr@Token invalid string duplicate string : ptr@Layout in
@@ -334,18 +334,18 @@ func parse_struct lexer ptr@Lexer : in
 
     if lexer tok lex ! then lexer Lexer.pos "expected TokIn but got TokEOF" lexer_error end
     if tok Token.kind ?? TOK_WORD != tok "in" word_is? ! || then
-        tok Token.pos "error" diagnostic "expected TokIn but got " eprints
+        tok Token.pos "error" diagnostic "expected TokIn but got " eprint
         if tok Token.kind ?? TOK_WORD = then
             tok parse_word let op
-            if op keyword_token NULL != then op keyword_token eputs 1 exit end
-            if op IDENT = then "TokIdent" else "TokStdop" end eprints
-            " \"" eprints
+            if op keyword_token NULL != then op keyword_token eprintln 1 exit end
+            if op IDENT = then "TokIdent" else "TokStdop" end eprint
+            " \"" eprint
             STDERR tok Token.start ?? tok Token.length ?? sys_write drop
-            "\"" eputs 1 exit
+            "\"" eprintln 1 exit
         end
-        if tok Token.kind ?? TOK_INT = then "TokIntLit " eprints tok token_integer eprint_int "" eputs 1 exit end
-        if tok Token.op ?? ':' = then "TokColon" eputs 1 exit end
-        "unexpected token" eputs 1 exit
+        if tok Token.kind ?? TOK_INT = then "TokIntLit " eprint tok token_integer eprintln 1 exit end
+        if tok Token.op ?? ':' = then "TokColon" eprintln 1 exit end
+        "unexpected token" eprintln 1 exit
     end
 
     while lexer tok lex do
@@ -483,14 +483,14 @@ func resolve_layouts code ptr@Instruction count int64 : in
             if tok parse_word OP_SIZEOF = then
                 tok Token.pos "unknown struct: " layout Layout.name ?? struct_error
             end
-            tok Token.pos "error" diagnostic "unknown type: " eprints
+            tok Token.pos "error" diagnostic "unknown type: " eprint
             STDERR tok Token.start ?? tok Token.length ?? sys_write drop
-            "" eputs 1 exit
+            '\n' eprint 1 exit
         end
         if layout Layout.signature Position.line ?? then
             layout Layout.signature "error" diagnostic
-            if function then "function type " else "struct " end eprints
-            layout Layout.name ?? eprints " must be passed by pointer" eputs 1 exit
+            if function then "function type " else "struct " end eprint
+            layout Layout.name ?? eprint " must be passed by pointer" eprintln 1 exit
         end
         i 1 + let i
     end

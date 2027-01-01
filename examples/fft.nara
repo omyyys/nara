@@ -97,8 +97,8 @@ end
 
 func print_complex_list x ptr@Complex size int64 : in
     for 0 size i do
-        i printi64 ": " prints
-        x i Complex.?? Complex.println
+        i print ": " print
+        x i Complex.?? println
     end
 end
 
@@ -113,17 +113,17 @@ for x x N + z do
     random::random random::random z Complex.set
 end
 
-"x : " puts
+"x : " println
 x N print_complex_list
 
 x N fft "FFT size must be a power of two greater than one" assert_msg
 
-'\n' putchar
-"dft(x) : " puts
+'\n' print
+"dft(x) : " println
 x N print_complex_list
 
 x N inverse_fft "inverse FFT size must be a power of two greater than one" assert_msg
 
-'\n' putchar
-"inv_dft(dft(x)) : " puts
+'\n' print
+"inv_dft(dft(x)) : " println
 x N print_complex_list

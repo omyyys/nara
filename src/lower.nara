@@ -2,11 +2,11 @@ include "generics.nara"
 include "assert.nara"
 
 func lowering_error ptr@Instruction string : in
-    swap lowering_diagnostic eputs abandon
+    swap lowering_diagnostic eprintln abandon
 end
 
 func unresolved ins ptr@Instruction message string : in
-    ins lowering_diagnostic message eprints ins write_name "" eputs abandon
+    ins lowering_diagnostic message eprint ins write_name '\n' eprint abandon
 end
 
 func pointer_offset ins ptr@Instruction kind int64 op char : int64 in
@@ -226,8 +226,8 @@ func select_overload ins ptr@Instruction index int64 args ptr@int64 n int64 : in
     if candidate 0 != ambiguous ! && then candidate return end
 
     ins lowering_diagnostic
-    if ambiguous then "ambiguous overload for " else "no matching overload for " end eprints
-    ins write_name " with arguments " eprints args n print_signature "" eputs
+    if ambiguous then "ambiguous overload for " else "no matching overload for " end eprint
+    ins write_name " with arguments " eprint args n print_signature '\n' eprint
     abandon
     0
 end
@@ -306,7 +306,7 @@ func find_member ins ptr@Instruction owner int64 prefix int64 : int64 in
     prefix 1 - let dot
     ins Instruction.length ?? dot - let rest
     len rest + 1 + malloc ptr@char let text
-    if text NULL = then "nara: cannot allocate function name" eputs 1 exit end
+    if text NULL = then "nara: cannot allocate function name" eprintln 1 exit end
 
     text name len memcpy
     text len + word dot + rest memcpy
@@ -366,7 +366,7 @@ func lower_reference ins ptr@Instruction stack int64 owner int64 prefix int64 : 
 end
 
 func whole_struct_error ins ptr@Instruction message string kind int64 : in
-    ins lowering_diagnostic message eprints kind print_type "" eputs abandon
+    ins lowering_diagnostic message eprint kind print_type '\n' eprint abandon
 end
 
 func lower_instruction ins ptr@Instruction stack int64 bindings ptr@Binding head int64 : int64 in
@@ -596,7 +596,7 @@ define MAX_OBJECT_SIZE 1073741824
 
 func count_error ins ptr@Instruction message string : in
     ins lowering_diagnostic
-    "invalid declare object_count expression: " eprints message eputs abandon
+    "invalid declare object_count expression: " eprint message eprintln abandon
 end
 
 func declare_count bindings ptr@Binding head int64 ins ptr@Instruction : int64 in
@@ -652,7 +652,7 @@ func declare_count bindings ptr@Binding head int64 ins ptr@Instruction : int64 i
                 if a b % 0 != a 0 < b 0 < != && then q 1 - else q end
             else
                 ins lowering_diagnostic
-                "invalid declare object_count expression: unknown operator: " eprints expr write_name "" eputs abandon
+                "invalid declare object_count expression: unknown operator: " eprint expr write_name '\n' eprint abandon
                 1 return
             end let result
 
@@ -668,7 +668,7 @@ func declare_count bindings ptr@Binding head int64 ins ptr@Instruction : int64 i
 
     if n 0 <= then
         ins lowering_diagnostic
-        "declare object_count must be positive, got " eprints n eprint_int "" eputs abandon
+        "declare object_count must be positive, got " eprint n eprintln abandon
         1 return
     end
 
@@ -684,7 +684,7 @@ func lower_storage bindings ptr@Binding head int64 ins ptr@Instruction index int
 
     if previous 0 != fresh ! && then
         ins lowering_diagnostic
-        "redeclaration of " eprints name write_name "" eputs abandon
+        "redeclaration of " eprint name write_name '\n' eprint abandon
     end
 
     name Instruction.value ?? let kind
@@ -988,8 +988,8 @@ func lower_body start int64 count int64 fn_index int64 : int64 int64 in
             if stack 0 = then
                 branch Branch.opening ?? lowering_diagnostic
 
-                if op OP_DO = then "while" else "if" end eprints
-                " condition produces no value" eputs add_error
+                if op OP_DO = then "while" else "if" end eprint
+                " condition produces no value" eprintln add_error
                 branch Branch.before ?? TYPE_UINT8 push_type let stack
             end
 
@@ -1103,7 +1103,7 @@ func lower_body start int64 count int64 fn_index int64 : int64 int64 in
 end
 
 func function_name_error ins ptr@Instruction message string : in
-    ins Instruction.pos "error" diagnostic message eprints ins write_name "" eputs add_error
+    ins Instruction.pos "error" diagnostic message eprint ins write_name '\n' eprint add_error
 end
 
 func outer_owner? fn ptr@Function : bool in

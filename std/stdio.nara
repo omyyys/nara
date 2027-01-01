@@ -31,42 +31,6 @@ namespace stdio in
     const FLOAT_LIMB_SHIFT 30
 end
 
-func fprints int64 string : in 
-    dup strlen sys_write drop 
-end
-
-func prints string : in
-    STDOUT swap fprints
-end
-
-func eprints string : in
-    STDERR swap fprints
-end
-
-func fputs fd int64 str string : in
-    fd str fprints 
-    fd "\n" fprints
-end
-
-func puts string : in
-    STDOUT swap fputs
-end
-
-func eputs string : in
-    STDERR swap fputs
-end
-
-func putc fd int64 c char : in
-    declare putc_buf char 1
-
-    putc_buf c !!
-    fd putc_buf 1 sys_write drop
-end
-
-func putchar char : in
-    STDOUT swap putc
-end
-
 func fread int64 ptr@char int64 : int64 in sys_read end
 
 func drain_stdin_line : in
@@ -118,25 +82,33 @@ func getchar : char in
     STDIN getc
 end
 
-func printi64 int64 : in
-    declare print_buf char stdio::INT64_TEXT_SIZE
-    print_buf itos10
-    print_buf prints
+func fprint int64 string : in
+    dup strlen sys_write drop
 end
 
-func puti64 int64 : in __builtin_print_int__ end
+func fprint fd int64 c char : in
+    var buf char
+    buf c !!
+    fd buf 1 sys_write drop
+end
 
-func printu64 value uint64 : in
+func fprint int64 int64 : in
+    declare buf char stdio::INT64_TEXT_SIZE
+    buf itos10
+    buf fprint
+end
+
+func fprint fd int64 value uint64 : in
     if value i64::MAX uint64 > then
         string::DECIMAL_BASE uint64 let base
-        value base / int64 printi64
-        '0' value base % int64 + putchar
+        fd value base / int64 fprint
+        fd '0' value base % int64 + fprint
     else
-        value int64 printi64
+        fd value int64 fprint
     end
 end
 
-private func print_padded_int64 v int64 width int64 : in
+private func print_padded_int64 fd int64 v int64 width int64 : in
     1 1 let pow_10 i
     while i width < do
         pow_10 string::DECIMAL_BASE * let pow_10
@@ -145,13 +117,13 @@ private func print_padded_int64 v int64 width int64 : in
 
     while pow_10 0 > do
         v pow_10 / string::DECIMAL_BASE % let digit
-        '0' digit + putchar
+        fd '0' digit + fprint
         pow_10 string::DECIMAL_BASE / let pow_10
     end
 end
 
 ; for values from 2^63 upwards, which are always whole
-private func print_large_float64 x float64 : in
+private func print_large_float64 fd int64 x float64 : in
     x bitcast@float64@int64 let raw
     raw f64::MANTISSA_BITS >> f64::EXPONENT_BIAS f64::MANTISSA_BITS + - let shift
     raw f64::MANTISSA_MASK & f64::HIDDEN_BIT | let mantissa
@@ -182,24 +154,24 @@ private func print_large_float64 x float64 : in
     end
 
     count 1 - let i
-    limbs i at?? printi64
+    fd limbs i at?? fprint
 
     while i 0 > do
         i 1 - let i
-        limbs i at?? stdio::FLOAT_LIMB_DIGITS print_padded_int64
+        fd limbs i at?? stdio::FLOAT_LIMB_DIGITS print_padded_int64
     end
 end
 
-func printuf64 x float64 : in
+private func printuf64 fd int64 x float64 : in
     stdio::FLOAT_DECIMAL_SCALE let scale
 
-    if x x != then "nan" prints return end
-    if x f64::MAX > then "inf" prints return end
+    if x x != then fd "nan" fprint return end
+    if x f64::MAX > then fd "inf" fprint return end
 
     ; i64::MAX rounds up to 2^63 as a float64
     if x i64::MAX float64 >= then
-        x print_large_float64
-        "." prints 0 stdio::FLOAT_DECIMALS print_padded_int64 return
+        fd x print_large_float64
+        fd "." fprint fd 0 stdio::FLOAT_DECIMALS print_padded_int64 return
     end
 
     x int64 let whole_part
@@ -210,26 +182,22 @@ func printuf64 x float64 : in
         0 let frac_part
     end
 
-    whole_part printi64
-    "." prints
-    frac_part stdio::FLOAT_DECIMALS print_padded_int64
+    fd whole_part fprint
+    fd "." fprint
+    fd frac_part stdio::FLOAT_DECIMALS print_padded_int64
 end
 
-func printf64 x float64 : in
+func fprint fd int64 x float64 : in
     if x 0.0 < then
-        "-" prints
-        x abs printuf64
-    else 
-        x printuf64
-    end 
+        fd "-" fprint
+        fd x abs printuf64
+    else
+        fd x printuf64
+    end
 end
 
-func putf64 float64 : in
-    printf64 '\n' putchar 
-end
-
-func printptr ptr@any : in
-    int64 uint64 let address
+func fprint fd int64 value ptr@any : in
+    value int64 uint64 let address
     declare hex_buf char stdio::INT64_HEX_DIGITS 1 +
     stdio::INT64_HEX_DIGITS let i
     hex_buf i '\0' at!!
@@ -242,30 +210,41 @@ func printptr ptr@any : in
         if address 0 uint64 = then break end
     end
 
-    "0x" prints hex_buf i + prints
+    fd "0x" fprint fd hex_buf i + fprint
 end
 
-func putptr ptr@any : in
-    printptr '\n' putchar
+func fprint int64 int8 : in int64 fprint end
+func fprint int64 int16 : in int64 fprint end
+func fprint int64 int32 : in int64 fprint end
+func fprint int64 uint8 : in int64 fprint end
+func fprint int64 uint16 : in int64 fprint end
+func fprint int64 uint32 : in int64 fprint end
+
+func fprintln@T fd int64 value T : in
+    fd value fprint
+    fd '\n' fprint
 end
 
-func print int8 : in int64 printi64 end
-func print int16 : in int64 printi64 end
-func print int32 : in int64 printi64 end
-func print int64 : in printi64 end
+func eprint@T T : in STDERR swap fprint end
+func eprintln@T T : in STDERR swap fprintln end
 
-func print uint8 : in int64 printi64 end
-func print uint16 : in int64 printi64 end
-func print uint32 : in int64 printi64 end
-func print uint64 : in printu64 end
+func print int8 : in STDOUT swap fprint end
+func print int16 : in STDOUT swap fprint end
+func print int32 : in STDOUT swap fprint end
+func print int64 : in STDOUT swap fprint end
 
-func print float64 : in printf64 end
-func print char : in putchar end
-func print string : in prints end
-func print ptr@any : in printptr end
+func print uint8 : in STDOUT swap fprint end
+func print uint16 : in STDOUT swap fprint end
+func print uint32 : in STDOUT swap fprint end
+func print uint64 : in STDOUT swap fprint end
+
+func print float64 : in STDOUT swap fprint end
+func print char : in STDOUT swap fprint end
+func print string : in STDOUT swap fprint end
+func print ptr@any : in STDOUT swap fprint end
 
 func println@T T : in
-    print '\n' putchar
+    print '\n' print
 end
 
 func fopenr string : int64 in

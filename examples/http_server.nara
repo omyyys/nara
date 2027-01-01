@@ -54,7 +54,7 @@ func respond fd int64 status string body string with_body bool : in
 
     fd response Buffer.str response Buffer.len net::tcp_send_all drop
     response Buffer.free
-    status puts
+    status println
 end
 
 func handle fd int64 : in
@@ -84,7 +84,7 @@ var address net::IPv4Addr
 address BACKLOG net::tcp_listen let listener
 listener 0 >= "cannot listen on this port" assert_msg
 
-"Serving http://127.0.0.1:" prints port puti64
+"Serving http://127.0.0.1:" print port println
 
 while true do
     var peer net::IPv4Addr

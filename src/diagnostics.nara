@@ -8,28 +8,18 @@ end
 
 define __NARA_OVERFLOW__ -9223372036854775808
 
-func eprint_int int64 : in
-    if dup __NARA_OVERFLOW__ = then
-        drop "-9223372036854775808" eprints return
-    end
-
-    declare buf char 24
-    buf itos10
-    buf eprints
-end
-
 func file_error file string message string : in
-    file eprints ": error: " eprints message eputs
+    file eprint ": error: " eprint message eprintln
     1 exit
 end
 
 func diagnostic pos ptr@Position kind string : in
     if kind "type error" streq? then pos instance_notes end
 
-    pos Position.file ?? eprints ":" eprints
-    pos Position.line ?? eprint_int ":" eprints
-    pos Position.col ?? eprint_int ": " eprints
-    kind eprints ": " eprints
+    pos Position.file ?? eprint ":" eprint
+    pos Position.line ?? eprint ":" eprint
+    pos Position.col ?? eprint ": " eprint
+    kind eprint ": " eprint
 end
 
 define MAX_ERRORS 20
@@ -38,13 +28,13 @@ var error_count int64
 func stop_on_errors : in
     error_count ?? let n
     if n 0 = then return end
-    if n 1 > then n eprint_int " errors" eputs end
+    if n 1 > then n eprint " errors" eprintln end
     1 exit
 end
 
 func add_error : in
     error_count dup ?? 1 + !!
-    if error_count ?? MAX_ERRORS = then "too many errors" eputs 1 exit end
+    if error_count ?? MAX_ERRORS = then "too many errors" eprintln 1 exit end
 end
 
 ; Set when an error leaves the stack unknown, so lowering skips the rest of the block
@@ -56,6 +46,6 @@ func abandon : in
 end
 
 func runtime_error pos ptr@Position message string : in
-    pos "runtime error" diagnostic message eputs
+    pos "runtime error" diagnostic message eprintln
     1 exit
 end

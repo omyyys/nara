@@ -744,19 +744,22 @@ func Matrix.eq? a ptr@Matrix b ptr@Matrix tolerance float64 : bool in
     true
 end
 
-func Matrix.println m ptr@Matrix : in
+func fprint fd int64 m ptr@Matrix : in
     0 let i
     while i m Matrix.rows ?? < do
         0 let j
-        "( " prints
+        if i 0 > then fd '\n' fprint end
+        fd "( " fprint
 
         while j m Matrix.cols ?? < do
-            if j 0 > then ' ' putchar end
-            m i j Matrix.?? printf64
+            if j 0 > then fd ' ' fprint end
+            fd m i j Matrix.?? fprint
             j 1 + let j
         end
 
-        " )" puts
+        fd " )" fprint
         i 1 + let i
     end
 end
+
+func print ptr@Matrix : in STDOUT swap fprint end

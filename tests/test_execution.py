@@ -47,31 +47,50 @@ raw 5 + 'R' !!
 raw 1 + let buf
 
 "input" fopenr let fd
-fd getc putchar
-getchar putchar getchar putchar
-fd buf 4 fgets println buf puts
-fd buf 4 fgets println buf puts
-fd buf 4 fgets println buf puts
-fd buf 4 fgets println buf puts
+fd getc print
+getchar print getchar print
+fd buf 4 fgets println buf println
+fd buf 4 fgets println buf println
+fd buf 4 fgets println buf println
+fd buf 4 fgets println buf println
 fd getc int64 println
 fd sys_close drop
-fd buf 4 fgets println buf puts
+fd buf 4 fgets println buf println
 
 buf 'T' !!
-buf 0 gets buf ?? putchar
-buf 1 gets buf puts
-buf 4 gets buf puts
-buf 4 gets buf puts
-buf 4 gets buf puts
-buf 4 gets buf puts
-buf 4 gets buf puts
-raw ?? putchar raw 5 + ?? putchar
+buf 0 gets buf ?? print
+buf 1 gets buf println
+buf 4 gets buf println
+buf 4 gets buf println
+buf 4 gets buf println
+buf 4 gets buf println
+buf 4 gets buf println
+raw ?? print raw 5 + ?? print
 ''')
     result = subprocess.run([compiler, "-s", *backend, source], cwd=tmp_path,
                             input=b"XY\nabcdef\nend\nok", capture_output=True, timeout=10)
     assert result.returncode == 0, result.stderr
     assert result.stdout == b"AXY2\nxy\n3\nwid\n1\ne\n1\nz\n0\n-9\n\nT\n\nabc\nend\nok\n\nLR"
     assert result.stderr == b""
+
+
+def test_stdio_output(compiler, tmp_path, backend):
+    source = tmp_path / "write.nara"
+    source.write_text('''include "stdio.nara"
+"output" fopenw let fd
+fd -1 uint64 fprint
+fd ' ' fprint
+fd -2.5 fprintln
+fd 0xabc ptr@char ptr@any fprintln
+fd sys_close drop
+"limit " eprint i64::MIN eprintln
+"done" println
+''')
+    result = subprocess.run([compiler, "-s", *backend, source], cwd=tmp_path,
+                            capture_output=True, check=True, timeout=10)
+    assert (tmp_path / "output").read_bytes() == b"18446744073709551615 -2.5000000000\n0xabc\n"
+    assert result.stderr == b"limit -9223372036854775808\n"
+    assert result.stdout == b"done\n"
 
 
 def test_system_status(compiler, tmp_path, backend):
@@ -557,13 +576,13 @@ def test_null_function_pointer(compiler, tmp_path):
 def test_dead_code_elimination(compiler, tmp_path):
     source = tmp_path / "demo.nara"
     main = '''include "stdio.nara"
-if 0 then "wrong" puts end
-func greet : in "hello" puts end
+if 0 then "wrong" print end
+func greet : in "hello\\n" print end
 greet
 '''
     unused = '''
 func first : in
-    "unreachable" puts
+    "unreachable" print
     argc __builtin_print_int__
     second
 end

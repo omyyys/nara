@@ -18,18 +18,18 @@ for 2 2 i do i println end
 for 0x7ffffffffffffffd 0x7fffffffffffffff i do i println end
 
 0 for [ 1 2 3 4 ] x do x + end println
-for [ 1.5 2.5 ] x do x putf64 end
+for [ 1.5 2.5 ] x do x println end
 for [ -1 int8 300 int8 ] x do x println end
 for [ 1 2 ] drop -1 x do x println end
-for "hi" dup strlen c do c putchar end
-'\n' putchar
+for "hi" dup strlen c do c print end
+'\n' print
 
 ; The item hides an earlier name, even one of another type
 2.5 let x
 [ 7 8 9 ] let xs count
 for xs xs count + x do x dup ?? 2 * !! end
 for xs count x do x println end
-x putf64
+x println
 
 declare points Point 3
 for points points 3 + p do
@@ -74,7 +74,7 @@ func nested depth int64 : int64 in
 end
 
 [ 200 uint8 100 uint8 ] sum println
-[ 0.5 0.25 ] sum putf64
+[ 0.5 0.25 ] sum println
 xs count 18 find println
 xs count 5 find println
 4 table println

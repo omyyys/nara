@@ -30,7 +30,7 @@ func guest_fd? int64 : bool in STDOUT = end
 func guest_syscall number int64 args ptr@int64 arity int64 : int64 in
     if number SYS_READ = then 0 EBADF - return end
     if number SYS_EXIT = arity 1 = && then
-        "narai: guest exited with status " eprints args ?? prelude::WAIT_EXIT_MASK & eprint_int "" eputs
+        "narai: guest exited with status " eprint args ?? prelude::WAIT_EXIT_MASK & eprintln
     end
     number args arity web_syscall
 end
@@ -40,7 +40,7 @@ func set_interrupt handler int64 : in
     action 0 sizeof@Sigaction memset
     action Sigaction.handler handler !!
     if SIGINT action NULL sizeof@int64 sys_rt_sigaction 0 < then
-        "narai: cannot configure interrupts" eputs 1 exit
+        "narai: cannot configure interrupts" eprintln 1 exit
     end
 end
 
@@ -50,12 +50,12 @@ func wait_worker pid int64 : int64 in
     pid status 0 NULL sys_wait4 let rc
     while rc 0 EINTR - = do pid status 0 NULL sys_wait4 let rc end
     if rc 0 ECHILD - = pid -1 = && then rc return end
-    if rc 0 < then "narai: cannot wait for worker" eputs 1 exit end
+    if rc 0 < then "narai: cannot wait for worker" eprintln 1 exit end
 
     if status ?? wait_signaled? then
         status ?? wait_term_sig let signal
-        if signal SIGINT = then "narai: interrupted" eputs
-        else "narai: worker terminated by signal " eprints signal eprint_int "" eputs end
+        if signal SIGINT = then "narai: interrupted" eprintln
+        else "narai: worker terminated by signal " eprint signal eprintln end
         prelude::EXIT_SIGNAL_BASE signal + return
     end
     status ?? wait_exit_code
@@ -76,7 +76,7 @@ end
 
 func commit writer int64 : in
     SIG_IGN set_interrupt
-    if writer "Y" 1 sys_write 1 != then "narai: cannot commit submission" eputs 1 exit end
+    if writer "Y" 1 sys_write 1 != then "narai: cannot commit submission" eprintln 1 exit end
     writer sys_close drop
 end
 
@@ -95,7 +95,7 @@ func start_load file string writer int64 : in
     args WORKER_HISTORY lines at!!
     args WORKER_ARGC NULL ptr@char at!!
     "/proc/self/exe" args envp sys_execve drop
-    "narai: cannot start load worker" eputs 1 exit
+    "narai: cannot start load worker" eprintln 1 exit
 end
 
 func resume_load : in
@@ -109,7 +109,7 @@ func resume_load : in
     file init_session
     0 0 file load_program execute
     writer commit
-    "Loaded " prints file puts
+    "Loaded " print file println
     session
     0 exit
 end
@@ -117,7 +117,7 @@ end
 ; The child takes over the prompt only after it has checked and executed the submission.
 func submit file string : in
     declare pipe int32 2
-    if pipe sys_pipe 0 < then "narai: cannot create control pipe" eputs return end
+    if pipe sys_pipe 0 < then "narai: cannot create control pipe" eprintln return end
     pipe ?? int64 pipe 1 + ?? int64 let reader writer
 
     sys_fork let pid
@@ -131,7 +131,7 @@ func submit file string : in
     end
 
     writer sys_close drop
-    if pid 0 < then reader sys_close drop "narai: cannot start worker" eputs return end
+    if pid 0 < then reader sys_close drop "narai: cannot start worker" eprintln return end
 
     var reply char
     reader reply 1 sys_read let rc
@@ -139,19 +139,19 @@ func submit file string : in
     reader sys_close drop
     if rc 1 = then 0 exit end
     pid wait_worker drop
-    if file then "narai: load failed, previous session retained" eputs end
+    if file then "narai: load failed, previous session retained" eprintln end
 end
 
 ; Adopt successful workers as their predecessors exit. Reset forks from this clean process.
 func supervise : in
     if PR_SET_CHILD_SUBREAPER 1 0 0 0 sys_prctl 0 < then
-        "narai: cannot supervise workers" eputs 1 exit
+        "narai: cannot supervise workers" eprintln 1 exit
     end
     SIG_IGN set_interrupt
 
     while true do
         sys_fork let pid
-        if pid 0 < then "narai: cannot start session" eputs 1 exit end
+        if pid 0 < then "narai: cannot start session" eprintln 1 exit end
         if pid 0 = then REPL_FILE init_session session 0 exit end
 
         0 let result

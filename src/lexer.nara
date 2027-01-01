@@ -153,7 +153,7 @@ func skip_inline lexer ptr@Lexer : in
 end
 
 func lexer_error pos ptr@Position message string : in
-    pos "error" diagnostic message eputs 1 exit
+    pos "error" diagnostic message eprintln 1 exit
 end
 
 include "preprocess.nara"
@@ -203,9 +203,9 @@ func escape_byte lexer ptr@Lexer quote char : char in
 
         if high 0 < low 0 < || then
             lexer Lexer.pos "error" diagnostic
-            "invalid hex escape sequence '\\x" eprints
+            "invalid hex escape sequence '\\x" eprint
             STDERR p 1 + finish p - 1 - sys_write drop
-            "' in string literal (expected two hex digits)" eputs 1 exit
+            "' in string literal (expected two hex digits)" eprintln 1 exit
         end
 
         lexer advance lexer advance lexer advance lexer advance
@@ -224,10 +224,10 @@ func escape_byte lexer ptr@Lexer quote char : char in
 
     else
         lexer Lexer.pos "error" diagnostic
-        "invalid escape sequence '\\" eprints
+        "invalid escape sequence '\\" eprint
         STDERR p p limit codepoint_end p - sys_write drop
 
-        if quote '"' = then "' in string literal" else "' in character literal" end eputs
+        if quote '"' = then "' in string literal" else "' in character literal" end eprintln
         1 exit
         '\0'
     end
@@ -258,11 +258,11 @@ func lex_character lexer ptr@Lexer tok ptr@Token : in
     else
         if next ?? '\'' != then
             lexer Lexer.pos "error" diagnostic
-            "character literal must contain exactly one character (found '" eprints
+            "character literal must contain exactly one character (found '" eprint
             STDERR p next p - sys_write drop
-            "' followed by '" eprints
+            "' followed by '" eprint
             STDERR next next limit codepoint_end next - sys_write drop
-            "')" eputs 1 exit
+            "')" eprintln 1 exit
         end
 
         p ?? int64 let value
@@ -395,14 +395,14 @@ func lex_token lexer ptr@Lexer tok ptr@Token : bool in
     else
         tok Token.pos "error" diagnostic
 
-        if c 0 = then "invalid source byte" eputs 1 exit end
+        if c 0 = then "invalid source byte" eprintln 1 exit end
 
-        "unexpected character " eprints
+        "unexpected character " eprint
         lexer advance
 
         while lexer current int64 192 & 128 = do lexer advance end
         STDERR start lexer Lexer.cursor ?? start - sys_write drop
-        "" eputs 1 exit
+        '\n' eprint 1 exit
     end
 
     tok Token.length lexer Lexer.cursor ?? start - !!

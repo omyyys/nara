@@ -58,7 +58,7 @@ var mixed Pair@int64@float64
 var swapped Pair@float64@int64
 7 2.5 mixed Pair.set
 mixed swapped Pair.swap
-swapped Pair.left ?? putf64
+swapped Pair.left ?? println
 swapped Pair.right ?? println
 Pair.size@char@int8 println
 

@@ -1,6 +1,6 @@
 42
 include "stdio.nara"
-"once" puts
+"once" println
 const VALUE 8
 println
 var cell int64
@@ -16,7 +16,7 @@ func discarded : int64 in 0 end
 discarded
 :clear
 cell ?? println
-text puts
+text println
 [ 10 20 ] drop let xs
 xs 1 + 30 !!
 xs 1 + ?? println

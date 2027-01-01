@@ -4,10 +4,10 @@ func show ptr@int64 int64 : in
     let xs n
     0 let i
     while i n < do
-        xs i at?? printi64 ' ' putchar
+        xs i at?? print ' ' print
         i 1 + let i
     end
-    '\n' putchar
+    '\n' print
 end
 
 func pair : int64 int64 in 8 9 end
@@ -20,10 +20,10 @@ func pair : int64 int64 in 8 9 end
 xs 1 42 at!!
 xs n show
 
-[ 1.5 x float64 2.0 / ] drop 1 + ?? putf64
-[ 'h' 'i' '!' '\0' ] println puts
+[ 1.5 x float64 2.0 / ] drop 1 + ?? println
+[ 'h' 'i' '!' '\0' ] println println
 
-[ "one" "two" NULL ptr@char ] drop 1 + ?? puts
+[ "one" "two" NULL ptr@char ] drop 1 + ?? println
 [ [ 1 2 ] drop [ 3 4 5 ] drop ] let rows count
 rows 1 at?? 2 at?? println count println
 

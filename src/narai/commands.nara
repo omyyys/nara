@@ -1,31 +1,31 @@
 func help : in
-    ":s :stack   inspect values and types" puts
-    ":type EXPR  show the resulting stack types without running EXPR" puts
-    ":info NAME  show a signature, type or struct layout" puts
-    ":begin      enter multiple lines, then :end to run or :cancel to discard" puts
-    ":load FILE  run FILE in a fresh session, replacing this one on success (:l)" puts
-    ":reload     load the last successfully loaded file again (:r)" puts
-    ":clear      empty the stack and keep bindings and definitions" puts
-    ":reset      start a fresh session and forget the loaded file" puts
-    ":h :help    show commands" puts
-    ":q :quit    exit" puts
+    ":s :stack   inspect values and types" println
+    ":type EXPR  show the resulting stack types without running EXPR" println
+    ":info NAME  show a signature, type or struct layout" println
+    ":begin      enter multiple lines, then :end to run or :cancel to discard" println
+    ":load FILE  run FILE in a fresh session, replacing this one on success (:l)" println
+    ":reload     load the last successfully loaded file again (:r)" println
+    ":clear      empty the stack and keep bindings and definitions" println
+    ":reset      start a fresh session and forget the loaded file" println
+    ":h :help    show commands" println
+    ":q :quit    exit" println
 
-    "Left/Right move the cursor. Up/Down browse history. Ctrl-C cancels input or evaluation." puts
-    "Guest programs can write to stdout and stderr, but the prompt reserves stdin." puts
+    "Left/Right move the cursor. Up/Down browse history. Ctrl-C cancels input or evaluation." println
+    "Guest programs can write to stdout and stderr, but the prompt reserves stdin." println
 end
 
 ; Checking and resolving generic types can change compiler state. Discard the worker either way.
 func inspect_command arg string : in
     source ":type" streq? let expression
     if expression ! source ":info" streq? ! && then
-        "narai: unknown command (try :help)" eputs return
+        "narai: unknown command (try :help)" eprintln return
     end
     if arg ?? 0 = then
-        if expression then "usage: :type EXPR" else "usage: :info NAME" end eputs return
+        if expression then "usage: :type EXPR" else "usage: :info NAME" end eprintln return
     end
 
     sys_fork let pid
-    if pid 0 < then "narai: cannot start worker" eputs return end
+    if pid 0 < then "narai: cannot start worker" eprintln return end
     if pid then pid wait_worker drop return end
 
     SIG_DFL set_interrupt
@@ -44,7 +44,7 @@ func handle_command : in
     elif source ":s" streq? source ":stack" streq? || then inspect_stack
     elif source ":begin" streq? then multiline
     elif source ":clear" streq? then global_types 0 !! inspect_stack
-    elif source ":reset" streq? then "[]" puts RESET_SESSION exit
+    elif source ":reset" streq? then "[]" println RESET_SESSION exit
     elif source ":h" streq? source ":help" streq? || then help
     else
         source source " \t\r" strcspn + let arg
@@ -54,10 +54,10 @@ func handle_command : in
             arg strtrim
         end
         if source ":load" streq? source ":l" streq? || then
-            if arg ?? then arg submit else "usage: :load FILE" eputs end
+            if arg ?? then arg submit else "usage: :load FILE" eprintln end
         elif source ":reload" streq? source ":r" streq? || then
-            if arg ?? then "usage: :reload" eputs
-            elif loaded_file ?? NULL = then "narai: no file loaded" eputs
+            if arg ?? then "usage: :reload" eprintln
+            elif loaded_file ?? NULL = then "narai: no file loaded" eprintln
             else loaded_file ?? submit end
         else arg inspect_command end
     end

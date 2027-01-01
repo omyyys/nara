@@ -16,8 +16,8 @@ var silent bool
 func log_msg file string message string : in
     if silent ?? then return end
 
-    "nara: " prints
-    file prints ": " prints message puts
+    "nara: " print
+    file print ": " print message println
 end
 
 func validate_pending : in

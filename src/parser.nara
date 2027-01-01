@@ -335,13 +335,13 @@ func write_name ins ptr@Instruction : in
 end
 
 func identifier_error ins ptr@Instruction kind string message string : in
-    ins Instruction.pos kind diagnostic message eprints
+    ins Instruction.pos kind diagnostic message eprint
     ins write_name
-    "" eputs 1 exit
+    '\n' eprint 1 exit
 end
 
 func parse_error ins ptr@Instruction message string : in
-    ins Instruction.pos "error" diagnostic message eputs 1 exit
+    ins Instruction.pos "error" diagnostic message eprintln 1 exit
 end
 
 struct TypeParam in
@@ -628,7 +628,7 @@ func parse_type_params tok ptr@Token offset int64 index int64 : in
     index GENERIC_OWNER_COUNT < "generic type IDs exhausted" assert_msg
     index generic_for let fn
     MAX_TYPE_PARAMS sizeof@TypeParam calloc ptr@TypeParam let params
-    if params NULL = then "nara: cannot allocate type parameters" eputs 1 exit end
+    if params NULL = then "nara: cannot allocate type parameters" eprintln 1 exit end
 
     fn Function.type_params params !!
     fn Function.type_args MAX_TYPE_PARAMS type_list !!
@@ -661,8 +661,8 @@ end
 
 func signature_error pos ptr@Position expected char actual string : in
     pos "error" diagnostic
-    "expected " eprints expected keyword_token eprints
-    " but got " eprints actual eputs 1 exit
+    "expected " eprint expected keyword_token eprint
+    " but got " eprint actual eprintln 1 exit
 end
 
 func parameter_name? tok ptr@Token : bool in
@@ -728,8 +728,8 @@ func parse_types lexer ptr@Lexer fn ptr@Function closer char names int64 : int64
         else
             if tok Token.kind ?? TOK_INT = then
                 tok Token.pos "error" diagnostic
-                "expected " eprints expected keyword_token eprints
-                " but got TokIntLit " eprints tok token_integer eprint_int "" eputs 1 exit
+                "expected " eprint expected keyword_token eprint
+                " but got TokIntLit " eprint tok token_integer eprintln 1 exit
             end
 
             if newline then
@@ -770,8 +770,8 @@ func check_conflict pos ptr@Position name ptr@Instruction message string other p
     if other NULL = then return end
     if other Instruction.pos Position.file ?? name private_name? in_scope? ! then return end
 
-    pos "error" diagnostic message eprints name write_name "" eputs
-    other Instruction.pos "note" diagnostic "first defined here" eputs
+    pos "error" diagnostic message eprint name write_name '\n' eprint
+    other Instruction.pos "note" diagnostic "first defined here" eprintln
     1 exit
 end
 
@@ -917,7 +917,7 @@ func parse_namespace lexer ptr@Lexer ins ptr@Instruction : in
 
     tok Token.length ?? let len
     len 3 + malloc ptr@char let prefix
-    if prefix NULL = then "nara: cannot allocate namespace name" eputs 1 exit end
+    if prefix NULL = then "nara: cannot allocate namespace name" eprintln 1 exit end
     prefix tok Token.start ?? len memcpy
     prefix len + "::" strcpy
 
@@ -1033,7 +1033,7 @@ end
 
 func unexpected_keyword ins ptr@Instruction : in
     ins Instruction.pos "error" diagnostic
-    "unexpected token in expression: " eprints ins Instruction.op ?? keyword_token eputs 1 exit
+    "unexpected token in expression: " eprint ins Instruction.op ?? keyword_token eprintln 1 exit
 end
 
 ; A closing bracket becomes storage, its name, the address, the stores and the count

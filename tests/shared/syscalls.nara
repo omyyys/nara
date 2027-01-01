@@ -10,5 +10,5 @@ include "stdio.nara"
 9999 'X' 1.5 NULL argv 50 60 __syscall6__ println
 println
 
-"Rule 110" puts
+"Rule 110" println
 SYS_WRITE 1 "ABC" 1 + 2 __syscall3__ println

@@ -4,7 +4,7 @@ include "web_runtime.nara"
 func guest_fd? int64 : bool in STDOUT = end
 func guest_syscall int64 ptr@int64 int64 : int64 in web_syscall end
 
-if argc 2 < then "usage: nara.wasm FILE [ARGS...]" eputs 1 exit end
+if argc 2 < then "usage: nara.wasm FILE [ARGS...]" eprintln 1 exit end
 wasi_host true !!
 silent true !!
 argv 1 + ?? let file

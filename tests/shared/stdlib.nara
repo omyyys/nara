@@ -79,9 +79,9 @@ inf neg math::atan math::PI_2 neg = "atan of negative infinity" assert_msg
 20 math::factorial 2432902008176640000 = "largest factorial" assert_msg
 2 30 math::ncr 435 = 33 66 math::ncr 7219428434016265740 = && 5 3 math::ncr 0 = && "ncr" assert_msg
 
--9223372036854775808 puti64
--9223372036854775808 printi64 '\n' putchar
-NULL printptr ' ' putchar -1 ptr@char putptr
+-9223372036854775808 println
+-9223372036854775808 print '\n' print
+NULL print ' ' print -1 ptr@char ptr@any println
 10752 wait_exit_code 42 = "exit status" assert_msg
 131071 wait_exit_code 255 = "exit status mask" assert_msg
 
@@ -105,8 +105,8 @@ end
 "-9223372036854775809" reject
 "100000000000000000000" reject
 
-5000000000.0 putf64
--1.99999999999 putf64
-1e22 putf64
-inf neg putf64
-inf inf - putf64
+5000000000.0 println
+-1.99999999999 println
+1e22 println
+inf neg println
+inf inf - println

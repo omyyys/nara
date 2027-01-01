@@ -22,11 +22,11 @@ func read_stream_line offset int64 : int64 in
     while true do
         n reserve_input
         STDIN source n + 1 fread let rc
-        if rc 0 < then "narai: cannot read input" eputs 1 exit end
+        if rc 0 < then "narai: cannot read input" eprintln 1 exit end
         if rc 0 = n offset = && then END_OF_INPUT return end
         if rc 0 = source n + ?? '\n' = || then break end
         if source n + ?? '\0' = then
-            "narai: invalid source byte" eputs
+            "narai: invalid source byte" eprintln
             drain_stdin_line
             INVALID_LINE return
         end
@@ -77,5 +77,5 @@ func session : in
 end
 
 resume_load
-"Nara interactive REPL. :help or :h for help.\n" puts
+"Nara interactive REPL. :help or :h for help.\n" println
 supervise

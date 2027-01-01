@@ -139,15 +139,15 @@ namespace terminal in
         KEY_UNKNOWN
     end
 
-    func clear_screen : in "\x1b[2J" prints end
-    func home : in "\x1b[H" prints end
-    func hide_cursor : in "\x1b[?25l" prints end
-    func show_cursor : in "\x1b[?25h" prints end
-    func clear_to_end : in "\x1b[K" prints end
-    func save_cursor : in "\x1b7" prints end
-    func restore_cursor : in "\x1b8" prints end
+    func clear_screen : in "\x1b[2J" print end
+    func home : in "\x1b[H" print end
+    func hide_cursor : in "\x1b[?25l" print end
+    func show_cursor : in "\x1b[?25h" print end
+    func clear_to_end : in "\x1b[K" print end
+    func save_cursor : in "\x1b7" print end
+    func restore_cursor : in "\x1b8" print end
 
     func column int64 : in
-        "\x1b[" prints printi64 'G' putchar
+        "\x1b[" print print 'G' print
     end
 end

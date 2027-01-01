@@ -11,7 +11,7 @@ func track_fd fd int64 : in
     if fd old >= then
         fd 64 + let size
         size sizeof@bool calloc ptr@bool let data
-        if data NULL = then "cannot allocate guest descriptors" eputs 1 exit end
+        if data NULL = then "cannot allocate guest descriptors" eprintln 1 exit end
         if old then
             data descriptors ?? old sizeof@bool * memcpy
             descriptors ?? free
@@ -141,7 +141,7 @@ end
 
 func start_guest : in
     sys_fork let pid
-    if pid 0 < then "cannot start interpreter worker" eputs 1 exit end
+    if pid 0 < then "cannot start interpreter worker" eprintln 1 exit end
     if pid then
         var status int64
         status 0 !!
@@ -157,7 +157,7 @@ func start_guest : in
     action 0 sizeof@Sigaction memset
     action Sigaction.handler SIG_IGN !!
     if SIGPIPE action NULL 8 sys_rt_sigaction 0 < then
-        "cannot configure interpreter worker" eputs 1 exit
+        "cannot configure interpreter worker" eprintln 1 exit
     end
 
     STDIN track_fd

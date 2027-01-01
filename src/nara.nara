@@ -21,7 +21,7 @@ func parse_options : string int64 in
         argv i + ?? let arg
 
         if arg "--" streq? then
-            if interpreting ! then "nara: guest arguments require --interpret" eputs 1 exit end
+            if interpreting ! then "nara: guest arguments require --interpret" eprintln 1 exit end
             i 1 + let first_guest
 
         elif arg "--interpret" streq? then
@@ -31,23 +31,23 @@ func parse_options : string int64 in
             true let run
 
         elif arg "--target" streq? then
-            if target_set then "nara: target specified more than once" eputs 1 exit end
+            if target_set then "nara: target specified more than once" eprintln 1 exit end
             true let target_set
             i 1 + let i
-            if i first_guest >= then "nara: --target requires a target" eputs 1 exit end
+            if i first_guest >= then "nara: --target requires a target" eprintln 1 exit end
             argv i + ?? let target
             if target "wasm" streq? then wasm_target true !!
             elif target "x86_64" streq? ! then
-                "nara: unknown target: " eprints target eputs 1 exit
+                "nara: unknown target: " eprint target eprintln 1 exit
             end
 
         elif arg "-o" streq? arg "--output" streq? || then
-            if output_file ?? NULL != then "nara: output filename specified more than once" eputs 1 exit end
+            if output_file ?? NULL != then "nara: output filename specified more than once" eprintln 1 exit end
             
             i 1 + let i
             if i argc < then argv i + ?? else "" end let path
             if path ?? 0 = path ?? '-' = || then
-                "nara: " eprints arg eprints " requires an output filename" eputs 1 exit
+                "nara: " eprint arg eprint " requires an output filename" eprintln 1 exit
             end
 
             output_file path !!
@@ -66,25 +66,25 @@ func parse_options : string int64 in
             files 1 + let files
 
         else
-            "nara: unknown flag: " eprints arg eputs 1 exit
+            "nara: unknown flag: " eprint arg eprintln 1 exit
         end
 
         i 1 + let i
     end
 
     if interpreting run unsafe_mode ?? || && then
-        "nara: --interpret cannot be combined with --run (-r) or --unsafe" eputs 1 exit
+        "nara: --interpret cannot be combined with --run (-r) or --unsafe" eprintln 1 exit
     end
 
     if interpreting output_file ?? NULL != && then
-        "nara: --interpret cannot be combined with --output (-o)" eputs 1 exit
+        "nara: --interpret cannot be combined with --output (-o)" eprintln 1 exit
     end
 
     if interpreting target_set && then
-        "nara: --interpret cannot be combined with --target" eputs 1 exit
+        "nara: --interpret cannot be combined with --target" eprintln 1 exit
     end
 
-    if files 1 != then "nara: expected exactly one input file" eputs 1 exit end
+    if files 1 != then "nara: expected exactly one input file" eprintln 1 exit end
 
     interpret_mode interpreting !!
     run_after run !!

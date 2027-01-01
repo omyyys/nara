@@ -1,46 +1,46 @@
 func show_char c char : in
-    '\'' putchar
-    if c '\n' = then "\\n" prints
-    elif c '\t' = then "\\t" prints
-    elif c '\r' = then "\\r" prints
-    elif c '\0' = then "\\0" prints
+    '\'' print
+    if c '\n' = then "\\n" print
+    elif c '\t' = then "\\t" print
+    elif c '\r' = then "\\r" print
+    elif c '\0' = then "\\0" print
     elif c isprint? then
-        if c '\'' = c '\\' = || then '\\' putchar end
-        c putchar
+        if c '\'' = c '\\' = || then '\\' print end
+        c print
     else
-        "\\x" prints
+        "\\x" print
         "0123456789abcdef" let digits
-        digits c int64 16 / at?? putchar
-        digits c int64 16 % at?? putchar
+        digits c int64 16 / at?? print
+        digits c int64 16 % at?? print
     end
-    '\'' putchar
+    '\'' print
 end
 
 func show_value value int64 kind int64 : in
-    if kind TYPE_FLOAT64 = then value bitcast@int64@float64 printf64
+    if kind TYPE_FLOAT64 = then value bitcast@int64@float64 print
     elif kind TYPE_CHAR = then value char show_char
-    elif kind pointer_type? then value ptr@any printptr
-    elif kind TYPE_UINT64 = then value uint64 printu64
-    else value printi64 end
+    elif kind pointer_type? then value ptr@any print
+    elif kind TYPE_UINT64 = then value uint64 print
+    else value print end
 end
 
 func inspect_stack : in
     global_types ?? let types
-    if types 0 = then "[]" puts return end
+    if types 0 = then "[]" println return end
 
     while types do
         types type_depth 1 - let i
-        "  " prints i printi64 "  " prints
-        STDOUT types top_type fprint_type "  " prints
+        "  " print i print "  " print
+        STDOUT types top_type fprint_type "  " print
         values Table.data ?? i + ?? types top_type show_value
-        if types global_types ?? = then "  <- top" prints end
-        '\n' putchar
+        if types global_types ?? = then "  <- top" print end
+        '\n' print
         types pop_type let types
     end
 end
 
 func show_named_type name string kind int64 : in
-    name prints " : " prints STDOUT kind fprint_type "" puts
+    name print " : " print STDOUT kind fprint_type '\n' print
 end
 
 func show_layout kind int64 : in
@@ -48,18 +48,18 @@ func show_layout kind int64 : in
     kind open_type? ! let concrete
     if concrete then layout NULL ptr@Layout build_layout end
 
-    "struct " prints STDOUT kind fprint_type
+    "struct " print STDOUT kind fprint_type
     if concrete then
-        " (size " prints layout Layout.size ?? printi64
-        ", alignment " prints layout Layout.alignment ?? printi64 ")" prints
+        " (size " print layout Layout.size ?? print
+        ", alignment " print layout Layout.alignment ?? print ")" print
     end
-    "" puts
+    '\n' print
 
     0 let i
     while i layout Layout.count ?? < do
         layout Layout.fields ?? i + let field
-        "  " prints
-        if concrete then "+" prints field Field.offset ?? printi64 "  " prints end
+        "  " print
+        if concrete then "+" print field Field.offset ?? print "  " print end
         field Field.name ?? field Field.kind ?? show_named_type
         i 1 + let i
     end
@@ -79,11 +79,11 @@ func show_function tok ptr@Token ins ptr@Instruction fn ptr@Function : in
         instance let signature
     end
 
-    "func " prints
+    "func " print
     fn Function.start ?? instruction let name
     STDOUT name Instruction.word ?? name Instruction.length ?? sys_write drop
     STDOUT fn signature Function.type_args ?? fprint_type_args
-    " " prints STDOUT signature fprint_effect
+    " " print STDOUT signature fprint_effect
 end
 
 func show_type tok ptr@Token ins ptr@Instruction kind int64 : in
@@ -92,14 +92,14 @@ func show_type tok ptr@Token ins ptr@Instruction kind int64 : in
         tok parse_type let kind
         program 0 resolve_layouts
     elif text tok Token.length ?? NULL find_struct kind != then
-        "typealias " prints text prints " " prints STDOUT kind fprint_type "" puts
+        "typealias " print text print " " print STDOUT kind fprint_type '\n' print
         if kind struct_type? ! then return end
     end
 
     if kind function_type? then
         ins kind call_signature let fn
         stop_on_errors
-        "functype " prints STDOUT kind fprint_type " " prints STDOUT fn fprint_effect
+        "functype " print STDOUT kind fprint_type " " print STDOUT fn fprint_effect
     else
         kind show_layout
     end
@@ -109,14 +109,14 @@ func inspect_name text string : in
     text strlen let len
     text len REPL_FILE find_definition let definition
     if definition then
-        "define " prints text prints " " prints definition Definition.text ?? puts return
+        "define " print text print " " print definition Definition.text ?? println return
     end
 
     var lexer Lexer
     var tok Token
     lexer REPL_FILE text len init_lexer
-    if lexer tok lex_token ! then "usage: :info NAME" eputs return end
-    if tok Token.kind ?? TOK_WORD != tok Token.length ?? len != || then "usage: :info NAME" eputs return end
+    if lexer tok lex_token ! then "usage: :info NAME" eprintln return end
+    if tok Token.kind ?? TOK_WORD != tok Token.length ?? len != || then "usage: :info NAME" eprintln return end
 
     var ins Instruction
     tok name_length let plain
@@ -130,7 +130,7 @@ func inspect_name text string : in
     if slot 0 != plain len = && then
         text bindings slot + Binding.kind ?? show_named_type return
     elif constant 0 != plain len = && then
-        "const " prints text constants constant + Constant.kind ?? show_named_type return
+        "const " print text constants constant + Constant.kind ?? show_named_type return
     elif function then
         while function do
             tok ins function function_at show_function
@@ -140,6 +140,6 @@ func inspect_name text string : in
     end
 
     text plain find_type drop let kind
-    if kind 0 = then "narai: unknown name: " eprints text eputs return end
+    if kind 0 = then "narai: unknown name: " eprint text eprintln return end
     tok ins kind show_type
 end

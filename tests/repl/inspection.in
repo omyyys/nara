@@ -23,6 +23,7 @@ functype Mapper@T T : T end
 :info Mapper@float64
 include "stdio.nara"
 :info puts
+:info println
 func identity int64 : int64 in end
 func identity char : char in end
 :info identity

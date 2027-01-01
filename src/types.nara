@@ -83,7 +83,7 @@ func for_operands? stack int64 : bool in
 end
 
 func type_error ins ptr@Instruction message string : in
-    ins Instruction.pos "type error" diagnostic message eputs add_error
+    ins Instruction.pos "type error" diagnostic message eprintln add_error
 end
 
 func comparison? op char : bool in

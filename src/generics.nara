@@ -55,7 +55,7 @@ end
 func fprint_type_args fd int64 fn ptr@Function args ptr@int64 : in
     0 let i
     while i fn Function.type_param_count ?? < do
-        fd "@" fprints fd args i + ?? fprint_type
+        fd "@" fprint fd args i + ?? fprint_type
         i 1 + let i
     end
 end
@@ -74,9 +74,9 @@ func instance_notes ptr@Position : in
                 site instance_notes
                 site "note" diagnostic
                 fn Function.template ?? function_at let template
-                "in " eprints template Function.start ?? instruction write_name
+                "in " eprint template Function.start ?? instruction write_name
                 STDERR template fn Function.type_args ?? fprint_type_args
-                ", called from here" eputs
+                ", called from here" eprintln
                 return
             end
         end
@@ -119,16 +119,16 @@ func infer_type ins ptr@Instruction declared int64 actual int64 : bool in
     end
 
     ins lowering_diagnostic
-    "conflicting types for " eprints STDERR base fprint_type_param
-    " in " eprints ins write_name
-    ": " eprints previous print_type " and " eprints kind print_type "" eputs
+    "conflicting types for " eprint STDERR base fprint_type_param
+    " in " eprint ins write_name
+    ": " eprint previous print_type " and " eprint kind print_type '\n' eprint
     abandon
     true
 end
 
 func type_count_error name string len int64 n int64 count int64 : in
     STDERR name len sys_write drop
-    " requires " eprints n eprint_int " type arguments but got " eprints count eprint_int "" eputs
+    " requires " eprint n eprint " type arguments but got " eprint count eprintln
 end
 
 func clear_choices : in
@@ -301,7 +301,7 @@ func instance_signature ins ptr@Instruction fn ptr@Function source ptr@Function 
         list n + ?? let kind
         if kind struct_type? kind TYPE_ANY = || then
             ins lowering_diagnostic
-            "cannot pass " eprints kind print_type " by value (use a pointer)" eputs
+            "cannot pass " eprint kind print_type " by value (use a pointer)" eprintln
             abandon
             return
         end
@@ -346,7 +346,7 @@ func rewrite_instance fn ptr@Function index int64 delta int64 : in
             value args substitute_type let kind
             kind cast_op let cast
             if cast IDENT = then
-                ins lowering_diagnostic "cannot cast to " eprints kind print_type "" eputs add_error
+                ins lowering_diagnostic "cannot cast to " eprint kind print_type '\n' eprint add_error
                 failed true !!
             end
             ins Instruction.op cast !!
@@ -404,9 +404,9 @@ func instantiate ins ptr@Instruction template int64 : int64 in
 
     if i fn Function.type_param_count ?? < then
         ins lowering_diagnostic
-        "cannot infer " eprints STDERR template MAX_TYPE_PARAMS * i + TYPE_PARAM + fprint_type_param
-        " for " eprints ins write_name
-        ", write the type after '@'" eputs
+        "cannot infer " eprint STDERR template MAX_TYPE_PARAMS * i + TYPE_PARAM + fprint_type_param
+        " for " eprint ins write_name
+        ", write the type after '@'" eprintln
         abandon
         0 return
     end

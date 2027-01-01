@@ -19,7 +19,8 @@ narai> struct Box@int64 (size 16, alignment 8)
 narai> func Box.get@int32 [ptr@Box@int32] : [int32]
 narai> <narai>:1:5: error: unknown type: Missing
 narai> narai> functype Mapper@float64 [float64] : [float64]
-narai> narai> func puts [ptr@char] : []
+narai> narai> narai: unknown name: puts
+narai> func println@T [T] : []
 narai> narai> narai> func identity [char] : [char]
 func identity [int64] : [int64]
 narai> const N : int64

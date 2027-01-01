@@ -49,10 +49,10 @@ func draw game ptr@bool : in
 
     for 0 HEIGHT y do
         for 0 WIDTH x do
-            if game x y idx at?? then '*' putchar else ' ' putchar end
+            if game x y idx at?? then '*' print else ' ' print end
         end
 
-        '\n' putchar
+        '\n' print
     end
 end
 
@@ -100,7 +100,7 @@ WIDTH HEIGHT * sizeof@bool calloc ptr@bool let a
 WIDTH HEIGHT * sizeof@bool calloc ptr@bool let b
 
 if a NULL = b NULL = || then
-    "gol.nara: error: failed to malloc space for game" eputs
+    "gol.nara: error: failed to malloc space for game" eprintln
     1 exit
 end
 

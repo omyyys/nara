@@ -14,8 +14,8 @@ func max@T T T : T in
 end
 
 3 9 max println
--2.5 -7.5 max putf64
-'q' 'c' max putchar '\n' putchar
+-2.5 -7.5 max println
+'q' 'c' max println
 200 uint8 100 uint8 max println
 7 2 max@int64 println
 
@@ -39,7 +39,7 @@ end
 [ 1 0 2 3 ] sum println
 [ -1 int8 -2 int8 ] sum println
 [ 250 uint8 0 uint8 10 uint8 ] sum println
-[ 0.5 0.25 ] sum putf64
+[ 0.5 0.25 ] sum println
 
 func swap_values@T ptr@T ptr@T : in
     let a b
@@ -54,7 +54,7 @@ var right string
 left "left" !!
 right "right" !!
 left right swap_values
-left ?? puts
+left ?? println
 
 ; The body sees the size of a struct, though only its address is passed.
 func copy@T ptr@T ptr@T : in
@@ -75,7 +75,7 @@ points 1 at Point.x ?? points 1 at Point.y ?? int64 + println
 func convert@From@To From : To in To end
 
 300 convert@int64@uint8 println
-2 convert@int64@float64 putf64
+2 convert@int64@float64 println
 "text" convert@string@ptr@uint8 ?? println
 
 func reinterpret@To@From ptr@From : ptr@To in ptr@To end
@@ -111,7 +111,7 @@ func either@T ptr@T ptr@T : ptr@T in
 end
 
 NULL points either Point.x ?? println
-"first" NULL either puts
+"first" NULL either println
 
 func less@T ptr@T ptr@T : bool in
     let a b
@@ -132,14 +132,14 @@ func smallest@T ptr@T int64 ptr@Compare : ptr@T in
 end
 
 [ 5 3 8 ] Compare.less@int64 smallest ?? println
-[ 2.5 1.5 ] Compare.less@float64 smallest ?? putf64
+[ 2.5 1.5 ] Compare.less@float64 smallest ?? println
 
 func same@T T : T in end
 6 Unary.same () println
 Unary.same Unary.same@int64 = println
 
 func pair@A@B A B : B A in swap end
-1 "one" pair println puts
+1 "one" pair println println
 
 func literal@T T : int64 in
     let x
@@ -177,7 +177,7 @@ func add@A@B A B : A in A + end
 ; A function type takes its arguments from the function, even an instance.
 declare halves float64 3
 [ 1 2 3 ] halves Mapper.half map
-halves 3 0.0 Fold.add@float64@float64 fold putf64
+halves 3 0.0 Fold.add@float64@float64 fold println
 [ 4 uint8 5 uint8 ] 0 Fold.add@int64@uint8 fold println
 
 ; Or the function takes its arguments from the type.
@@ -205,4 +205,4 @@ end
 var handler Handler@float64
 handler Handler.state 1.5 !!
 handler Handler.run Fold.add@float64@float64 !!
-handler Handler.state ?? 2.0 handler Handler.run ?? () putf64
+handler Handler.state ?? 2.0 handler Handler.run ?? () println

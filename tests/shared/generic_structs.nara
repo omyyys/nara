@@ -23,8 +23,8 @@ sizeof@Array@float64 println
 var p Pair@char@float64
 p Pair.left 'q' !!
 p Pair.right 2.5 !!
-p Pair.left ?? putchar '\n' putchar
-p Pair.right ?? putf64
+p Pair.left ?? println
+p Pair.right ?? println
 p Pair.right int64 p int64 - println
 
 ; Type arguments nest, and each struct takes as many as it needs.
@@ -62,14 +62,14 @@ ints [ 4 5 6 ] array_init
 halves room 0 array_init
 ints 2 array_get println
 ints halves array_map
-halves 1 array_get putf64
+halves 1 array_get println
 halves Array.len ?? println
 
 nested Pair.right 0 ptr@Array@string !!
 var words Array@string
 words [ "zero" "one" ] array_init
 nested Pair.right words !!
-nested Pair.right ?? 1 array_get puts
+nested Pair.right ?? 1 array_get println
 
 func push@T ptr@ptr@Node@T ptr@Node@T T : in
     let head node value
@@ -102,8 +102,8 @@ end
 
 var swapped Pair@float64@char
 p swapped swap_pair
-swapped Pair.left ?? putf64
-swapped Pair.right ?? putchar '\n' putchar
+swapped Pair.left ?? println
+swapped Pair.right ?? println
 
 struct Point in
     x int64

@@ -229,24 +229,22 @@ func Decimal.sqrt x ptr@Decimal places int64 result ptr@Decimal : in
     result places result Decimal.round
 end
 
-func Decimal.print x ptr@Decimal : in
+func fprint fd int64 x ptr@Decimal : in
     x Decimal.coefficient let source
     source BigInt.digits ?? source BigInt.length ?? let digits length
     x Decimal.scale ?? let scale
 
-    if source BigInt.negative ?? then '-' putchar end
+    if source BigInt.negative ?? then fd '-' fprint end
 
     length let i
     if i scale <= then scale 1 + let i end
 
     while i 0 > do
-        if i scale = then '.' putchar end
+        if i scale = then fd '.' fprint end
 
         i 1 - let i
-        if i length < then digits i at?? '0' + else '0' end putchar
+        fd if i length < then digits i at?? '0' + else '0' end fprint
     end
 end
 
-func Decimal.println ptr@Decimal : in
-    Decimal.print '\n' putchar
-end
+func print ptr@Decimal : in STDOUT swap fprint end
