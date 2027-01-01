@@ -119,6 +119,7 @@ circle shapes::area println
 
 ; A global cannot replace what a namespace declares, and a skipped local falls back to it.
 namespace lib in
+    const LIMIT 12
     var level int64
 
     func rand : int64 in 4 end
@@ -140,5 +141,4 @@ lib::roll println
 1 lib::choose println
 0 lib::choose println
 
-define lib::LIMIT 12
 lib::LIMIT println

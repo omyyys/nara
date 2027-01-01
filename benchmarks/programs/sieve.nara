@@ -2,7 +2,7 @@
 
 include "stdio.nara"
 
-define SIZE 2000000
+const SIZE 2000000
 
 declare composite bool SIZE
 

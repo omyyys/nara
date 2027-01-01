@@ -4,7 +4,7 @@ include "assert.nara"
 
 var asm_fd int64
 
-define ASM_BUFFER_SIZE 65536
+const ASM_BUFFER_SIZE 65536
 declare asm_buffer char ASM_BUFFER_SIZE
 var asm_used int64
 var asm_failed bool

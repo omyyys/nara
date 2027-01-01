@@ -2,17 +2,17 @@ include "lexer.nara"
 include "array.nara"
 include "float.nara"
 
-define TYPE_INT64 1
-define TYPE_CHAR 2
-define TYPE_ANY 3
-define TYPE_FLOAT64 4
-define TYPE_INT8 5
-define TYPE_INT16 6
-define TYPE_INT32 7
-define TYPE_UINT8 8
-define TYPE_UINT16 9
-define TYPE_UINT32 10
-define TYPE_UINT64 11
+const TYPE_INT64 1
+const TYPE_CHAR 2
+const TYPE_ANY 3
+const TYPE_FLOAT64 4
+const TYPE_INT8 5
+const TYPE_INT16 6
+const TYPE_INT32 7
+const TYPE_UINT8 8
+const TYPE_UINT16 9
+const TYPE_UINT32 10
+const TYPE_UINT64 11
 
 func fixed_integer? int64 : bool in
     dup TYPE_INT8 >= swap TYPE_UINT64 <= &&
@@ -40,7 +40,7 @@ func fixed_type tok ptr@Token : int64 in
 end
 
 ; The low 32 bits identify the base type, the high 32 count pointer layers.
-define POINTER_STEP 4294967296
+const POINTER_STEP 4294967296
 
 func pointer_to int64 : int64 in POINTER_STEP + end
 func pointee int64 : int64 in POINTER_STEP - end
@@ -48,78 +48,78 @@ func pointer_type? int64 : bool in POINTER_STEP >= end
 func type_base int64 : int64 in 0xffffffff & end
 
 ; Each generic function, struct or function type owns a run of type IDs for its parameters
-define TYPE_PARAM 0x40000000
-define MAX_TYPE_PARAMS 8
-define GENERIC_OWNER_COUNT POINTER_STEP TYPE_PARAM - MAX_TYPE_PARAMS /
-define GENERIC_STRUCT_BASE GENERIC_OWNER_COUNT 2 /
+const TYPE_PARAM 0x40000000
+const MAX_TYPE_PARAMS 8
+const GENERIC_OWNER_COUNT POINTER_STEP TYPE_PARAM - MAX_TYPE_PARAMS /
+const GENERIC_STRUCT_BASE GENERIC_OWNER_COUNT 2 /
 
 func type_param? kind int64 : bool in
     kind TYPE_PARAM >= kind pointer_type? ! &&
 end
 
-define OP_ARGC 'C'
-define OP_ARGV 'V'
-define OP_ENVP 'P'
+const OP_ARGC 'C'
+const OP_ARGV 'V'
+const OP_ENVP 'P'
 ; Instruction.value is the arity. Stack order is number, arg1, ..., argN -> int64.
-define OP_SYSCALL 'Y'
-define MAX_SYSCALL_ARGS 6
-define OP_POPCOUNT '?'
-define OP_CTZ '{'
-define OP_CLZ '}'
+const OP_SYSCALL 'Y'
+const MAX_SYSCALL_ARGS 6
+const OP_POPCOUNT '?'
+const OP_CTZ '{'
+const OP_CLZ '}'
 
-define OFFSET_PTR 'U'
-define REVERSE_OFFSET_PTR 'H'
+const OFFSET_PTR 'U'
+const REVERSE_OFFSET_PTR 'H'
 
-define OP_STRUCT 'j'
-define OP_SIZEOF 'm'
-define OP_FIELD 'e'
-define OP_FUNC 'f'
-define OP_FUNCTYPE '3'
-define OP_TYPEALIAS '6'
-define OP_NAMESPACE '9'
-define OP_CONST '#'
-define OP_PRIVATE '@'
+const OP_STRUCT 'j'
+const OP_SIZEOF 'm'
+const OP_FIELD 'e'
+const OP_FUNC 'f'
+const OP_FUNCTYPE '3'
+const OP_TYPEALIAS '6'
+const OP_NAMESPACE '9'
+const OP_CONST '#'
+const OP_PRIVATE '@'
 ; A constant that parsing has already resolved
-define PUSH_CONST '$'
-define OP_IN 'n'
-define OP_RETURN 'q'
-define OP_CALL 'k'
-define PUSH_FUNCTION '5'
-define PUSH_INT 'i'
-define PUSH_FLOAT 'z'
-define PUSH_CHAR 'c'
-define PUSH_STRING 't'
-define CAST_INT 'u'
-define CAST_FLOAT 'K'
-define FLOAT_TO_INT 'x'
-define FLOAT_BINARY 'Q'
-define OP_NOP '0'
-define CAST_FIXED 'a'
-define CAST_PTR 'v'
-define CAST_TYPE '7'
-define PRINT_INT 'p'
-define OP_DUP 'd'
-define OP_DROP 'D'
-define OP_SWAP 's'
-define OP_OVER 'o'
-define OP_REACH 'r'
-define OP_LET 'b'
-define OP_VAR 'y'
-define OP_DECLARE 'Z'
-define OP_GLOBAL 'g'
-define IDENT 'w'
-define OP_IF 'I'
-define OP_THEN 'T'
-define OP_ELIF 'F'
-define OP_ELSE 'E'
-define OP_END 'X'
-define OP_WHILE 'W'
-define OP_DO 'B'
-define OP_LOOP 'J'
-define OP_BREAK '1'
-define OP_CONTINUE '2'
-define OP_FOR '8'
-define STORE_ARRAY 'S'
+const PUSH_CONST '$'
+const OP_IN 'n'
+const OP_RETURN 'q'
+const OP_CALL 'k'
+const PUSH_FUNCTION '5'
+const PUSH_INT 'i'
+const PUSH_FLOAT 'z'
+const PUSH_CHAR 'c'
+const PUSH_STRING 't'
+const CAST_INT 'u'
+const CAST_FLOAT 'K'
+const FLOAT_TO_INT 'x'
+const FLOAT_BINARY 'Q'
+const OP_NOP '0'
+const CAST_FIXED 'a'
+const CAST_PTR 'v'
+const CAST_TYPE '7'
+const PRINT_INT 'p'
+const OP_DUP 'd'
+const OP_DROP 'D'
+const OP_SWAP 's'
+const OP_OVER 'o'
+const OP_REACH 'r'
+const OP_LET 'b'
+const OP_VAR 'y'
+const OP_DECLARE 'Z'
+const OP_GLOBAL 'g'
+const IDENT 'w'
+const OP_IF 'I'
+const OP_THEN 'T'
+const OP_ELIF 'F'
+const OP_ELSE 'E'
+const OP_END 'X'
+const OP_WHILE 'W'
+const OP_DO 'B'
+const OP_LOOP 'J'
+const OP_BREAK '1'
+const OP_CONTINUE '2'
+const OP_FOR '8'
+const STORE_ARRAY 'S'
 
 struct Instruction in
     op char
@@ -372,7 +372,7 @@ struct Function in
     failed bool
 end
 
-define FUNCTION_BUCKETS 1024
+const FUNCTION_BUCKETS 1024
 declare function_heads int64 FUNCTION_BUCKETS
 var top_level Function
 var functions Array@ptr@Function
@@ -1036,7 +1036,7 @@ func unexpected_keyword ins ptr@Instruction : in
 end
 
 ; A closing bracket becomes storage, its name, the address, the stores and the count
-define ARRAY_EXTRA 4
+const ARRAY_EXTRA 4
 
 func expand_array opening ptr@Instruction ins ptr@Instruction : in
     0 let i
@@ -1216,13 +1216,13 @@ end
 ; The first two are only kept for a pointer and a count.
 ;   over + let cursor limit
 ;   while cursor limit < do cursor ?? let x cursor 1 + let cursor
-define FOR_CURSOR 3
-define FOR_LIMIT 4
-define FOR_ITEM 5
-define FOR_WHILE 6
-define FOR_DO 10
-define FOR_READ 12
-define FOR_SIZE 20
+const FOR_CURSOR 3
+const FOR_LIMIT 4
+const FOR_ITEM 5
+const FOR_WHILE 6
+const FOR_DO 10
+const FOR_READ 12
+const FOR_SIZE 20
 
 func set_operation ins ptr@Instruction op char value int64 : in
     ins Instruction.op op !!

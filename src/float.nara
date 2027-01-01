@@ -1,5 +1,5 @@
-define FLOAT_INFINITY 9218868437227405312
-define FLOAT_DIGITS 800
+const FLOAT_INFINITY 9218868437227405312
+const FLOAT_DIGITS 800
 
 func decimal_exponent p string last string length int64 : int64 in
     p ?? '-' = let negative

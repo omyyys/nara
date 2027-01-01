@@ -13,7 +13,7 @@ Nara uses postfix notation and a typed data stack. Function signatures declare s
 | Getting started | [Build the compiler](#build-the-compiler) · [Run a program](#run-a-program) · [Interactive Nara with narai](#try-expressions-with-narai) · [Command-line options](#command-line-options) · [Vim](#vim) |
 | Language basics | [First program](#nara-basics) · [Values, types, and operators](#values-types-and-operators) · [Compiler intrinsics](#compiler-intrinsics) · [Bindings and memory](#bindings-and-memory) · [Constants](#constants) |
 | Types and functions | [Structs](#structs) · [Type aliases](#type-aliases) · [Functions and control flow](#functions-and-control-flow) · [Function overloading](#function-overloading) · [Struct functions](#struct-functions) · [Function pointers](#function-pointers) · [Generics](#generics) |
-| Scope and visibility | [Namespaces](#namespaces) · [Includes and definitions](#includes-and-definitions) · [Private declarations](#private-declarations) |
+| Scope and visibility | [Namespaces](#namespaces) · [Includes](#includes) · [Private declarations](#private-declarations) |
 | Standard library | [Overview](#standard-library) · [Printing values](#printing-values) · [Linux system calls](#linux-system-calls) · [Assertions](#assertions) · [Integer conversion](#integer-conversion) · [Reading input](#reading-input) · [Extras](#extras) |
 | Development | [Tests](#tests) · [Benchmarks](#benchmarks) · [Refresh the bootstrap seed](#refresh-the-bootstrap-seed) |
 | Projects | [Written in Nara](#written-in-nara) |
@@ -194,6 +194,8 @@ include "stdio.nara"
 | `=`, `!=`, `<`, `<=`, `>`, `>=` | Integers and `float64` |
 | `%`, `&`, `\|`, `^`, `~`, `<<`, `>>` | Integers |
 
+Identifiers can end in `=`, `!=`, `<`, `<=`, `>`, or `>=`. For example, `a b b<=` calls the [BigInt comparison function](#arbitrary-precision-integers) named `b<=`. Use a space before a comparison operator, as in `x y <=`. The shift operators `<<` and `>>` remain separate tokens even without a space.
+
 Shift counts accept `int64` or the type of the shifted value.
 
 Comparisons and logical operators (`!`, `&&`, `||`) return `0` or `1` as a `uint8`. [The prelude](std/prelude.nara) defines `bool` as an alias for `uint8` and provides the constants `false` (`0`) and `true` (`1`). A stored `bool` occupies one byte. Cast the result to `int64` before adding it to an `int64` counter.
@@ -302,7 +304,7 @@ Functions and top-level code can reference constants declared later. Local bindi
 
 ### Structs
 
-Define structs at the top level. Field access yields a pointer to the field.
+Declare structs at the top level. Field access yields a pointer to the field.
 
 ```nara
 include "stdio.nara"
@@ -506,7 +508,7 @@ var p Point
 p Point.sum println   ; 7
 ```
 
-The struct declaration can precede or follow its functions. Function and field names must be distinct. Define functions under the original struct name. Calls also accept aliases, so `typealias Vec Point` makes `Vec.sum` equivalent to `Point.sum`.
+The struct declaration can precede or follow its functions. Function and field names must be distinct. Declare functions under the original struct name. Calls also accept aliases, so `typealias Vec Point` makes `Vec.sum` equivalent to `Point.sum`.
 
 ### Function pointers
 
@@ -692,22 +694,9 @@ Struct functions belong in the same namespace as the struct. Declare outer types
 
 Qualified names work in types, size expressions, and function references, as in `ptr@geo::Point`, `sizeof@geo::Point`, and `Unary.geo::square`. Use `typealias Point geo::Point` for a local shorthand.
 
-### Includes and definitions
+### Includes
 
 `include "file.nara"` inserts a source file at the point of inclusion. Nara resolves relative paths against the including file’s directory, then searches [std/](std/) beside the executable. Each resolved file is included once.
-
-`define NAME replacement` expands a word into source text. Replacements can contain code and other definitions. Prefer [constants](#constants) for typed values.
-
-```nara
-include "stdio.nara"
-
-define SIZE 8
-define DOUBLE dup +
-
-SIZE DOUBLE println   ; 16
-```
-
-Definitions apply to every subsequent occurrence of the word, including field names. Namespace boundaries do not limit expansion.
 
 ### Private declarations
 
@@ -740,18 +729,17 @@ count println   ; 10
 STEP println    ; 100
 ```
 
-Place `private` on the same line as a top-level or namespace declaration. It applies to `func`, `const`, `struct`, `var`, `declare`, `typealias`, `functype`, `namespace`, and `define`. A private namespace makes its members private except for plain `define` directives.
+Place `private` on the same line as a top-level or namespace declaration. It applies to `func`, `const`, `struct`, `var`, `declare`, `typealias`, `functype`, and `namespace`. All members of a private namespace are private.
 
 A private declaration shadows an imported public declaration of the same name. A single file cannot declare that name both publicly and privately.
 
 - Functions on private structs inherit their visibility. Public structs can have private functions such as `private func Point.reset`.
 - Public functions, including generics, retain access to private names when called from another file.
 - If another file already uses a type name, declare the private type before its first local use.
-- Macro expansions resolve names at the use site. A public macro cannot expose a private declaration to another file.
 
 ## Standard library
 
-[Include](#includes-and-definitions) library modules by filename. Dependencies load transitively, so `include "stdio.nara"` also provides `string.nara` and `prelude.nara`.
+[Include](#includes) library modules by filename. Dependencies load transitively, so `include "stdio.nara"` also provides `string.nara` and `prelude.nara`.
 
 The `math`, `net`, `random`, and `terminal` modules use matching [namespaces](#namespaces). Struct operations use [qualified function names](#struct-functions) such as `Array.push`. Numeric limits and module constants include `i64::MIN`, `f64::MAX`, and `stdio::INT64_TEXT_SIZE`.
 
@@ -837,7 +825,7 @@ rows Array.free
 xs Array.free
 ```
 
-To format a struct for all destinations, define a global `fprint` overload for its pointer type and have `print` call it with `STDOUT`. 
+To format a struct for all destinations, provide a global `fprint` overload for its pointer type and have `print` call it with `STDOUT`.
 
 ```nara
 include "stdio.nara"
@@ -918,7 +906,7 @@ Use the `extras/` prefix for modules under [std/extras/](std/extras/). The modul
 
 #### Arbitrary-precision integers
 
-`BigInt.parse` accepts decimal strings and `BigInt.set` accepts an `int64`. The arithmetic aliases `b+`, `b-`, `b*`, and `b/` take two operands and a destination, which can alias either operand. Comparisons (`b=`, `b!=`, `b<`, `b<=`, `b>`, `b>=`) return a boolean.
+`BigInt.parse` accepts decimal strings and `BigInt.set` accepts an `int64`. The arithmetic functions `b+`, `b-`, `b*`, and `b/` take two operands and a destination, which can alias either operand. The comparison functions `b=`, `b!=`, `b<`, `b<=`, `b>`, and `b>=` return a `bool`.
 
 Use `BigInt.clear` for the digits of a local or global `BigInt` and `BigInt.free` for objects allocated by `BigInt.new`.
 

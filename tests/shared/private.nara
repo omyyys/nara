@@ -3,7 +3,7 @@ include "includes/counter.nara"
 
 ; Every name that is private to the included file can be declared again.
 const STEP 50
-define DOUBLE 20 *
+func scale int64 : int64 in 20 * end
 typealias Count char
 var total int64
 var level int64
@@ -36,7 +36,7 @@ total 7 !!
 count println
 total ?? println
 level ?? println
-STEP DOUBLE println
+STEP scale println
 sizeof@Count println
 sizeof@Node println
 sizeof@Pair@char println

@@ -2,7 +2,7 @@
 
 include "stdio.nara"
 
-define SIZE 400000
+const SIZE 400000
 
 declare items int64 SIZE
 

@@ -1,7 +1,7 @@
 include "stdio.nara"
 
-define WIDTH 50
-define STEPS 25
+const WIDTH 50
+const STEPS 25
 
 func print_row row ptr@int64 : in
     for row WIDTH cell do

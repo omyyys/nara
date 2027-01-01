@@ -71,9 +71,3 @@ geo::SIZE println
 geo::limit println
 geo::inner::both println println
 geo::inner::NAME println
-
-; A macro is still text, and can use a constant or be used by one.
-define TWICE 2 *
-define AREA SIZE SIZE *
-const WIDE SIZE TWICE
-WIDE AREA + println

@@ -1,6 +1,6 @@
 include "types.nara"
 
-define MAX_INSTANCE_DEPTH 16
+const MAX_INSTANCE_DEPTH 16
 
 var program_size int64
 var current_function int64

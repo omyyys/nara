@@ -1,21 +1,21 @@
 include "types.nara"
 include "interpreter.nara"
 
-define OPERAND_INT 1
-define OPERAND_STRING 2
-define OPERAND_SLOT 3
-define OPERAND_REGISTER 4
-define OPERAND_FUNCTION 5
-define OPERAND_FLOAT 6
+const OPERAND_INT 1
+const OPERAND_STRING 2
+const OPERAND_SLOT 3
+const OPERAND_REGISTER 4
+const OPERAND_FUNCTION 5
+const OPERAND_FLOAT 6
 
 ; Two spare registers let an instruction load its operands without spilling
-define OPERAND_LIMIT 6
-define OPERAND_REGISTERS 8
+const OPERAND_LIMIT 6
+const OPERAND_REGISTERS 8
 
 ; Registers from here on are xmm0 to xmm15, and the last eight hold bindings
-define FLOAT_REGISTERS 11
-define LOOP_FLOATS 19
-define REGISTER_COUNT 27
+const FLOAT_REGISTERS 11
+const LOOP_FLOATS 19
+const REGISTER_COUNT 27
 
 struct Operand in
     kind int64
@@ -704,7 +704,7 @@ func emit_condition target int64 wanted bool : in
     branch_unsigned false !!
 end
 
-define CLEAR_LIMIT 128
+const CLEAR_LIMIT 128
 
 func clear_frame size int64 : in
     if size CLEAR_LIMIT > then
@@ -722,7 +722,7 @@ func clear_frame size int64 : in
     if size then "    mov qword [rbp-8], 0" line end
 end
 
-define INLINE_LIMIT 40
+const INLINE_LIMIT 40
 
 ; The return ending each inlined function, or zero for functions that need a call
 var inline_ends ptr@int64

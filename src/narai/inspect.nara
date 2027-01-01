@@ -103,10 +103,6 @@ end
 
 func inspect_name text string : in
     text strlen let len
-    text len REPL_FILE find_definition let definition
-    if definition then
-        "define " print text print " " print definition Definition.text ?? println return
-    end
 
     var lexer Lexer
     var tok Token

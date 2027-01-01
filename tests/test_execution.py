@@ -145,11 +145,10 @@ def test_stdlib_error(library, expression, error, compiler, tmp_path, backend):
 
 def test_large_source(compiler, tmp_path, backend):
     mib = 1024 * 1024
-    (tmp_path / "definition.nara").write_text("define NAME " + "x" * mib + "\n")
-    (tmp_path / "binding.nara").write_text("41 let NAME\n")
+    name = "x" * mib
+    (tmp_path / "binding.nara").write_text(f"41 let {name}\n")
     source = tmp_path / "main.nara"
-    source.write_text('include "definition.nara"\ninclude "binding.nara"\n'
-                      'NAME 1 + __builtin_print_int__\n;' + "x" * mib)
+    source.write_text(f'include "binding.nara"\n{name} 1 + __builtin_print_int__\n;' + "x" * mib)
 
     result = subprocess.run([compiler, "-s", *backend, source], cwd=tmp_path,
                             capture_output=True, timeout=10)
@@ -162,11 +161,10 @@ def test_large_program(compiler, tmp_path, backend):
     old_limit = 1 << 16
     source = tmp_path / "main.nara"
     source.write_text(
-        "define STEP dup drop\n"
         "namespace large in\n"
         "const answer 42\n"
         "func identity@T T : T in\n"
-        + "STEP " * (old_limit + 1)
+        + "dup drop " * (old_limit + 1)
         + "\nend\nend\n"
         "large::answer large::identity let result\n"
         "if result 42 = then result __builtin_print_int__ end\n"

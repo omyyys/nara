@@ -6,12 +6,6 @@ struct Complex in
     imag float64
 end
 
-define c+ Complex.add
-define c- Complex.sub
-define c* Complex.mul
-define c*s Complex.scale
-define c/ Complex.div
-
 func Complex.set x float64 y float64 c ptr@Complex : in
     c Complex.real x !!
     c Complex.imag y !!
@@ -39,7 +33,7 @@ func Complex.$$ ptr@Complex int64 c ptr@Complex : in
     Complex.?? c Complex.copy
 end
 
-func Complex.add ptr@Complex ptr@Complex result ptr@Complex : in
+func c+ ptr@Complex ptr@Complex result ptr@Complex : in
     Complex.parts let x2 y2
     Complex.parts let x1 y1
 
@@ -48,7 +42,7 @@ func Complex.add ptr@Complex ptr@Complex result ptr@Complex : in
     result Complex.set
 end
 
-func Complex.sub ptr@Complex ptr@Complex result ptr@Complex : in
+func c- ptr@Complex ptr@Complex result ptr@Complex : in
     Complex.parts let x2 y2
     Complex.parts let x1 y1
 
@@ -57,7 +51,7 @@ func Complex.sub ptr@Complex ptr@Complex result ptr@Complex : in
     result Complex.set
 end
 
-func Complex.mul ptr@Complex ptr@Complex result ptr@Complex : in
+func c* ptr@Complex ptr@Complex result ptr@Complex : in
     Complex.parts let x2 y2
     Complex.parts let x1 y1
 
@@ -66,14 +60,14 @@ func Complex.mul ptr@Complex ptr@Complex result ptr@Complex : in
     result Complex.set
 end
 
-func Complex.scale ptr@Complex scalar float64 result ptr@Complex : in
+func c*s ptr@Complex scalar float64 result ptr@Complex : in
     Complex.parts let x y
 
     x scalar * y scalar *
     result Complex.set
 end
 
-func Complex.div ptr@Complex ptr@Complex result ptr@Complex : in
+func c/ ptr@Complex ptr@Complex result ptr@Complex : in
     Complex.parts let y1 y2
     Complex.parts let x1 x2
 
@@ -83,7 +77,7 @@ func Complex.div ptr@Complex ptr@Complex result ptr@Complex : in
     result Complex.set
 
     result 1.0 y1 y1 * y2 y2 * + /
-    result Complex.scale
+    result c*s
 end
 
 func Complex.abs ptr@Complex : float64 in

@@ -2,8 +2,8 @@ include "malloc.nara"
 include "types.nara"
 include "assert.nara"
 
-define MEMORY_BASE 4294967296
-define PAGE_SIZE 4096
+const MEMORY_BASE 4294967296
+const PAGE_SIZE 4096
 
 struct Block in
     address int64
@@ -79,8 +79,8 @@ func release_locals first int64 : in
     block_count dest !!
 end
 
-define HEAP_BASE 1073741824
-define HEAP_LIMIT 268435456
+const HEAP_BASE 1073741824
+const HEAP_LIMIT 268435456
 
 var heap_data ptr@char
 var heap_size int64

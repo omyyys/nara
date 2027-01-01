@@ -7,18 +7,6 @@ struct BigInt in
     negative bool
 end
 
-define b+ BigInt.add
-define b- BigInt.sub
-define b* BigInt.mul
-define b/ BigInt.div
-
-define b= BigInt.cmp 0 =
-define b!= BigInt.cmp 0 !=
-define b< BigInt.cmp 0 <
-define b<= BigInt.cmp 0 <=
-define b> BigInt.cmp 0 >
-define b>= BigInt.cmp 0 >=
-
 ; Use BigInt.clear for a var, BigInt.free for a value allocated by BigInt.new.
 func BigInt.clear ptr@BigInt : in
     dup BigInt.digits ?? free
@@ -119,6 +107,13 @@ func BigInt.cmp a ptr@BigInt b ptr@BigInt : int64 in
     if negative then neg end
 end
 
+func b= ptr@BigInt ptr@BigInt : bool in BigInt.cmp 0 = end
+func b!= ptr@BigInt ptr@BigInt : bool in BigInt.cmp 0 != end
+func b< ptr@BigInt ptr@BigInt : bool in BigInt.cmp 0 < end
+func b<= ptr@BigInt ptr@BigInt : bool in BigInt.cmp 0 <= end
+func b> ptr@BigInt ptr@BigInt : bool in BigInt.cmp 0 > end
+func b>= ptr@BigInt ptr@BigInt : bool in BigInt.cmp 0 >= end
+
 ; Subtract the smaller magnitude y from x in place.
 func __big_sub__ x ptr@char n int64 y ptr@char m int64 : int64 in
     false let borrow
@@ -168,15 +163,15 @@ func BigInt.__add__ a ptr@BigInt b ptr@BigInt result ptr@BigInt subtract bool : 
     digits n negative result BigInt.__set__
 end
 
-func BigInt.add ptr@BigInt ptr@BigInt ptr@BigInt : in
+func b+ ptr@BigInt ptr@BigInt ptr@BigInt : in
     false BigInt.__add__
 end
 
-func BigInt.sub ptr@BigInt ptr@BigInt ptr@BigInt : in
+func b- ptr@BigInt ptr@BigInt ptr@BigInt : in
     true BigInt.__add__
 end
 
-func BigInt.mul a ptr@BigInt b ptr@BigInt result ptr@BigInt : in
+func b* a ptr@BigInt b ptr@BigInt result ptr@BigInt : in
     a BigInt.digits ?? a BigInt.length ?? let x n
     b BigInt.digits ?? b BigInt.length ?? let y m
     if n 0 = m 0 = || then result BigInt.clear return end
@@ -229,7 +224,7 @@ func BigInt.divmod a ptr@BigInt b ptr@BigInt quotient ptr@BigInt remainder ptr@B
     r length negative remainder BigInt.__set__
 end
 
-func BigInt.div ptr@BigInt ptr@BigInt ptr@BigInt : in
+func b/ ptr@BigInt ptr@BigInt ptr@BigInt : in
     var remainder BigInt
     remainder BigInt.divmod
     remainder BigInt.clear

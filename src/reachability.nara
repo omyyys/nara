@@ -1,8 +1,8 @@
 include "types.nara"
 include "assert.nara"
 
-define LIVE 1 char
-define JUMP_TARGET 2 char
+const LIVE 1 char
+const JUMP_TARGET 2 char
 
 var reachable ptr@char
 var worklist ptr@int64
@@ -12,13 +12,13 @@ var needs_print bool
 var needs_unsigned_print bool
 var needs_args bool
 
-define STACK_SLOT_LIMIT 1000
+const STACK_SLOT_LIMIT 1000
 
 ; Set when paths disagree on the stack depth, or when it exceeds the limit
 var dynamic_stack bool
 var stack_growth int64
 
-define MIN_STACK_SLOTS 65536
+const MIN_STACK_SLOTS 65536
 
 func stack_slots : int64 in
     if stack_growth ?? MIN_STACK_SLOTS > then stack_growth ?? else MIN_STACK_SLOTS end

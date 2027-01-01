@@ -98,16 +98,14 @@ func f2 : in helper end
 func f3 : in 0 Node.value end
 func f4 : in 0 Node.get end
 func f5 : in 0 Box.peek end
-func f6 : in impl::f end
-func f7 : in TWICE end""", """main.nara:2:14: type error: undefined symbol or function: LIMIT
+func f6 : in impl::f end""", """main.nara:2:14: type error: undefined symbol or function: LIMIT
 main.nara:3:14: type error: undefined symbol or function: total
 main.nara:4:14: type error: undefined symbol or function: helper
 main.nara:5:16: type error: undefined symbol or function: Node.value
 main.nara:6:16: type error: undefined symbol or function: Node.get
 main.nara:7:16: type error: unknown field or function: Box.peek
 main.nara:8:14: type error: undefined symbol or function: impl::f
-main.nara:9:14: type error: undefined symbol or function: TWICE
-8 errors"""),
+7 errors"""),
     ("const SIZE LIMIT", "main.nara:2:12: error: not an earlier constant: LIMIT"),
     ("var node Node", "main.nara:2:10: error: unknown type: Node"),
     ("var x Num", "main.nara:2:7: error: unknown type: Num"),
@@ -116,7 +114,6 @@ main.nara:9:14: type error: undefined symbol or function: TWICE
 ], ids=["names", "const", "struct", "typealias", "type_order"])
 def test_private_names(use, error, compiler, tmp_path):
     (tmp_path / "library.nara").write_text("""private const LIMIT 5
-private define TWICE 2 *
 private var total int64
 private typealias Num int16
 private struct Node in value Num end

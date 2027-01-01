@@ -1,4 +1,4 @@
 include "../preprocess.nara"
 include "values.nara"
-define ANSWER VALUE square
+func answer : int64 in VALUE square end
 VALUE let initial

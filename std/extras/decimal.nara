@@ -6,18 +6,6 @@ struct Decimal in
     scale int64
 end
 
-define d+ Decimal.add
-define d- Decimal.sub
-define d* Decimal.mul
-define d/ Decimal.div
-
-define d= Decimal.cmp 0 =
-define d!= Decimal.cmp 0 !=
-define d< Decimal.cmp 0 <
-define d<= Decimal.cmp 0 <=
-define d> Decimal.cmp 0 >
-define d>= Decimal.cmp 0 >=
-
 func Decimal.clear x ptr@Decimal : in
     x Decimal.coefficient BigInt.clear
     x Decimal.scale 0 !!
@@ -105,7 +93,7 @@ func Decimal.round x ptr@Decimal places int64 result ptr@Decimal : in
     if round_up then
         var step BigInt
         if negative then -1 else 1 end step BigInt.set
-        rounded step rounded BigInt.add
+        rounded step rounded b+
         step BigInt.clear
     end
 end
@@ -130,6 +118,13 @@ func Decimal.cmp a ptr@Decimal b ptr@Decimal : int64 in
     y BigInt.clear
 end
 
+func d= ptr@Decimal ptr@Decimal : bool in Decimal.cmp 0 = end
+func d!= ptr@Decimal ptr@Decimal : bool in Decimal.cmp 0 != end
+func d< ptr@Decimal ptr@Decimal : bool in Decimal.cmp 0 < end
+func d<= ptr@Decimal ptr@Decimal : bool in Decimal.cmp 0 <= end
+func d> ptr@Decimal ptr@Decimal : bool in Decimal.cmp 0 > end
+func d>= ptr@Decimal ptr@Decimal : bool in Decimal.cmp 0 >= end
+
 private func Decimal.combine a ptr@Decimal b ptr@Decimal result ptr@Decimal subtract bool : in
     var x BigInt
     var y BigInt
@@ -141,27 +136,27 @@ private func Decimal.combine a ptr@Decimal b ptr@Decimal result ptr@Decimal subt
     y BigInt.clear
 end
 
-func Decimal.add ptr@Decimal ptr@Decimal ptr@Decimal : in
+func d+ ptr@Decimal ptr@Decimal ptr@Decimal : in
     false Decimal.combine
 end
 
-func Decimal.sub ptr@Decimal ptr@Decimal ptr@Decimal : in
+func d- ptr@Decimal ptr@Decimal ptr@Decimal : in
     true Decimal.combine
 end
 
-func Decimal.mul a ptr@Decimal b ptr@Decimal result ptr@Decimal : in
+func d* a ptr@Decimal b ptr@Decimal result ptr@Decimal : in
     a Decimal.scale ?? b Decimal.scale ?? + let scale
 
-    a Decimal.coefficient b Decimal.coefficient result Decimal.coefficient BigInt.mul
+    a Decimal.coefficient b Decimal.coefficient result Decimal.coefficient b*
     result Decimal.scale scale !!
 end
 
-func Decimal.div a ptr@Decimal b ptr@Decimal places int64 result ptr@Decimal : in
+func d/ a ptr@Decimal b ptr@Decimal places int64 result ptr@Decimal : in
     places 1 + b Decimal.scale ?? + a Decimal.scale ?? - let shift
 
     var dividend BigInt
     a Decimal.coefficient shift dividend dec_shift
-    dividend b Decimal.coefficient result Decimal.coefficient BigInt.div
+    dividend b Decimal.coefficient result Decimal.coefficient b/
     dividend BigInt.clear
 
     result Decimal.scale places 1 + !!

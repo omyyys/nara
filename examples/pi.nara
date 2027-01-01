@@ -1,7 +1,7 @@
 include "extras/decimal.nara"
 
-define DEFAULT_PLACES 1000
-define GUARD_PLACES 20
+const DEFAULT_PLACES 1000
+const GUARD_PLACES 20
 
 ; 426880 * sqrt(10005) / pi = sum of term(k) * (13591409 + 545140134 * k)
 func pi places int64 result ptr@Decimal : in

@@ -622,7 +622,7 @@ func lower_for bindings ptr@Binding head int64 ins ptr@Instruction index int64 s
     head stack
 end
 
-define MAX_OBJECT_SIZE 1073741824
+const MAX_OBJECT_SIZE 1073741824
 
 func count_error ins ptr@Instruction message string : in
     ins lowering_diagnostic
@@ -763,8 +763,8 @@ struct Branch in
     first_join int64
 end
 
-define TERMINATED -1
-define NO_ELSE -2
+const TERMINATED -1
+const NO_ELSE -2
 
 var join_indices_table Table@int64
 func join_indices : ptr@int64 in join_indices_table Table.data ?? end

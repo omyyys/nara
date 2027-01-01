@@ -6,7 +6,7 @@ struct Position in
     col int64
 end
 
-define __NARA_OVERFLOW__ -9223372036854775808
+const __NARA_OVERFLOW__ -9223372036854775808
 
 func file_error file string message string : in
     file eprint ": error: " eprint message eprintln
@@ -22,7 +22,7 @@ func diagnostic pos ptr@Position kind string : in
     kind eprint ": " eprint
 end
 
-define MAX_ERRORS 20
+const MAX_ERRORS 20
 var error_count int64
 
 func stop_on_errors : in

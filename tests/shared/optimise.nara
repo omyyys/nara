@@ -1,4 +1,4 @@
-define N 6
+const N 6
 
 ; Constant and runtime operands must agree, including negative dividends.
 -17 let n

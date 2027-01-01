@@ -2,13 +2,13 @@ include "terminal.nara"
 include "malloc.nara"
 include "random.nara"
 
-define WIDTH 140
-define HEIGHT 35
+const WIDTH 140
+const HEIGHT 35
 
-define DELAY_MS 100.0
-define INIT_PAUSE_S 2.0
+const DELAY_MS 100.0
+const INIT_PAUSE_S 2.0
 
-define INIT_ALIVE_ODDS 5
+const INIT_ALIVE_ODDS 5
 
 ; x y idx
 func idx int64 int64 : int64 in WIDTH * + end

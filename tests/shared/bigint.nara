@@ -21,7 +21,7 @@ b a b> a b b!= && "independent copy" assert_msg
 a one result b-
 result println
 result a b< a result b<= ! && result a b>= ! && "negative comparison" assert_msg
-one a one BigInt.add
+one a one b+
 one println
 one BigInt.free
 

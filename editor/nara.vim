@@ -2,18 +2,18 @@ if exists("b:current_syntax")
   finish
 endif
 
-syntax iskeyword @,48-57,_,&,?,!,$,(,),@-@,.,+,-,/,*,:
+syntax iskeyword @,48-57,_,&,?,!,$,(,),@-@,.,+,-,/,*,:,<,=,>
 
 syntax keyword NaraKeywords if then elif else while for do break continue
-syntax keyword NaraKeywords func functype typealias namespace private return struct include define const declare let var end in
+syntax keyword NaraKeywords func functype typealias namespace private return struct include const declare let var end in
 syntax keyword NaraStdOps swap dup drop over reach argc argv envp ?? !! ()
 syntax match NaraStdOps /\<__syscall[0-6]__\>/
 syntax match NaraStdOps /\<__builtin_\k*/
 syntax keyword NaraStdIO print println fprint fprintln eprint eprintln
 syntax match NaraStdIO /\<\%(println\|fprintln\|eprint\|eprintln\)\ze@/
-syntax keyword NaraOperator b+ b- b* b/ c+ c- c* c/ c*s
+syntax keyword NaraOperator b+ b- b* b/ d+ d- d* d/ c+ c- c* c/ c*s
 syntax match NaraOperator #\S\@<![+*/%=!<>&|^~-]\{1,2}\ze\%(\s\|;\|$\)#
-syntax match NaraOperator /\<b\%(!=\|=\|[<>]=\=\)/
+syntax keyword NaraOperator b= b!= b< b<= b> b>= d= d!= d< d<= d> d>=
 syntax keyword NaraConstant true false NULL STDIN STDOUT STDERR
 syntax match NaraConstant /\<SYS_[A-Z0-9_]\+\>/
 

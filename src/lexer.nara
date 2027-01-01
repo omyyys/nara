@@ -6,8 +6,6 @@ struct Lexer in
     cursor ptr@char
     limit ptr@char
     pos Position
-    expansions int64
-    remainder int64
 end
 
 ; The file of the code being parsed or lowered, which decides the private names it can use
@@ -18,25 +16,25 @@ func in_scope? file string hidden bool : bool in
     hidden ! file current_file ?? = ||
 end
 
-define TOK_INT 1
-define TOK_WORD 2
-define TOK_OP 3
-define TOK_CHAR 4
-define TOK_STRING 5
-define TOK_EOL 6
-define TOK_FLOAT 7
+const TOK_INT 1
+const TOK_WORD 2
+const TOK_OP 3
+const TOK_CHAR 4
+const TOK_STRING 5
+const TOK_EOL 6
+const TOK_FLOAT 7
 
-define OP_READ 'R'
-define OP_WRITE 'M'
-define OP_CALL_PTR '4'
+const OP_READ 'R'
+const OP_WRITE 'M'
+const OP_CALL_PTR '4'
 
-define OP_NE 'N'
-define OP_LE 'L'
-define OP_GE 'G'
-define OP_AND 'A'
-define OP_OR 'O'
-define OP_SHL 'l'
-define OP_SHR 'h'
+const OP_NE 'N'
+const OP_LE 'L'
+const OP_GE 'G'
+const OP_AND 'A'
+const OP_OR 'O'
+const OP_SHL 'l'
+const OP_SHR 'h'
 
 struct Token in
     kind int64
@@ -79,8 +77,6 @@ func paired_op first char second char : char in
 end
 
 func init_lexer lexer ptr@Lexer file string source string size int64 : in
-    lexer Lexer.expansions 0 !!
-    lexer Lexer.remainder 0 !!
     lexer Lexer.data source !!
     lexer Lexer.cursor source !!
     lexer Lexer.limit source size + !!
@@ -116,12 +112,19 @@ end
 
 func word_end lexer ptr@Lexer : in
     while true do
-        if lexer current word_char? then
+        lexer current let c
+        if c word_char? then
             lexer advance
 
         elif lexer Lexer.cursor ?? "::" 2 memeq? then
             if lexer Lexer.cursor ?? 2 + ?? word_start? ! then return end
             lexer advance lexer advance
+
+        elif c '<' = c '>' = || c '=' = || then
+            if c '=' != lexer Lexer.cursor ?? 1 + ?? c = && then return end
+            lexer advance
+            if c '=' != lexer current '=' = && then lexer advance end
+            if lexer current '@' != then return end
 
         else
             return
@@ -316,7 +319,6 @@ func lex_token lexer ptr@Lexer tok ptr@Token : bool in
     lexer Lexer.cursor ?? let start
 
     if start lexer Lexer.limit ?? = then false return end
-    if lexer Lexer.limit ?? start - lexer Lexer.remainder ?? <= then lexer Lexer.expansions 0 !! end
 
     tok Token.start start !!
     tok Token.pos lexer Lexer.pos sizeof@Position memcpy
@@ -409,7 +411,7 @@ func lex_token lexer ptr@Lexer tok ptr@Token : bool in
     true
 end
 
-; Expansions reuse consumed input. Instructions retain their text through execution.
+; Instructions retain their text after the source buffer is freed.
 func keep_token tok ptr@Token : in
     tok Token.kind ?? let kind
     if kind TOK_WORD = kind TOK_OP = || kind TOK_STRING = || then
@@ -427,10 +429,10 @@ func next_token lexer ptr@Lexer tok ptr@Token : bool in
             include_depth dup ?? 1 - !!
             lexer parents include_depth ?? + sizeof@Lexer memcpy
 
-        elif tok Token.kind ?? TOK_EOL = then
-            true return
+        elif tok Token.kind ?? TOK_WORD = tok "include" word_is? && then
+            lexer process_include
 
-        elif lexer tok preprocess ! then
+        else
             tok keep_token
             true return
         end

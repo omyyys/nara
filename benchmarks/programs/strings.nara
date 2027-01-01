@@ -2,7 +2,7 @@
 
 include "stdio.nara"
 
-define SIZE 4000
+const SIZE 4000
 
 declare source char SIZE 1 +
 declare copy char SIZE 1 +

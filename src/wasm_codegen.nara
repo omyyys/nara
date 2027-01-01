@@ -29,8 +29,10 @@ func run_wasm binary string : in
 end
 
 ; WASI scratch space occupies bytes 0..63, followed by the Nara data stack.
-define WASM_STACK_END stack_slots sizeof@int64 * 64 +
-define WASM_MEMORY_LIMIT 4294967296
+const WASM_STACK_BASE 64
+const WASM_MEMORY_LIMIT 4294967296
+
+func wasm_stack_end : int64 in stack_slots sizeof@int64 * WASM_STACK_BASE + end
 
 declare wasm_calls bool MAX_SYSCALL_ARGS 1 +
 var wasm_frames bool
@@ -41,7 +43,7 @@ var wasm_envp bool
 var wasm_table bool
 
 func layout_wasm count int64 code ptr@Instruction : in
-    WASM_STACK_END let addr
+    wasm_stack_end let addr
     0 let i
     while i count < do
         if reachable ?? i + ?? then
@@ -142,13 +144,13 @@ func wasm_inputs : in
 end
 
 func wasm_stack : in
-    "  (global $sp (mut i32) (i32.const 64))" line
+    "  (global $sp (mut i32) (i32.const " WASM_STACK_BASE "))" indexed
     "  (func $push (param $v i64)" line
-    "    global.get $sp i32.const " WASM_STACK_END " i32.ge_u if unreachable end" indexed
+    "    global.get $sp i32.const " wasm_stack_end " i32.ge_u if unreachable end" indexed
     "    global.get $sp local.get $v i64.store" line
     "    global.get $sp i32.const 8 i32.add global.set $sp)" line
     "  (func $pop (result i64)" line
-    "    global.get $sp i32.const 64 i32.le_u if unreachable end" line
+    "    global.get $sp i32.const " WASM_STACK_BASE " i32.le_u if unreachable end" indexed
     "    global.get $sp i32.const 8 i32.sub global.set $sp" line
     "    global.get $sp i64.load)" line
 end
@@ -330,7 +332,7 @@ end
 include "wasm_runtime.nara"
 
 func wasm_address : in
-    "local.tee $a i64.const " WASM_STACK_END " i64.lt_u" indexed
+    "local.tee $a i64.const " wasm_stack_end " i64.lt_u" indexed
     "    local.get $a i64.const " WASM_MEMORY_LIMIT " i64.ge_u i32.or if unreachable end" indexed
     "    local.get $a i32.wrap_i64 " emit
 end

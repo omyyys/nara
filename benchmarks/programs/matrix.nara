@@ -2,7 +2,7 @@
 
 include "stdio.nara"
 
-define N 160
+const N 160
 
 declare a float64 N N *
 declare b float64 N N *

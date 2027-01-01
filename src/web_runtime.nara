@@ -1,8 +1,8 @@
 include "memory.nara"
 
-define EBADF 9
-define EFAULT 14
-define ENOSYS 38
+const EBADF 9
+const EFAULT 14
+const ENOSYS 38
 
 func guest_time address int64 : int64 in
     NULL sys_time let now

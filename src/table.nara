@@ -1,6 +1,6 @@
 include "malloc.nara"
 
-define INITIAL_TABLE_SIZE 256
+const INITIAL_TABLE_SIZE 256
 
 struct Table@T in
     data ptr@T

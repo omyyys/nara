@@ -16,7 +16,7 @@ func wasm_runtime_imports : in
 end
 
 ; Keep a gap for growing call frames below the first program break.
-define WASM_FRAME_SPACE 16777216
+const WASM_FRAME_SPACE 16777216
 
 func wasm_break : in
     "  (global $heap (mut i64) (i64.const " WASM_MEMORY_LIMIT "))" indexed
@@ -66,7 +66,7 @@ func wasm_runtime : in
         "  (func $valid (param $ptr i64) (param $len i64) (result i32)" line
         "    (local $end i64)" line
         "    memory.size i64.extend_i32_u i64.const 16 i64.shl local.set $end" line
-        "    local.get $ptr i64.const " WASM_STACK_END " i64.ge_u" indexed
+        "    local.get $ptr i64.const " wasm_stack_end " i64.ge_u" indexed
         "    local.get $ptr local.get $end i64.le_u i32.and" line
         "    local.get $len local.get $end local.get $ptr i64.sub i64.le_u i32.and)" line
     end

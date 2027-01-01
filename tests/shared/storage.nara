@@ -1,6 +1,6 @@
 include "stdio.nara"
 
-define WIDTH 5
+const WIDTH 5
 
 func seed : in
     row WIDTH 1 - + 42 !!

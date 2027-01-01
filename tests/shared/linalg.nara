@@ -1,6 +1,6 @@
 include "extras/linalg.nara"
 
-define EPS 1e-12
+const EPS 1e-12
 
 func check ptr@Matrix ptr@Matrix string : in
     let actual expected name
