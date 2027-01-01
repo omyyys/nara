@@ -35,5 +35,5 @@ end
 items 0 SIZE 1 - quicksort
 
 0 let ordered
-for 1 SIZE i do ordered items i 1 - + ?? items i + ?? <= + let ordered end
+for 1 SIZE i do ordered items i 1 - + ?? items i + ?? <= int64 + let ordered end
 ordered print items SIZE 2 / + ?? print

@@ -92,7 +92,7 @@ namespace math in
         whole
     end
 
-    func iswhole x float64 : int64 in
+    func iswhole x float64 : bool in
         if x fits_int64 then x x int64 float64 = return end
 
         ; every finite number this large is whole
@@ -100,7 +100,7 @@ namespace math in
     end
 
     func sign@T x T : int64 in
-        x 0 T > x 0 T < -
+        x 0 T > int64 x 0 T < int64 -
     end
 
     func moduf64 a float64 b float64 : float64 in
@@ -583,7 +583,7 @@ namespace math in
         if base base != exponent exponent != || then NAN return end
 
         ; beyond the int64 range every whole number is even, and so is the result of the cast
-        exponent iswhole exponent int64 1 & && let is_odd
+        exponent iswhole exponent int64 1 & 0 != && let is_odd
 
         if base 0.0 = then
             if is_odd then base else 0.0 end let zero

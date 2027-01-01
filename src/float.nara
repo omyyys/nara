@@ -111,7 +111,7 @@ func float_bits p string len int64 : int64 in
     end
 
     while mantissa 1 54 << >= do
-        mantissa 1 & sticky || let sticky
+        mantissa 1 & 0 != sticky || let sticky
         mantissa 1 >> let mantissa
         exponent 1 + let exponent
     end
@@ -120,6 +120,6 @@ func float_bits p string len int64 : int64 in
 
     ; Round to nearest, ties to even. The implicit leading bit carries into the exponent.
     mantissa 1 >> let rounded
-    if mantissa 1 & sticky rounded 1 & || && then rounded 1 + let rounded end
+    if mantissa 1 & 0 != sticky rounded 1 & 0 != || && then rounded 1 + let rounded end
     sign exponent 1075 + 52 << rounded + |
 end

@@ -1,9 +1,9 @@
 func double int64 : int64 in dup + end
-func between? int64 int64 int64 : int64 in
+func between? int64 int64 int64 : uint8 in
     let n low high
     n low >= n high <= &&
 end
-func digit? int64 : int64 in 48 57 between? end
+func digit? int64 : uint8 in 48 57 between? end
 func order int64 int64 : int64 int64 in
     let a b
     b a return

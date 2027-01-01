@@ -1,10 +1,10 @@
 include "linux.nara"
 
-typealias bool int64
+typealias bool uint8
 typealias string ptr@char
 
-const true 1
-const false 0
+const true 1 bool
+const false 0 bool
 
 const NULL 0 ptr@any
 

@@ -167,7 +167,7 @@ func find_type text string len int64 : int64 ptr@Instruction in
         if kind then kind private_type? else false end let hidden
         if alias NULL != hidden ! && then alias TypeAlias.kind ?? let kind end
 
-        if kind space NULL = || then kind space return end
+        if kind 0 != space NULL = || then kind space return end
         space outer_namespace let space
     end
 

@@ -55,7 +55,7 @@ func multiline : in
         if line ":cancel" streq? then return end
         if line ":end" streq? then
             source offset + '\0' !!
-            if offset discard ! && then NULL ptr@char submit end
+            if offset 0 != discard ! && then NULL ptr@char submit end
             return
         end
         if discard then continue end

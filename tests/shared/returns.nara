@@ -1,4 +1,4 @@
-func positive? int64 : int64 in
+func positive? int64 : uint8 in
     0 >
 end
 

@@ -34,7 +34,7 @@ func sum_down int64 : int64 in
     [ n n 10 * ] let ys unused
     [ guard 'y' 'z' ] let cs m
     n 1 - sum_down
-    ys ?? + ys 1 + ?? + cs 2 + ?? 'z' = + cs ?? 'x' = + m 3 = +
+    ys ?? + ys 1 + ?? + cs 2 + ?? 'z' = int64 + cs ?? 'x' = int64 + m 3 = int64 +
 end
 3 sum_down print
 

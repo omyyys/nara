@@ -3,29 +3,29 @@ include "web_runtime.nara"
 define GUEST_IO_LIMIT 33554432
 define EINTR 4
 
-var descriptors ptr@char
+var descriptors ptr@bool
 var descriptor_count int64
 
 func track_fd fd int64 : in
     descriptor_count ?? let old
     if fd old >= then
         fd 64 + let size
-        size 1 calloc ptr@char let data
+        size sizeof@bool calloc ptr@bool let data
         if data NULL = then "cannot allocate guest descriptors" eputs 1 exit end
         if old then
-            data descriptors ?? old memcpy
+            data descriptors ?? old sizeof@bool * memcpy
             descriptors ?? free
         end
         descriptors data !!
         descriptor_count size !!
     end
-    descriptors ?? fd + 1 char !!
+    descriptors ?? fd + true !!
 end
 
 func guest_fd? fd int64 : bool in
     if wasi_host ?? then fd STDOUT = return end
     if fd 0 < fd descriptor_count ?? >= || then false return end
-    descriptors ?? fd + ?? int64
+    descriptors ?? fd + ??
 end
 
 func guest_transfer fd int64 address int64 count int64 reading bool : int64 in
@@ -48,7 +48,7 @@ end
 
 func guest_close fd int64 : int64 in
     if fd guest_fd? ! then 0 EBADF - return end
-    descriptors ?? fd + 0 char !!
+    descriptors ?? fd + false !!
     fd sys_close
 end
 

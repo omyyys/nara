@@ -126,9 +126,9 @@ func inspect_name text string : in
     ins field_owner let owner prefix
     if owner then ins owner prefix find_member let function end
 
-    if slot plain len = && then
+    if slot 0 != plain len = && then
         text bindings slot + Binding.kind ?? show_named_type return
-    elif constant plain len = && then
+    elif constant 0 != plain len = && then
         "const " prints text constants constant + Constant.kind ?? show_named_type return
     elif function then
         tok ins function function_at show_function return

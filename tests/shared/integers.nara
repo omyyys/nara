@@ -66,3 +66,10 @@ high 10 uint64 / print
 high 10 uint64 % print
 high 1 uint64 + 0 uint64 = assert
 -1 uint64 10 uint64 / high 10 uint64 / = assert
+
+const MATCH 1.5 2.0 < 0 ! &&
+sizeof@bool 1 = assert
+[ false true MATCH high 0 uint64 > item NULL != 0 2 || 1 uint8 ] let flags count
+flags count + flags - count = assert
+flags ?? false = assert
+for flags 1 + count 1 - flag do flag true = assert end

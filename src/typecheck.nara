@@ -122,7 +122,7 @@ func print_types int64 : in STDERR swap fprint_types end
 func fprint_types fd int64 stack int64 : in
     stack type_depth let n
     n sizeof@int64 * malloc ptr@int64 let types
-    if n types NULL = && then "nara: cannot allocate type list" eputs 1 exit end
+    if n 0 != types NULL = && then "nara: cannot allocate type list" eputs 1 exit end
 
     while stack do
         types stack type_depth 1 - + stack top_type !!
@@ -173,7 +173,7 @@ func underflow ins ptr@Instruction op char needed int64 depth int64 : in
         "let binding requires " eprints needed eprint_int
         " values but stack only has " eprints depth eprint_int " elements" eputs
 
-    elif op stack_inputs op OP_FOR = || op bit_count? || then
+    elif op stack_inputs 0 != op OP_FOR = || op bit_count? || then
         ins write_name
         " requires at least " eprints needed eprint_int
 

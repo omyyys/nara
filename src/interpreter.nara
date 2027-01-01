@@ -19,7 +19,7 @@ func float_op slot ptr@float64 op char : in
         else
             op OP_GE = "unknown floating-point operation" assert_msg
             a b >=
-        end !!
+        end int64 !!
     end
 end
 
@@ -71,18 +71,18 @@ func binary_value a int64 b int64 ins ptr@Instruction : int64 in
     if op OFFSET_PTR = then a b ins Instruction.value ?? * + return end
     if op REVERSE_OFFSET_PTR = then b a ins Instruction.value ?? * + return end
     if op '*' = then a b * return end
-    if op '=' = then a b = return end
-    if op OP_NE = then a b != return end
+    if op '=' = then a b = int64 return end
+    if op OP_NE = then a b != int64 return end
     if ins integer_kind TYPE_UINT64 = op comparison? && then
         a __NARA_OVERFLOW__ + let a
         b __NARA_OVERFLOW__ + let b
     end
-    if op '<' = then a b < return end
-    if op OP_LE = then a b <= return end
-    if op '>' = then a b > return end
-    if op OP_GE = then a b >= return end
-    if op OP_AND = then a b && return end
-    if op OP_OR = then a b || return end
+    if op '<' = then a b < int64 return end
+    if op OP_LE = then a b <= int64 return end
+    if op '>' = then a b > int64 return end
+    if op OP_GE = then a b >= int64 return end
+    if op OP_AND = then a b && int64 return end
+    if op OP_OR = then a b || int64 return end
     if op '&' = then a b & return end
     if op '|' = then a b | return end
     if op '^' = then a b ^ return end
@@ -416,7 +416,7 @@ func interpret_stack start int64 count int64 code ptr@Instruction values ptr@Tab
             sp op stack_op let sp
 
         elif op '!' = then
-            sp 1 - dup ?? ! !!
+            sp 1 - dup ?? ! int64 !!
 
         elif op bit_count? then
             sp 1 - dup ?? ins bit_count !!

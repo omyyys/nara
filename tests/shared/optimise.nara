@@ -90,7 +90,7 @@ end
 steps shared print
 
 ; A condition repeated at the end of a loop must behave like the first one.
-func below? int64 int64 : int64 in < end
+func below? int64 int64 : uint8 in < end
 func climb limit int64 : int64 in
     0
     while dup 3 * limit < limit 10 below? && do

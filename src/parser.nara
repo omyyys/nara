@@ -1284,7 +1284,7 @@ func parse lexer ptr@Lexer first int64 : int64 in
 
         in_private_namespace? let hidden
         if ins Instruction.op ?? OP_PRIVATE = then
-            if active top 0 >= || then ins unexpected_keyword end
+            if active 0 != top 0 >= || then ins unexpected_keyword end
             lexer tok ins parse_private
             true let hidden
         end
@@ -1306,8 +1306,8 @@ func parse lexer ptr@Lexer first int64 : int64 in
         end
 
         op OP_STRUCT = op OP_FUNCTYPE = || op OP_TYPEALIAS = || let type_declaration
-        if type_declaration op OP_FUNC = || op OP_NAMESPACE = || op OP_CONST = || active top 0 >= || && then ins unexpected_keyword end
-        if arrays op statement? op starts_loop? || && then ins unexpected_keyword end
+        if type_declaration op OP_FUNC = || op OP_NAMESPACE = || op OP_CONST = || active 0 != top 0 >= || && then ins unexpected_keyword end
+        if arrays 0 != op statement? op starts_loop? || && then ins unexpected_keyword end
 
         current_namespace ?? NULL != active 0 = && let in_namespace
         if in_namespace op declaration? ! && op OP_END != && then

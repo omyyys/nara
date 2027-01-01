@@ -121,11 +121,11 @@ end
 
 ; Subtract the smaller magnitude y from x in place.
 func __big_sub__ x ptr@char n int64 y ptr@char m int64 : int64 in
-    0 let borrow
+    false let borrow
     0 let i
 
     while i m < borrow || do
-        x i at?? int64 borrow - let digit
+        x i at?? int64 borrow int64 - let digit
         if i m < then digit y i at?? int64 - let digit end
         digit 0 < let borrow
         if borrow then digit 10 + let digit end

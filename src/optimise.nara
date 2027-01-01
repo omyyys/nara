@@ -657,7 +657,7 @@ func emit_not ins ptr@Instruction : in
     1 operand let entry
 
     if entry OPERAND_INT operand_is? then
-        entry OPERAND_INT entry Operand.value ?? ! set_operand
+        entry OPERAND_INT entry Operand.value ?? ! int64 set_operand
     else
         OPERAND_INT 0 push_operand
         ins '=' emit_comparison

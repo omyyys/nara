@@ -190,9 +190,18 @@ Casts are postfix, as in `255 uint8`. Integer arithmetic and comparisons require
 | `=`, `!=`, `<`, `<=`, `>`, `>=` | Integers and `float64` |
 | `%`, `&`, `\|`, `^`, `~`, `<<`, `>>` | Integers |
 
-Shift counts accept `int64` or the type of the shifted value. Comparisons and logical operators (`!`, `&&`, `||`) return `0` or `1` as an `int64`.
+Shift counts accept `int64` or the type of the shifted value.
 
-`char` is a distinct one-byte type. String literals evaluate to `ptr@char` and include a trailing null byte. [The prelude](std/prelude.nara) defines `string` (`ptr@char`), `bool` (`int64`), `true`, `false`, and `NULL`.
+Comparisons and logical operators (`!`, `&&`, `||`) return `0` or `1` as a `uint8`. [The prelude](std/prelude.nara) defines `bool` as an alias for `uint8` and provides the constants `false` (`0`) and `true` (`1`). A stored `bool` occupies one byte. Cast the result to `int64` before adding it to an `int64` counter.
+
+```nara
+include "prelude.nara"
+
+sizeof@bool print       ; 1
+41 2 3 < int64 + print  ; 42
+```
+
+`char` is a distinct one-byte type. String literals evaluate to `ptr@char` and include a trailing null byte. The prelude defines `string` as an alias for `ptr@char` and provides `NULL`.
 
 Pointer types nest, as in `ptr@ptr@char`. Cast an opaque `ptr@any` to a concrete pointer type before dereferencing it. Conversions from pointers or `float64` to smaller integers require an intermediate `int64` cast.
 
@@ -354,7 +363,7 @@ end
 
 Unnamed inputs stay on the stack and must precede named parameters. Parameter names must be unique within the signature and cannot be keywords or types. Return types and `functype` signatures are positional.
 
-Branches must agree on stack types at the join. Both `then` and `do` consume the condition, with zero treated as false.
+Branches must agree on stack types at the join. Both `then` and `do` consume the condition, treating zero as false and any nonzero value as true.
 
 ```nara
 include "stdio.nara"
@@ -717,7 +726,7 @@ sizeof@PollFd print   ; 8
 
 ### Assertions
 
-`assert` consumes a condition. `assert_msg` also consumes a message. On zero, both write `error: assertion failed` to stderr, append the optional message, and exit with status 1. Assertions remain active with `--unsafe`.
+`assert` consumes a `bool`. `assert_msg` also consumes a message. On zero, both write `error: assertion failed` to stderr, append the optional message, and exit with status 1. Assertions remain active with `--unsafe`.
 
 ```nara
 include "assert.nara"
@@ -729,7 +738,7 @@ size 0 > "size must be positive" assert_msg
 
 ### Integer conversion
 
-`try_stoi` returns an `int64` followed by a success flag. Malformed input and overflow return `0 false`. `stoi` reports conversion errors and exits.
+`try_stoi` returns an `int64` followed by a `bool` success flag. Malformed input and overflow return `0 false`. `stoi` reports conversion errors and exits.
 
 ```nara
 include "string.nara"
