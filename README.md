@@ -455,7 +455,7 @@ The compiler selects an overload from the types on top of the stack. An exact ma
 
 For example, a `ptr@char` argument selects a `ptr@char` overload ahead of `ptr@any`. If only `ptr@char` and `ptr@int64` overloads exist, passing `NULL` is ambiguous because its type is `ptr@any`.
 
-Generic functions cannot be overloaded, but their bodies can call overloaded functions. The compiler resolves those calls when it instantiates the generic, as in [`println@T`](#printing-values).
+Generic functions cannot be overloaded, but their bodies can call overloaded functions. The compiler resolves those calls when it instantiates the generic, as in [`println@T` and `fprintln@T`](#printing-values).
 
 ### Struct functions
 
@@ -748,7 +748,7 @@ math::PI math::cos putf64       ; -1.0000000000
 | [`linux.nara`](std/linux.nara) | Linux x86-64 system call numbers (`SYS_*`) and wrappers (`sys_*`). |
 | [`prelude.nara`](std/prelude.nara) | Common aliases and constants, typed memory access, character predicates, process and time helpers. |
 | [`string.nara`](std/string.nara) | Memory and string operations, character classes, case conversion, searching, copying, and integer conversion with `stoi`, `try_stoi`, and `itos`. |
-| [`stdio.nara`](std/stdio.nara) | Character, line, and byte I/O, including [`print` and `println`](#printing-values). |
+| [`stdio.nara`](std/stdio.nara) | Character, line, and byte I/O, including [printing to stdout, stderr, and files](#printing-values). |
 | [`terminal.nara`](std/terminal.nara) | Terminal modes, key input, cursor control, and window size. |
 | [`assert.nara`](std/assert.nara) | Runtime checks with `assert` and `assert_msg`. |
 | [`malloc.nara`](std/malloc.nara) | `malloc`, `calloc`, `realloc`, `free`, and heap inspection with `malloc_validate` and `malloc_stats`. |
@@ -764,7 +764,13 @@ math::PI math::cos putf64       ; -1.0000000000
 
 ### Printing values
 
-Include [`stdio.nara`](std/stdio.nara) to write to stdout. Both `print` and `println` consume one value. `print` leaves the line open and `println` appends a newline. **When updating older programs**, replace the old integer `print` with `println` to preserve line breaks.
+Each call consumes its arguments and leaves no result on the stack. For a file descriptor, push the descriptor (`int64`) before the value.
+
+| Destination | Without a newline | With a newline |
+| --- | --- | --- |
+| Standard output | `value print` | `value println` |
+| Standard error | `value eprint` | `value eprintln` |
+| File descriptor | `fd value fprint` | `fd value fprintln` |
 
 ```nara
 include "stdio.nara"
@@ -773,6 +779,8 @@ include "stdio.nara"
 'A' print '!' println         ; A!
 2.5 println                   ; 2.5000000000
 -1 uint64 println             ; 18446744073709551615
+"line " eprint 7 eprintln     ; line 7 on stderr
+STDOUT "done" fprintln        ; done
 ```
 
 | Input | Output |
@@ -784,23 +792,32 @@ include "stdio.nara"
 | `string` (`ptr@char`) | Bytes up to the first null byte |
 | Other pointers | Hexadecimal address with a `0x` prefix, unless a more specific overload exists |
 
-Use `printptr` or `putptr` to display the address of a character pointer. Only pass a `ptr@char` to `print` or `println` when it points to a null-terminated string.
+All six printers treat `ptr@char` as a null-terminated string. To print the address instead, cast the pointer to `ptr@any`, as in `text ptr@any println`.
 
-To format a struct, define a global [`print` overload](#function-overloading) for its pointer type. The generic `println@T` calls `print` and writes the newline for you.
+`print` and `fprint` are [overloaded](#function-overloading). The other four functions infer `T` from the value. `println@T` calls `print`, while `fprintln@T`, `eprint@T`, and `eprintln@T` use `fprint`. The stderr functions supply `STDERR` as the descriptor.
+
+To format a struct for all destinations, define a global `fprint` overload for its pointer type and have `print` call it with `STDOUT`. 
 
 ```nara
 include "stdio.nara"
 
 struct Point in x int64 y int64 end
 
-func print p ptr@Point : in
-    '(' print p Point.x ?? print ", " print p Point.y ?? print ')' print
+func fprint fd int64 p ptr@Point : in
+    fd '(' fprint
+    fd p Point.x ?? fprint
+    fd ", " fprint
+    fd p Point.y ?? fprint
+    fd ')' fprint
 end
+
+func print ptr@Point : in STDOUT swap fprint end
 
 var p Point
 p Point.x 3 !!
 p Point.y 4 !!
-p println   ; (3, 4)
+p println    ; (3, 4) on stdout
+p eprintln   ; (3, 4) on stderr
 ```
 
 ### Linux system calls
@@ -856,7 +873,7 @@ if ok then value println end
 
 ### Extras
 
-Use the `extras/` prefix for modules under [std/extras/](std/extras/).
+Use the `extras/` prefix for modules under [std/extras/](std/extras/). The modules for `BigInt`, `Decimal`, `Complex`, and `Matrix` each provide `print` and `fprint` overloads, so you can use all six [printers](#printing-values).
 
 #### Arbitrary-precision integers
 
@@ -871,7 +888,7 @@ var n BigInt
 "99999999999999999999" n BigInt.parse
 1 BigInt.new let one
 n one n b+
-if n one b> then n BigInt.println end   ; 100000000000000000000
+if n one b> then n println end   ; 100000000000000000000
 n BigInt.clear
 one BigInt.free
 ```
@@ -886,6 +903,7 @@ include "assert.nara"
 
 var z Complex
 3.0 4.0 z Complex.set
+z println   ; 3.0000000000 + 4.0000000000i
 z Complex.abs 5.0 = "expected magnitude 5" assert_msg
 ```
 
@@ -900,7 +918,10 @@ include "extras/linalg.nara"
 [ 5.0 6.0 ] 2 1 Matrix.from_array let b
 
 a b Matrix.mul_new let product
-product Matrix.println   ; 17 and 39
+product println   ; 17 and 39 on separate rows
+product free
+a free
+b free
 ```
 
 ## Tests
@@ -960,5 +981,3 @@ make verify test &&
 - [Nara compiler and interpreter](src/)
 - [gfx-nara](https://github.com/omyyys/gfx-nara), a 2D graphics library
 - [slon](https://github.com/omyyys/slon), a chess engine
-
-- [gfx-nara](https://github.com/omyyys/gfx-nara), a 2D graphics library
