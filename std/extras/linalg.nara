@@ -28,7 +28,7 @@ func Matrix.fill m ptr@Matrix value float64 : in
 
     0 let i
     while i size < do
-        data i value float64$$
+        data i value at!!
         i 1 + let i
     end
 end
@@ -124,7 +124,7 @@ private func Matrix.add_scaled a ptr@Matrix b ptr@Matrix factor float64 result p
 
     0 let i
     while i size < do
-        z i x i float64?? y i float64?? factor * + float64$$
+        z i x i at?? y i at?? factor * + at!!
         i 1 + let i
     end
 end
@@ -157,7 +157,7 @@ func Matrix.scale m ptr@Matrix factor float64 result ptr@Matrix : in
 
     0 let i
     while i size < do
-        z i x i float64?? factor * float64$$
+        z i x i at?? factor * at!!
         i 1 + let i
     end
 end
@@ -186,11 +186,11 @@ func Matrix.mul a ptr@Matrix b ptr@Matrix result ptr@Matrix : in
 
             0 let k
             while k inner < do
-                x k float64?? y k cols * j + float64?? * sum + let sum
+                x k at?? y k cols * j + at?? * sum + let sum
                 k 1 + let k
             end
 
-            z j sum float64$$
+            z j sum at!!
             j 1 + let j
         end
 
@@ -219,7 +219,7 @@ func Matrix.transpose m ptr@Matrix result ptr@Matrix : in
     while i rows < do
         0 let j
         while j cols < do
-            z j rows * i + x i cols * j + float64?? float64$$
+            z j rows * i + x i cols * j + at?? at!!
             j 1 + let j
         end
 
@@ -247,7 +247,7 @@ func Matrix.dot a ptr@Matrix b ptr@Matrix : float64 in
 
     0 let i
     while i size < do
-        x i float64?? y i float64?? * sum + let sum
+        x i at?? y i at?? * sum + let sum
         i 1 + let i
     end
 
@@ -296,9 +296,9 @@ private func Matrix.row_swap m ptr@Matrix row1 int64 row2 int64 : in
 
     0 let j
     while j m Matrix.cols ?? < do
-        x j float64?? let entry
-        x j y j float64?? float64$$
-        y j entry float64$$
+        x j at?? let entry
+        x j y j at?? at!!
+        y j entry at!!
         j 1 + let j
     end
 end
@@ -309,7 +309,7 @@ private func Matrix.row_add m ptr@Matrix dest int64 src int64 factor float64 : i
 
     0 let j
     while j m Matrix.cols ?? < do
-        x j x j float64?? y j float64?? factor * + float64$$
+        x j x j at?? y j at?? factor * + at!!
         j 1 + let j
     end
 end
@@ -506,7 +506,7 @@ private func mat_reflect x ptr@float64 stride int64 v ptr@float64 count int64 be
 
     0 let i
     while i count < do
-        x i stride * float64?? v i float64?? * sum + let sum
+        x i stride * at?? v i at?? * sum + let sum
         i 1 + let i
     end
 
@@ -514,7 +514,7 @@ private func mat_reflect x ptr@float64 stride int64 v ptr@float64 count int64 be
 
     0 let i
     while i count < do
-        x i stride * + dup ?? v i float64?? factor * - !!
+        x i stride * + dup ?? v i at?? factor * - !!
         i 1 + let i
     end
 end
@@ -542,7 +542,7 @@ func Matrix.qr m ptr@Matrix q ptr@Matrix r ptr@Matrix : in
         0.0 let largest
         1 let i
         while i count < do
-            column i cols * float64?? abs let entry
+            column i cols * at?? abs let entry
             if entry largest > then entry let largest end
             i 1 + let i
         end
@@ -554,8 +554,8 @@ func Matrix.qr m ptr@Matrix q ptr@Matrix r ptr@Matrix : in
             0.0 let sum
             0 let i
             while i count < do
-                column i cols * float64?? largest / let entry
-                v i entry float64$$
+                column i cols * at?? largest / let entry
+                v i entry at!!
                 entry entry * sum + let sum
                 i 1 + let i
             end
@@ -580,7 +580,7 @@ func Matrix.qr m ptr@Matrix q ptr@Matrix r ptr@Matrix : in
             column length largest * !!
             1 let i
             while i count < do
-                column i cols * 0.0 float64$$
+                column i cols * 0.0 at!!
                 i 1 + let i
             end
         end
@@ -685,7 +685,7 @@ func Matrix.eig m ptr@Matrix values ptr@Matrix vectors ptr@Matrix : in
     0.0 let largest
     0 let i
     while i work Matrix.size < do
-        work Matrix.data ?? i float64?? abs let entry
+        work Matrix.data ?? i at?? abs let entry
         if entry largest > then entry let largest end
         i 1 + let i
     end
@@ -737,7 +737,7 @@ func Matrix.eq? a ptr@Matrix b ptr@Matrix tolerance float64 : bool in
 
     0 let i
     while i size < do
-        if x i float64?? y i float64?? - abs tolerance <= ! then false return end
+        if x i at?? y i at?? - abs tolerance <= ! then false return end
         i 1 + let i
     end
 

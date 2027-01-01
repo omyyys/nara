@@ -41,14 +41,8 @@ namespace prelude in
     const EXIT_SIGNAL_BASE 128
 end
 
-func char?? ptr@char int64 : char in + ?? end
-func char$$ ptr@char int64 c char : in + c !! end
-func int64?? ptr@int64 int64 : int64 in + ?? end
-func int64$$ ptr@int64 int64 i int64 : in + i !! end
-func float64?? ptr@float64 int64 : float64 in + ?? end
-func float64$$ ptr@float64 int64 fl float64 : in + fl !! end
-func ptr?? ptr@ptr@any int64 : ptr@any in + ?? end
-func ptr$$ ptr@ptr@any int64 p ptr@any : in + p !! end
+func at??@T ptr@T int64 : T in + ?? end
+func at!!@T ptr@T int64 value T : in + value !! end
 
 func neg@T T : T in
     0 T swap -
@@ -118,10 +112,10 @@ func system cmd string : int64 in
     if pid 0 < then -1 return end
     if pid 0 = then
         declare child_argv ptr@char 4
-        child_argv 0 "sh" ptr$$
-        child_argv 1 "-c" ptr$$
-        child_argv 2 cmd ptr$$
-        child_argv 3 NULL ptr@char ptr$$
+        child_argv 0 "sh" at!!
+        child_argv 1 "-c" at!!
+        child_argv 2 cmd at!!
+        child_argv 3 NULL ptr@char at!!
 
         "/bin/sh" child_argv envp sys_execve drop
         prelude::EXIT_NOT_FOUND exit

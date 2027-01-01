@@ -13,7 +13,7 @@ define INIT_ALIVE_ODDS 5
 ; x y idx
 func idx int64 int64 : int64 in WIDTH * + end
 
-func make_alive ptr@int64 int64 int64 : in idx 1 int64$$ end
+func make_alive ptr@int64 int64 int64 : in idx 1 at!! end
 
 func count_neighbours game ptr@int64 x int64 y int64 : int64 in
     0 let n
@@ -25,7 +25,7 @@ func count_neighbours game ptr@int64 x int64 y int64 : int64 in
             if dx 0 = dy 0 = && then continue end
 
             x dx + WIDTH + WIDTH % let xx
-            game xx yy idx int64?? 0 != n + let n
+            game xx yy idx at?? 0 != n + let n
         end
     end
 
@@ -35,11 +35,11 @@ end
 func step cur ptr@int64 next ptr@int64 : in
     for 0 HEIGHT y do
         for 0 WIDTH x do
-            cur x y idx int64?? 0 != let is_alive
+            cur x y idx at?? 0 != let is_alive
             cur x y count_neighbours let n
             next x y idx
             n 2 = n 3 = || is_alive && is_alive ! n 3 = && ||
-            int64$$
+            at!!
         end
     end
 end
@@ -49,7 +49,7 @@ func draw game ptr@int64 : in
 
     for 0 HEIGHT y do
         for 0 WIDTH x do
-            if game x y idx int64?? then '*' putchar else ' ' putchar end
+            if game x y idx at?? then '*' putchar else ' ' putchar end
         end
 
         '\n' putchar

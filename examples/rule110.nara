@@ -22,7 +22,7 @@ declare next int64 WIDTH
 current 0 sizeof@int64 WIDTH * memset
 next 0 sizeof@int64 WIDTH * memset
 
-current WIDTH 2 / 1 int64$$
+current WIDTH 2 / 1 at!!
 
 for 0 STEPS step do
     current print_row
@@ -38,16 +38,16 @@ for 0 STEPS step do
             0 let right_i
         end
 
-        current left_i int64??
-        current i int64??
-        current right_i int64??
+        current left_i at??
+        current i at??
+        current right_i at??
 
         rule110_next_cell let next_cell
-        next i next_cell int64$$
+        next i next_cell at!!
     end
 
     for 0 WIDTH i do
-        current i next i int64?? int64$$
-        next i 0 int64$$
+        current i next i at?? at!!
+        next i 0 at!!
     end
 end

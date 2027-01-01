@@ -568,6 +568,7 @@ func first : in
     second
 end
 func second : in first end
+func unused_identity value int64 : int64 in value end
 '''
 
     def compile_and_run(program):

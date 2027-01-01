@@ -4,7 +4,7 @@ func show ptr@int64 int64 : in
     let xs n
     0 let i
     while i n < do
-        xs i int64?? printi64 ' ' putchar
+        xs i at?? printi64 ' ' putchar
         i 1 + let i
     end
     '\n' putchar
@@ -17,7 +17,7 @@ func pair : int64 int64 in 8 9 end
 
 5 let x
 [x x 1 + if x 5 = then 10 else 20 end] let xs n
-xs 1 42 int64$$
+xs 1 42 at!!
 xs n show
 
 [ 1.5 x float64 2.0 / ] drop 1 + ?? putf64
@@ -25,7 +25,7 @@ xs n show
 
 [ "one" "two" NULL ptr@char ] drop 1 + ?? puts
 [ [ 1 2 ] drop [ 3 4 5 ] drop ] let rows count
-rows 1 + ?? 2 int64?? print count print
+rows 1 at?? 2 at?? print count print
 
 func sum_down int64 : int64 in
     let n

@@ -88,12 +88,12 @@ func start_load file string writer int64 : in
     writer control itos10
     save_history lines itos10
 
-    args 0 argv ?? ptr$$
-    args WORKER_MODE LOAD_WORKER ptr$$
-    args WORKER_FILE file ptr$$
-    args WORKER_CONTROL control ptr$$
-    args WORKER_HISTORY lines ptr$$
-    args WORKER_ARGC NULL ptr@char ptr$$
+    args 0 argv ?? at!!
+    args WORKER_MODE LOAD_WORKER at!!
+    args WORKER_FILE file at!!
+    args WORKER_CONTROL control at!!
+    args WORKER_HISTORY lines at!!
+    args WORKER_ARGC NULL ptr@char at!!
     "/proc/self/exe" args envp sys_execve drop
     "narai: cannot start load worker" eputs 1 exit
 end

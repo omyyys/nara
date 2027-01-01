@@ -19,7 +19,7 @@ end
 func Buffer.__set_length__ b ptr@Buffer n int64 : in
     b Buffer.length n !!
     b Buffer.data ?? let data
-    if data NULL != then data n '\0' char$$ end
+    if data NULL != then data n '\0' at!! end
 end
 
 func Buffer.append b ptr@Buffer src ptr@any count int64 : in

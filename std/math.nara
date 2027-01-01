@@ -264,15 +264,15 @@ namespace math in
 
         while i 0 > do
             i 1 - let i
-            two_over_pi first i + int64?? let limb
+            two_over_pi first i + at?? let limb
 
             low limb * carry LIMB_MASK & + let sum
-            product i 2 + sum LIMB_MASK & int64$$
+            product i 2 + sum LIMB_MASK & at!!
             sum uint64 LIMB_BITS >> int64 carry LIMB_BITS >> + high limb * + let carry
         end
 
-        product 1 carry LIMB_MASK & int64$$
-        product 0 carry LIMB_BITS >> int64$$
+        product 1 carry LIMB_MASK & at!!
+        product 0 carry LIMB_BITS >> at!!
 
         ; the two bits of the quadrant, then the fraction of a quarter turn
         exponent first LIMB_BITS * - LIMB_BITS 2 * 2 - + let position

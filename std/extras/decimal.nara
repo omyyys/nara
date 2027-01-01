@@ -95,7 +95,7 @@ func Decimal.round x ptr@Decimal places int64 result ptr@Decimal : in
     false let round_up
 
     if dropped 0 > dropped source BigInt.length ?? <= && then
-        source BigInt.digits ?? dropped 1 - char?? 5 char >= let round_up
+        source BigInt.digits ?? dropped 1 - at?? 5 char >= let round_up
     end
 
     result Decimal.coefficient let rounded
@@ -185,7 +185,7 @@ private func dec_isqrt x ptr@BigInt result ptr@BigInt : in
 
         rest 2 + rest rest_length memmove
         rest digits i 2 * + ?? !!
-        rest 1 + if i 2 * 1 + length < then digits i 2 * 1 + char?? else 0 char end !!
+        rest 1 + if i 2 * 1 + length < then digits i 2 * 1 + at?? else 0 char end !!
         rest rest_length 2 + __big_length__ let rest_length
 
         odd 1 + odd odd_length memmove
@@ -208,7 +208,7 @@ private func dec_isqrt x ptr@BigInt result ptr@BigInt : in
             odd low !!
         end
 
-        root i digit char char$$
+        root i digit char at!!
     end
 
     rest free
@@ -243,7 +243,7 @@ func Decimal.print x ptr@Decimal : in
         if i scale = then '.' putchar end
 
         i 1 - let i
-        if i length < then digits i char?? '0' + else '0' end putchar
+        if i length < then digits i at?? '0' + else '0' end putchar
     end
 end
 

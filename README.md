@@ -238,17 +238,17 @@ declare fds int32 2
 fds 1 + -1 int32 !!
 fds 1 + ?? print      ; -1
 fds 1 + fds - print   ; 4
-sizeof(int32) print   ; 4
+sizeof@int32 print    ; 4
 ```
 
-[The prelude](std/prelude.nara) defines size constants such as `sizeof(int32)` and indexed loads and stores such as `int64??` and `int64$$`.
+`sizeof@T` gives the size of `T` in bytes. [The prelude](std/prelude.nara) provides `at??` and `at!!` for indexed loads and stores. Both infer the element type from the pointer.
 
 ```nara
 include "prelude.nara"
 
 declare numbers int64 4
-numbers 0 42 int64$$
-numbers 0 int64?? print   ; 42
+numbers 0 42 at!!
+numbers 0 at?? print      ; 42
 ```
 
 Array literals require at least one element and a common element type. They push a pointer followed by the element count. An array literal inside a function has local storage, so its pointer cannot escape the function.
@@ -257,7 +257,7 @@ Array literals require at least one element and a common element type. They push
 include "prelude.nara"
 
 [ 10 20 30 ] let xs n
-xs 2 int64?? print   ; 30
+xs 2 at?? print      ; 30
 n print              ; 3
 ```
 

@@ -91,7 +91,7 @@ func order int64 int64 int64 : int64 int64 in reach drop swap end
     if dup 3 = then break end
 end
 + print
-[ 7 8 9 ] 1 - int64?? print
+[ 7 8 9 ] 1 - at?? print
 STDOUT "ok\\n" 3 sys_write print
 functype Order int64 int64 int64 : int64 int64 end
 100 1 2 3 Order.order () - + print

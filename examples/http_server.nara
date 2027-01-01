@@ -34,7 +34,7 @@ func read_request fd int64 request string : bool in
         if n 0 <= then false return end
 
         length n + let length
-        request length '\0' char$$
+        request length '\0' at!!
     end
 
     true

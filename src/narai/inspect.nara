@@ -10,8 +10,8 @@ func show_char c char : in
     else
         "\\x" prints
         "0123456789abcdef" let digits
-        digits c int64 16 / char?? putchar
-        digits c int64 16 % char?? putchar
+        digits c int64 16 / at?? putchar
+        digits c int64 16 % at?? putchar
     end
     '\'' putchar
 end

@@ -735,6 +735,8 @@ end
 
 func measure_inline index int64 : in
     index function_at Function.start ?? 1 + let i
+    if reachable ?? i + ?? 0 = then return end
+
     0 let cost
 
     while program i + Instruction.op ?? OP_RETURN != do
