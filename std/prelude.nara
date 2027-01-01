@@ -8,18 +8,6 @@ const false 0
 
 const NULL 0 ptr@any
 
-const sizeof(int8) 1
-const sizeof(int16) 2
-const sizeof(int32) 4
-const sizeof(int64) 8
-const sizeof(uint8) 1
-const sizeof(uint16) 2
-const sizeof(uint32) 4
-const sizeof(uint64) 8
-const sizeof(float64) 8
-const sizeof(ptr) 8
-const sizeof(char) 1
-
 const STDIN  0
 const STDOUT 1
 const STDERR 2

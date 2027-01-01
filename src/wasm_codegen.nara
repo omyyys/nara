@@ -29,7 +29,7 @@ func run_wasm binary string : in
 end
 
 ; WASI scratch space occupies bytes 0..63, followed by the Nara data stack.
-define WASM_STACK_END stack_slots sizeof(int64) * 64 +
+define WASM_STACK_END stack_slots sizeof@int64 * 64 +
 define WASM_MEMORY_LIMIT 4294967296
 
 declare wasm_calls bool MAX_SYSCALL_ARGS 1 +

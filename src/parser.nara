@@ -185,7 +185,7 @@ func grow_literals : in
     literals ?? let old
     literal_capacity ?? let n
     if n then n 2 * else INITIAL_TABLE_SIZE end let capacity
-    literals capacity sizeof(int64) calloc ptr@int64 !!
+    literals capacity sizeof@int64 calloc ptr@int64 !!
     literals ?? NULL != "cannot allocate literal table" assert_msg
     literal_capacity capacity !!
 
@@ -394,7 +394,7 @@ var generic_index int64
 
 ; Explicit type arguments store the count just before the list.
 func type_list count int64 : ptr@int64 in
-    count 1 + sizeof(int64) calloc ptr@int64 let list
+    count 1 + sizeof@int64 calloc ptr@int64 let list
     list NULL != "cannot allocate type list" assert_msg
     list count !!
     list 1 +
@@ -619,7 +619,7 @@ func parse_type_args tok ptr@Token offset int64 n int64 : ptr@int64 int64 in
     end
 
     count type_list let list
-    list args count sizeof(int64) * memcpy
+    list args count sizeof@int64 * memcpy
     list offset
 end
 

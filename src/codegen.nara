@@ -720,18 +720,18 @@ end
 
 ; Embedded drivers can start code generation at this pass.
 func mark_reachable count int64 code ptr@Instruction : in
-    frame_sizes function_count sizeof(int64) compiler_array ptr@int64 !!
-    reachable count sizeof(char) compiler_array ptr@char !!
-    worklist count sizeof(int64) compiler_array ptr@int64 !!
-    stack_depths count sizeof(int64) compiler_array ptr@int64 !!
-    object_offsets count sizeof(int64) compiler_array ptr@int64 !!
+    frame_sizes function_count sizeof@int64 compiler_array ptr@int64 !!
+    reachable count sizeof@char compiler_array ptr@char !!
+    worklist count sizeof@int64 compiler_array ptr@int64 !!
+    stack_depths count sizeof@int64 compiler_array ptr@int64 !!
+    object_offsets count sizeof@int64 compiler_array ptr@int64 !!
     if wasm_target ?? then
-        wasm_closes count sizeof(int64) compiler_array ptr@int64 !!
+        wasm_closes count sizeof@int64 compiler_array ptr@int64 !!
     else
-        inline_ends function_count sizeof(int64) compiler_array ptr@int64 !!
-        inline_costs function_count sizeof(int64) compiler_array ptr@int64 !!
-        slot_weights count sizeof(int64) compiler_array ptr@int64 !!
-        loop_slots count sizeof(int64) compiler_array ptr@int64 !!
+        inline_ends function_count sizeof@int64 compiler_array ptr@int64 !!
+        inline_costs function_count sizeof@int64 compiler_array ptr@int64 !!
+        slot_weights count sizeof@int64 compiler_array ptr@int64 !!
+        loop_slots count sizeof@int64 compiler_array ptr@int64 !!
     end
 
     count code trace_reachable

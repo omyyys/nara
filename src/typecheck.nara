@@ -121,7 +121,7 @@ func print_types int64 : in STDERR swap fprint_types end
 
 func fprint_types fd int64 stack int64 : in
     stack type_depth let n
-    n sizeof(int64) * malloc ptr@int64 let types
+    n sizeof@int64 * malloc ptr@int64 let types
     if n types NULL = && then "nara: cannot allocate type list" eputs 1 exit end
 
     while stack do

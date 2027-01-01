@@ -96,8 +96,8 @@ func all_dead? game ptr@int64 : bool in
     true
 end
 
-WIDTH HEIGHT * sizeof(int64) calloc ptr@int64 let a
-WIDTH HEIGHT * sizeof(int64) calloc ptr@int64 let b
+WIDTH HEIGHT * sizeof@int64 calloc ptr@int64 let a
+WIDTH HEIGHT * sizeof@int64 calloc ptr@int64 let b
 
 if a NULL = b NULL = || then
     "gol.nara: error: failed to malloc space for game" eputs

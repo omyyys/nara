@@ -11,7 +11,7 @@ const MASK 1 uint64 63 << 1 uint64 -
 const NEGATIVE -7 2 /
 const EITHER SIZE 3 > SIZE 5 > &&
 const NOBODY 0 ptr@Point
-const POINT_SIZE sizeof@Point sizeof(int32) +
+const POINT_SIZE sizeof@Point sizeof@int32 +
 
 struct Point in
     x int64

@@ -2,7 +2,7 @@ include "stdio.nara"
 include "assert.nara"
 
 private const MALLOC_CHUNK_SIZE 65536
-private const MALLOC_ALIGNMENT sizeof(ptr)
+private const MALLOC_ALIGNMENT sizeof@ptr@any
 private const MALLOC_MIN_PAYLOAD MALLOC_ALIGNMENT
 
 ; A live block points to itself; free blocks link in increasing address order

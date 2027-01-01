@@ -37,10 +37,10 @@ end
 private func Matrix.alloc rows int64 cols int64 : ptr@Matrix in
     rows 0 > cols 0 > && "matrix: dimensions must be positive" assert_msg
 
-    i64::MAX sizeof@Matrix - sizeof(float64) / let limit
+    i64::MAX sizeof@Matrix - sizeof@float64 / let limit
     rows limit cols / <= "matrix: dimensions too large" assert_msg
 
-    rows cols * sizeof(float64) * sizeof@Matrix + malloc ptr@Matrix let m
+    rows cols * sizeof@float64 * sizeof@Matrix + malloc ptr@Matrix let m
     m NULL != "matrix: allocation failed" assert_msg
 
     m Matrix.rows rows !!
@@ -60,7 +60,7 @@ func Matrix.from_array data ptr@float64 count int64 rows int64 cols int64 : ptr@
     rows cols Matrix.alloc let m
     count m Matrix.size = "Matrix.from_array: number of entries must equal rows * cols" assert_msg
 
-    m Matrix.data ?? data count sizeof(float64) * memcpy
+    m Matrix.data ?? data count sizeof@float64 * memcpy
     m
 end
 
@@ -106,7 +106,7 @@ end
 
 func Matrix.copy dest ptr@Matrix src ptr@Matrix : in
     dest src Matrix.same_shape "Matrix.copy: incompatible shapes" assert_msg
-    dest Matrix.data ?? src Matrix.data ?? src Matrix.size sizeof(float64) * memcpy
+    dest Matrix.data ?? src Matrix.data ?? src Matrix.size sizeof@float64 * memcpy
 end
 
 func Matrix.copy_new src ptr@Matrix : ptr@Matrix in

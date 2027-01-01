@@ -42,9 +42,9 @@ func memcpy ptr@any ptr@any count int64 : in
     ptr@char let dest
 
     0 let i
-    while count i - sizeof(int64) >= do
+    while count i - sizeof@int64 >= do
         dest i + ptr@int64 src i + ptr@int64 ?? !!
-        i sizeof(int64) + let i
+        i sizeof@int64 + let i
     end
 
     while i count < do
@@ -63,8 +63,8 @@ func memmove ptr@any ptr@any count int64 : in
         return
     end
 
-    while count sizeof(int64) >= do
-        count sizeof(int64) - let count
+    while count sizeof@int64 >= do
+        count sizeof@int64 - let count
         dest count + ptr@int64 src count + ptr@int64 ?? !!
     end
 
@@ -80,9 +80,9 @@ func memset ptr@any byte int64 count int64 : in
     c int64 string::BYTE_ONES * let pattern
 
     0 let i
-    while count i - sizeof(int64) >= do
+    while count i - sizeof@int64 >= do
         dest i + ptr@int64 pattern !!
-        i sizeof(int64) + let i
+        i sizeof@int64 + let i
     end
 
     while i count < do
@@ -96,9 +96,9 @@ func memeq? ptr@any ptr@any count int64 : bool in
     ptr@char let a
 
     0 let i
-    while count i - sizeof(int64) >= do
+    while count i - sizeof@int64 >= do
         if a i + ptr@int64 ?? b i + ptr@int64 ?? != then false return end
-        i sizeof(int64) + let i
+        i sizeof@int64 + let i
     end
 
     while i count < do

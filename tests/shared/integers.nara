@@ -29,13 +29,13 @@ item Record.delta ?? print
 func widen int32 : int64 in int64 end
 
 [ -1 int32 2147483648 int32 42 int32 ] let xs n
-xs n + xs - n sizeof(int32) * = assert
+xs n + xs - n sizeof@int32 * = assert
 xs 1 + ?? widen -2147483648 = assert
 xs 2 + ?? 42 int32 = assert
 xs ptr@uint32 ?? int64 4294967295 = assert
 
 [ 65535 uint16 42 uint16 ] drop let words
-1 words + words - sizeof(uint16) = assert
+1 words + words - sizeof@uint16 = assert
 words ptr@int16 ?? int64 -1 = assert
 words 1 + ?? int64 42 = assert
 words ?? 1 uint16 + 0 uint16 = assert

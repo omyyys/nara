@@ -19,8 +19,8 @@ end
 declare current int64 WIDTH
 declare next int64 WIDTH
 
-current 0 sizeof(int64) WIDTH * memset
-next 0 sizeof(int64) WIDTH * memset
+current 0 sizeof@int64 WIDTH * memset
+next 0 sizeof@int64 WIDTH * memset
 
 current WIDTH 2 / 1 int64$$
 

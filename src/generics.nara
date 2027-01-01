@@ -132,7 +132,7 @@ func type_count_error name string len int64 n int64 count int64 : in
 end
 
 func clear_choices : in
-    type_choices 0 MAX_TYPE_PARAMS sizeof(int64) * memset
+    type_choices 0 MAX_TYPE_PARAMS sizeof@int64 * memset
     fixed_choices 0 !!
 end
 
@@ -144,7 +144,7 @@ func fix_choices ptr@Instruction : in
 
     owner struct_function let fn
     fn Function.type_param_count ?? let n
-    type_choices fn Function.type_args ?? n sizeof(int64) * memcpy
+    type_choices fn Function.type_args ?? n sizeof@int64 * memcpy
     fixed_choices n !!
 end
 
@@ -177,7 +177,7 @@ func explicit_types ins ptr@Instruction fn ptr@Function : bool in
         true return
     end
 
-    type_choices fixed + args n sizeof(int64) * memcpy
+    type_choices fixed + args n sizeof@int64 * memcpy
     true
 end
 
@@ -220,7 +220,7 @@ func infer_reference ins ptr@Instruction fn ptr@Function other ptr@Function : in
 end
 
 func find_instance fn ptr@Function args ptr@int64 : int64 in
-    fn Function.type_param_count ?? sizeof(int64) * let size
+    fn Function.type_param_count ?? sizeof@int64 * let size
     fn Function.instances ?? let i
     while i do
         i generic_for let instance
@@ -253,7 +253,7 @@ func struct_instance template int64 args ptr@int64 : int64 in
         layout Layout.fields NULL ptr@Field !!
         layout Layout.size 0 !!
         layout Layout.signature Position.line 0 !!
-        instance Function.type_args args ptr@char fn Function.type_param_count ?? sizeof(int64) * copy_text ptr@int64 !!
+        instance Function.type_args args ptr@char fn Function.type_param_count ?? sizeof@int64 * copy_text ptr@int64 !!
         instance Function.next_instance fn Function.instances ?? !!
         instance Function.outputs NULL ptr@int64 !!
 

@@ -39,7 +39,7 @@ func set_interrupt handler int64 : in
     var action Sigaction
     action 0 sizeof@Sigaction memset
     action Sigaction.handler handler !!
-    if SIGINT action NULL sizeof(int64) sys_rt_sigaction 0 < then
+    if SIGINT action NULL sizeof@int64 sys_rt_sigaction 0 < then
         "narai: cannot configure interrupts" eputs 1 exit
     end
 end

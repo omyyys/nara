@@ -109,7 +109,7 @@ namespace net in
         if kind SOCK_STREAM = then
             var reuse int32
             reuse 1 int32 !!
-            fd SOL_SOCKET SO_REUSEADDR reuse sizeof(int32) sys_setsockopt let result
+            fd SOL_SOCKET SO_REUSEADDR reuse sizeof@int32 sys_setsockopt let result
             if result 0 < then fd sys_close drop result return end
         end
 
