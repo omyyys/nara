@@ -1,0 +1,4 @@
+include "array.nara"
+
+func greater? int64 int64 : bool in > end
+[ 2 1 ] Comparator.greater? quicksort

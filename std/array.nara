@@ -7,6 +7,7 @@ end
 functype Mapper@A@B A : B end
 functype Predicate@T T : bool end
 functype Folder@T@R R T : R end
+functype Comparator@T T T : bool end
 
 func Array.len@T ptr@Array@T : int64 in
     Array.storage Buffer.len sizeof@T /
@@ -86,4 +87,31 @@ func Array.fold@T@R f ptr@Folder@T@R result R src ptr@Array@T : R in
     end
 
     result
+end
+
+private func quicksort@T xs ptr@T count int64 comp ptr@Comparator@T : in
+    if count 2 < then return end
+
+    xs count 2 / at?? let pivot
+    0 count 1 - let i j
+
+    while i j <= do
+        while pivot xs i at?? comp () do i 1 + let i end
+        while xs j at?? pivot comp () do j 1 - let j end
+
+        if i j <= then
+            xs i at?? xs j at?? let left right
+            xs i right at!!
+            xs j left at!!
+            i 1 + j 1 - let i j
+        end
+    end
+
+    xs j 1 + comp quicksort
+    xs i + count i - comp quicksort
+end
+
+; The comparator returns true when the first element should come after the second
+func Array.sort@T comp ptr@Comparator@T a ptr@Array@T : in
+    a Array.items comp quicksort
 end
