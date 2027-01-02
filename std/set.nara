@@ -1,0 +1,122 @@
+include "array.nara"
+
+; Membership uses =, so strings compare by address, should do something about this
+struct Set@T in
+    elements Array@T
+end
+
+func Set.len@T ptr@Set@T : int64 in
+    Set.elements Array.len
+end
+
+; Treat the items as read-only until the next mutation. Order is unspecified.
+func Set.items@T ptr@Set@T : ptr@T int64 in
+    Set.elements Array.items
+end
+
+func Set.contains?@T s ptr@Set@T value T : bool in
+    s Set.elements value Array.contains?
+end
+
+func Set.insert@T s ptr@Set@T value T : bool in
+    if s value Set.contains? then false return end
+
+    s Set.elements value Array.push
+    true
+end
+
+func Set.append@T s ptr@Set@T src ptr@T count int64 : in
+    count 0 >= count i64::MAX sizeof@T / <= && "Set.append: invalid count" assert_msg
+    if count 0 = then return end
+    src NULL != "Set.append: null source" assert_msg
+
+    for src count x do
+        s x Set.insert drop
+    end
+end
+
+func Set.remove@T s ptr@Set@T value T : bool in
+    s Set.elements let a
+
+    for 0 a Array.len i do
+        a i Array.& let slot
+        if slot ?? value = then a slot Array.pop return end
+    end
+
+    false
+end
+
+func Set.clear@T ptr@Set@T : in
+    Set.elements Array.clear
+end
+
+func Set.free@T ptr@Set@T : in
+    Set.elements Array.free
+end
+
+func Set.subset?@T a ptr@Set@T b ptr@Set@T : bool in
+    if a Set.len b Set.len > then false return end
+
+    for a Set.items x do
+        if b x Set.contains? ! then false return end
+    end
+
+    true
+end
+
+func Set.disjoint?@T a ptr@Set@T b ptr@Set@T : bool in
+    for a Set.items x do
+        if b x Set.contains? then false return end
+    end
+
+    true
+end
+
+func Set.eq?@T a ptr@Set@T b ptr@Set@T : bool in
+    if a Set.len b Set.len != then false return end
+    a b Set.subset?
+end
+
+private func prepare_result@T a ptr@Set@T b ptr@Set@T dest ptr@Set@T : in
+    dest a != dest b != && "set: destination must differ from both inputs" assert_msg
+    dest Set.clear
+end
+
+private func append_difference@T a ptr@Set@T b ptr@Set@T dest ptr@Set@T : in
+    for a Set.items x do
+        if b x Set.contains? ! then dest Set.elements x Array.push end
+    end
+end
+
+func Set.union@T a ptr@Set@T b ptr@Set@T dest ptr@Set@T : in
+    a b dest prepare_result
+    dest Set.elements a Set.items Array.append
+    b a dest append_difference
+end
+
+func Set.intersection@T a ptr@Set@T b ptr@Set@T dest ptr@Set@T : in
+    a b dest prepare_result
+
+    for a Set.items x do
+        if b x Set.contains? then dest Set.elements x Array.push end
+    end
+end
+
+func Set.difference@T a ptr@Set@T b ptr@Set@T dest ptr@Set@T : in
+    a b dest prepare_result
+    a b dest append_difference
+end
+
+func Set.symmetric_difference@T a ptr@Set@T b ptr@Set@T dest ptr@Set@T : in
+    a b dest prepare_result
+    a b dest append_difference
+    b a dest append_difference
+end
+
+func print@T ptr@Set@T : in
+    Set.elements print
+end
+
+func fprint@T int64 ptr@Set@T : in
+    Set.elements fprint
+end

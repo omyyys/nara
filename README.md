@@ -765,6 +765,7 @@ math::PI math::cos putf64       ; -1.0000000000
 | [`malloc.nara`](std/malloc.nara) | `malloc`, `calloc`, `realloc`, `free`, and heap inspection with `malloc_validate` and `malloc_stats`. |
 | [`buffer.nara`](std/buffer.nara) | Growable byte buffers with a trailing null byte. |
 | [`array.nara`](std/array.nara) | Growable typed arrays (`Array@T`) with bounds-checked access, `Array.items` for looping with `for`, `Array.map`, `Array.filter`, and `Array.fold`. Includes [array printing](#printing-values). |
+| [`set.nara`](std/set.nara) | Array-backed sets (`Set@T`) with membership checks and set algebra. |
 | [`math.nara`](std/math.nara) | Mathematical constants and functions, including trigonometry, powers, and logarithms. |
 | [`net.nara`](std/net.nara) | IPv4 addresses, byte order conversion, and TCP and UDP sockets. |
 | [`random.nara`](std/random.nara) | Seeded pseudorandom integers and floating-point values. |

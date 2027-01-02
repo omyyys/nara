@@ -1,0 +1,55 @@
+include "set.nara"
+
+var a Set@int64
+var b Set@int64
+var result Set@int64
+
+a b Set.eq? a b Set.disjoint? && "empty sets" assert_msg
+a 1 Set.remove ! "remove from empty set" assert_msg
+
+a 1 Set.insert assert
+a [ 2 1 3 2 ] Set.append
+a NULL 0 Set.append
+a Set.len 3 = a 1 Set.contains? && "append only new elements" assert_msg
+a 2 Set.insert ! a Set.len 3 = && "ignore duplicate" assert_msg
+a 2 Set.remove a 2 Set.contains? ! && "remove middle element" assert_msg
+a 3 Set.contains? a Set.len 2 = && "keep last element" assert_msg
+a 3 Set.remove a 3 Set.remove ! && "remove last element once" assert_msg
+
+a 2 Set.insert assert
+b 3 Set.insert assert
+b 2 Set.insert assert
+a b Set.eq? ! a b Set.disjoint? ! && "overlapping sets" assert_msg
+
+a b result Set.union
+result Set.len 3 = a result Set.subset? && b result Set.subset? && "union" assert_msg
+0 for result Set.items x do x + end 6 = "iterate over union" assert_msg
+
+a b result Set.intersection
+result Set.len 1 = result 2 Set.contains? && "intersection replaces union" assert_msg
+result a Set.subset? a result Set.subset? ! && "proper subset" assert_msg
+
+a b result Set.difference
+result Set.len 1 = result 1 Set.contains? && result b Set.disjoint? && "difference" assert_msg
+
+a b result Set.symmetric_difference
+result Set.len 2 = result 1 Set.contains? && result 3 Set.contains? && "symmetric difference" assert_msg
+
+a a result Set.difference
+result Set.len 0 = result a Set.subset? && "self difference" assert_msg
+result 2 Set.insert assert
+result 1 Set.insert assert
+a result Set.eq? "equality ignores order" assert_msg
+
+a Set.clear
+a b result Set.union
+result b Set.eq? "union with empty set" assert_msg
+
+var letters Set@char
+letters 'x' Set.insert letters 'x' Set.remove && "character set" assert_msg
+
+letters Set.free
+a Set.free
+b Set.free
+result Set.free
+malloc_validate "heap after freeing sets" assert_msg
