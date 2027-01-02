@@ -1,0 +1,40 @@
+include "assert.nara"
+
+const MIXED 3.4 34 +
+const WIDE -1 uint32 1 int32 +
+const HIGH -1 uint64 0.0 +
+
+MIXED 37.4 = assert
+WIDE 4294967296 = assert
+HIGH 18446744073709551616.0 = assert
+
+func difference int64 float64 : float64 in - end
+func divide float64 int16 : float64 in / end
+func scale uint64 float64 : float64 in * end
+func smaller float64 uint64 : bool in < end
+
+var seven int64
+seven 7 !!
+var high uint64
+high -1 uint64 !!
+
+seven ?? 2.5 difference 4.5 = assert
+7.5 4 seven ?? - int16 divide -2.5 = assert
+high ?? 1.0 scale HIGH = assert
+high 9223372036854776833 uint64 !!
+high ?? 1.0 scale 9223372036854777856.0 = assert
+0.0 high ?? smaller assert
+-3 int8 -2.5 <= assert
+0.5 2 + 2.5 = assert
+
+func widen int16 int32 : int32 in + end
+func wrap uint16 uint32 : uint32 in + end
+func less int8 uint8 : bool in < end
+func mod uint16 int8 : int32 in % end
+
+10 uint16 54 + 64 = assert
+32767 int16 1 int32 widen 32768 int32 = assert
+1 uint16 -1 uint32 wrap 0 uint32 = assert
+-1 int8 255 uint8 less assert
+-1 uint16 7 int8 mod 1 int32 = assert
+"ok" println

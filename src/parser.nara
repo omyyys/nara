@@ -22,9 +22,13 @@ func signed_small? int64 : bool in
     dup TYPE_INT8 >= swap TYPE_INT32 <= &&
 end
 
-; Zero stands for int64
-func signed_integer? int64 : bool in
-    dup 0 = swap signed_small? ||
+func integer_type? kind int64 : bool in
+    kind TYPE_INT64 = kind fixed_integer? ||
+end
+
+; Zero stands for int64 in lowered instructions
+func signed_integer? kind int64 : bool in
+    kind 0 = kind TYPE_INT64 = || kind signed_small? ||
 end
 
 func fixed_type tok ptr@Token : int64 in
@@ -125,6 +129,7 @@ struct Instruction in
     op char
     steps char
     integer char    ; type ID for fixed-width operations and float64 loads, zero for ordinary stack words
+    convert char    ; stack depth of the integer converted by FLOAT_BINARY, or zero
     hidden char     ; nonzero on the name of a private declaration
     value int64
     word ptr@char

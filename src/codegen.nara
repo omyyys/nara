@@ -194,9 +194,48 @@ func emit_float_comparison ins ptr@Instruction op char : in
     push_flag
 end
 
+var unsigned_float_label int64
+
+func emit_integer_float entry ptr@Operand kind int64 : in
+    if entry OPERAND_INT operand_is? then
+        entry Operand.value ?? kind integer_float bitcast@float64@int64 let bits
+        entry OPERAND_INT bits set_operand
+        return
+    end
+
+    free_float let r
+    r register_name let dest
+    "    pxor " emit dest emit ", " emit dest line
+
+    if kind TYPE_UINT64 = then
+        unsigned_float_label dup ?? 1 + !!
+        unsigned_float_label ?? let id
+        entry "rax" load_operand
+        "    test rax, rax" line
+        "    jns signed_float_" id "" indexed
+        "    shr rax, 1" line
+        "    jnc half_float_" id "" indexed
+        "    or rax, 1" line
+        "half_float_" id ":" indexed
+        "    cvtsi2sd " emit dest emit ", rax" line
+        "    addsd " emit dest emit ", " emit dest line
+        "    jmp float_done_" id "" indexed
+        "signed_float_" id ":" indexed
+        "    cvtsi2sd " emit dest emit ", rax" line
+        "float_done_" id ":" indexed
+    else
+        if entry OPERAND_SLOT operand_is? ! then entry load_register end
+        "    cvtsi2sd " emit dest emit ", " emit entry emit_operand "" line
+    end
+
+    entry OPERAND_FLOAT r set_operand
+end
+
 func emit_float ins ptr@Instruction : in
     ins Instruction.value ?? char let op
     2 require_floats
+    ins Instruction.convert ?? int64 let depth
+    if depth then depth operand ins integer_kind emit_integer_float end
     if op fold_float then return end
     if op comparison? then ins op emit_float_comparison return end
 
@@ -235,17 +274,10 @@ func emit_unary ins ptr@Instruction : in
     1 operand let entry
 
     if op '!' = then ins emit_not return end
+    if op CAST_FLOAT = then entry TYPE_INT64 emit_integer_float return end
     if ins fold_cast then return end
 
     if op bit_count? then entry op ins integer_kind integer_bits emit_bit_count
-
-    elif op CAST_FLOAT = then
-        if entry OPERAND_SLOT operand_is? ! then entry load_register end
-        free_float let r
-        "    pxor " emit r register_name emit ", " emit r register_name line
-        "    cvtsi2sd " emit r register_name emit ", " emit entry emit_operand "" line
-        1 drop_operands
-        OPERAND_FLOAT r push_operand
 
     elif op FLOAT_TO_INT = then
         entry load_float_source

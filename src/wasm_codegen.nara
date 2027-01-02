@@ -254,8 +254,16 @@ func wasm_condition : in
     end
 end
 
-func wasm_float op char : in
-    "    local.set $b f64.reinterpret_i64 local.get $b f64.reinterpret_i64 " emit
+func wasm_float_operand ins ptr@Instruction depth int64 : in
+    if ins Instruction.convert ?? int64 depth != then "f64.reinterpret_i64 "
+    elif ins integer_kind TYPE_UINT64 = then "f64.convert_i64_u "
+    else "f64.convert_i64_s " end emit
+end
+
+func wasm_float ins ptr@Instruction : in
+    ins Instruction.value ?? char let op
+    "    local.set $b " emit ins 2 wasm_float_operand
+    "local.get $b " emit ins 1 wasm_float_operand
     if op comparison? then
         if op '=' = then "f64.eq"
         elif op OP_NE = then "f64.ne"
@@ -430,7 +438,7 @@ func wasm_operation ins ptr@Instruction : in
         "    local.tee $a f64.reinterpret_i64 f64.abs f64.const 0x1p63 f64.lt" line
         "    if (result i64) local.get $a f64.reinterpret_i64 i64.trunc_f64_s" line
         "    else i64.const -9223372036854775808 end" line
-    elif op FLOAT_BINARY = then value char wasm_float
+    elif op FLOAT_BINARY = then ins wasm_float
     elif op '~' = then "    i64.const -1 i64.xor" line ins integer_kind wasm_extend
     elif op '!' = then "    i64.eqz i64.extend_i32_u" line
     elif op OP_READ = then

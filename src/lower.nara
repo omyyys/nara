@@ -21,26 +21,51 @@ func pointer_offset ins ptr@Instruction kind int64 op char : int64 in
     kind
 end
 
+func common_integer a int64 b int64 : int64 in
+    if a b = then a return end
+    if pedantic ?? then 0 return end
+
+    if a signed_integer? b signed_integer? = then
+        if a type_size b type_size > then a else b end return
+    end
+
+    if a signed_integer? then a b else b a end let signed unsigned
+    if signed type_size unsigned type_size > then signed return end
+
+    if unsigned TYPE_UINT8 = then TYPE_INT16
+    elif unsigned TYPE_UINT16 = then TYPE_INT32
+    elif unsigned TYPE_UINT32 = then TYPE_INT64
+    else 0 end
+end
+
 func lower_binary ins ptr@Instruction a int64 b int64 : int64 in
     ins Instruction.op ?? let op
 
-    if a fixed_integer? b fixed_integer? || then
-        if a b != then 0 return end
-        ins Instruction.integer a char !!
-        if op comparison? then TYPE_UINT8 else a end return
+    if a integer_type? b integer_type? && then
+        a b common_integer let kind
+        if kind 0 = then 0 return end
+        if kind fixed_integer? then ins Instruction.integer kind char !! end
+        if op comparison? then TYPE_UINT8 else kind end return
+
+    elif op '%' = then 0 return
 
     elif a TYPE_FLOAT64 = b TYPE_FLOAT64 = || then
-        if a b = then
-            ins Instruction.op FLOAT_BINARY !!
-            ins Instruction.value op int64 !!
-            if op comparison? then TYPE_UINT8 else TYPE_FLOAT64 end return
+        if a b != then
+            if a TYPE_FLOAT64 = then b 1 else a 2 end let kind depth
+            if pedantic ?? kind integer_type? ! || then 0 return end
+
+            ins Instruction.convert depth char !!
+            ins Instruction.integer kind char !!
         end
+
+        ins Instruction.op FLOAT_BINARY !!
+        ins Instruction.value op int64 !!
+        if op comparison? then TYPE_UINT8 else TYPE_FLOAT64 end return
+
+    elif a fixed_integer? b fixed_integer? || then 0 return
 
     elif op comparison? then
         if a pointer_type? b pointer_type? = then TYPE_UINT8 return end
-
-    elif a TYPE_INT64 = b TYPE_INT64 = && then
-        TYPE_INT64 return
 
     elif op '+' = op '-' = || then
         if a pointer_type? b pointer_type? || ! then TYPE_CHAR return end

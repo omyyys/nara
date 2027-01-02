@@ -314,7 +314,18 @@ func check_binary ins ptr@Instruction op char stack int64 result int64 : in
         end
     end
 
-    if result then return end
+    a integer_type? b integer_type? && let integers
+    if result then
+        if integers a b != && then
+            ins Instruction.pos "warning" diagnostic
+            "operator " eprint ins write_name " promotes " eprint
+            a print_type " and " eprint b print_type " to " eprint
+            if ins integer_kind then ins integer_kind else TYPE_INT64 end print_type '\n' eprint
+        end
+        return
+    end
+
+    if op '%' = integers ! && then ins stack 2 require_inputs return end
     ins Instruction.pos "type error" diagnostic
 
     if op comparison? then "comparison" else "arithmetic" end eprint
@@ -417,7 +428,7 @@ func validate_instruction check ptr@TypeCheck : in
 
     elif op CAST_FIXED = then
         stack top_type let kind
-        if kind TYPE_INT64 != kind TYPE_CHAR != && kind fixed_integer? ! && then
+        if kind integer_type? ! kind TYPE_CHAR != && then
             ins Instruction.pos "type error" diagnostic
             ins write_name " cast requires an integer or char on stack" eprintln add_error
         end
@@ -434,7 +445,7 @@ func validate_instruction check ptr@TypeCheck : in
     else
         if stack type_depth detail < then ins op detail stack type_depth underflow return end
         if op bit_count? then
-            if stack top_type TYPE_INT64 != stack top_type fixed_integer? ! && then
+            if stack top_type integer_type? ! then
                 ins Instruction.pos "type error" diagnostic
                 ins write_name " requires an integer but got " eprint stack top_type print_type '\n' eprint add_error
             end

@@ -1,0 +1,1 @@
+1:12: type error: arithmetic operator + type mismatch, got uint64 and int64

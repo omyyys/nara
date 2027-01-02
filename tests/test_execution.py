@@ -20,11 +20,11 @@ def backend(request):
 
 
 @pytest.mark.parametrize("source", sorted(SHARED.glob("*.nara")), ids=lambda p: p.stem)
-def test_execution(source, compiler, tmp_path, pytestconfig, backend):
+def test_execution(source, compiler, tmp_path, pytestconfig, backend, expected_stderr):
     result = subprocess.run([compiler, "--silent", *backend, source], cwd=tmp_path,
                             capture_output=True, timeout=10)
     assert result.returncode == 0, result.stderr.decode(errors="replace")
-    assert result.stderr == b""
+    assert result.stderr == expected_stderr
 
     if "--run" in backend:
         assert (tmp_path / "program").is_file()

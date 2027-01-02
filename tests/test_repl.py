@@ -168,3 +168,12 @@ def test_failed_load(terminal, tmp_path):
     assert b"\r\n42\r\n" in terminal(b"x + value + __builtin_print_int__\r")
     root.write_text("123 __builtin_print_int__\n")
     assert b"\r\n123\r\nLoaded main.nara" in terminal(b":reload\r")
+
+
+@pytest.mark.interpreter
+def test_pedantic_load(narai, tmp_path):
+    (tmp_path / "main.nara").write_text("1 2.0 +\n")
+    result = subprocess.run([narai, "-p"], cwd=tmp_path, input=b":load main.nara\n1 2.0 +\n",
+                            capture_output=True, check=True, timeout=10)
+    assert b"main.nara:1:7: type error:" in result.stderr
+    assert b"<narai>:1:7: type error:" in result.stderr

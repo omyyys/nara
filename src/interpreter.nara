@@ -1,6 +1,14 @@
 include "memory.nara"
 include "assert.nara"
 
+func integer_float value int64 kind int64 : float64 in
+    if kind TYPE_UINT64 = value 0 < && then
+        ; Preserve the low bit for rounding before doubling.
+        value uint64 1 >> int64 value 1 & | float64 dup + return
+    end
+    value float64
+end
+
 func float_op slot ptr@float64 op char : in
     slot ?? let a
     slot 1 + ?? let b
@@ -345,6 +353,11 @@ func interpret_stack start int64 count int64 code ptr@Instruction values ptr@Tab
             sp 1 - dup ptr@float64 ?? int64 !!
 
         elif op FLOAT_BINARY = then
+            ins Instruction.convert ?? int64 let depth
+            if depth then
+                sp depth - let slot
+                slot ptr@float64 slot ?? ins integer_kind integer_float !!
+            end
             sp 1 - let sp
             sp 1 - ptr@float64 ins Instruction.value ?? char float_op
 

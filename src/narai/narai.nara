@@ -77,5 +77,6 @@ func session : in
 end
 
 resume_load
+if argc 2 = then pedantic argv 1 + ?? pedantic_option? !! end
 "Nara interactive REPL. :help or :h for help.\n" println
 supervise

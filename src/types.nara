@@ -91,7 +91,7 @@ func comparison? op char : bool in
 end
 
 func overloaded? op char : bool in
-    "+-*/" op strcontains? op comparison? ||
+    "+-*/%" op strcontains? op comparison? ||
 end
 
 func stack_types stack int64 op char inputs int64 : int64 in

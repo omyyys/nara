@@ -1,0 +1,6 @@
+4:30: warning: operator + promotes uint32 and int32 to int64
+35:14: warning: operator + promotes uint16 and int64 to int64
+30:35: warning: operator + promotes int16 and int32 to int32
+31:37: warning: operator + promotes uint16 and uint32 to uint32
+32:32: warning: operator < promotes int8 and uint8 to int16
+33:33: warning: operator % promotes uint16 and int8 to int32

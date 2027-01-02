@@ -13,7 +13,8 @@ private const WORKER_MODE 1
 private const WORKER_FILE 2
 private const WORKER_CONTROL 3
 private const WORKER_HISTORY 4
-private const WORKER_ARGC 5
+private const WORKER_PEDANTIC 5
+private const WORKER_ARGC 6
 
 var loaded_file string
 var values Table@int64
@@ -93,6 +94,7 @@ func start_load file string writer int64 : in
     args WORKER_FILE file at!!
     args WORKER_CONTROL control at!!
     args WORKER_HISTORY lines at!!
+    args WORKER_PEDANTIC if pedantic ?? then "-p" else "" end at!!
     args WORKER_ARGC NULL ptr@char at!!
     "/proc/self/exe" args envp sys_execve drop
     "narai: cannot start load worker" eprintln 1 exit
@@ -102,6 +104,7 @@ func resume_load : in
     if argc WORKER_ARGC != then return end
     if argv WORKER_MODE + ?? LOAD_WORKER streq? ! then return end
 
+    pedantic argv WORKER_PEDANTIC + ?? pedantic_option? !!
     argv WORKER_FILE + ?? let file
     argv WORKER_CONTROL + ?? stoi let writer
     argv WORKER_HISTORY + ?? stoi restore_history

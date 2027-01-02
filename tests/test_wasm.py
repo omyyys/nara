@@ -22,10 +22,10 @@ def wasm(compiler, tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("source", sorted(SHARED.glob("*.nara")), ids=lambda p: p.stem)
-def test_wasm_execution(source, wasm, tmp_path):
+def test_wasm_execution(source, wasm, tmp_path, expected_stderr):
     result = wasm("--run", "-o", "my program", source)
     assert result.stdout == source.with_suffix(".txt").read_bytes()
-    assert result.stderr == b""
+    assert result.stderr == expected_stderr
     assert (tmp_path / "my program").is_file()
     assert not (tmp_path / "my program.wat").exists()
 
@@ -300,7 +300,8 @@ def test_wasm_interpreter(entry, wasm, tmp_path):
     root = SHARED.parents[1]
     shutil.copytree(root / "std", tmp_path / "std")
     wasm("--output", "nara.wasm", root / "src" / f"{entry}.nara")
-    args = ["wasmtime", "run", "--dir=.", "nara.wasm"]
+    runner = ["wasmtime", "run", "--dir=.", "nara.wasm"]
+    args = runner.copy()
     if entry == "nara":
         args += ["-s", "--interpret", "main.nara", "--"]
     else:
@@ -334,3 +335,9 @@ q free
     assert result.returncode == 1
     assert result.stdout == b"42\n"
     assert result.stderr == b"main.nara:1:30: runtime error: division by zero\n"
+
+    source.write_text("1 2.0 +\n")
+    result = subprocess.run([*runner, "--pedantic", "main.nara"], cwd=tmp_path,
+                            capture_output=True, timeout=10)
+    assert result.returncode == 1
+    assert result.stderr.startswith(b"main.nara:1:7: type error:")

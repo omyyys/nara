@@ -10,8 +10,13 @@ func branches : ptr@Branch in branches_table Table.data ?? end
 var bindings_table Table@Binding
 func bindings : ptr@Binding in bindings_table Table.data ?? end
 
+var pedantic bool
 var unsafe_mode bool
 var silent bool
+
+func pedantic_option? arg string : bool in
+    arg "--pedantic" streq? arg "-p" streq? ||
+end
 
 func log_msg file string message string : in
     if silent ?? then return end

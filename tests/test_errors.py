@@ -25,7 +25,10 @@ def check_diagnostic(source, compiler, tmp_path, *flags):
 @pytest.mark.interpreter
 @pytest.mark.parametrize("source", sorted(ERRORS.glob("*/*.nara")), ids=lambda p: p.stem)
 def test_diagnostic(source, compiler, tmp_path):
-    check_diagnostic(source, compiler, tmp_path, "--interpret")
+    flags = ["--interpret"]
+    if source.stem in {"float_arithmetic", "float_comparison", "integer_mismatch", "const_values"}:
+        flags.append("--pedantic")
+    check_diagnostic(source, compiler, tmp_path, *flags)
 
 
 @pytest.mark.parametrize("target", [
@@ -50,7 +53,7 @@ def test_missing_input(compiler, tmp_path):
 
 @pytest.mark.native
 @pytest.mark.parametrize("name", [
-    "float_arithmetic", "function_arguments", "return_types", "let_underflow",
+    "float_remainder", "function_arguments", "return_types", "let_underflow",
     "struct_owner", "bad_branch", "bad_loop", "syscall_number",
     "break_stack", "continue_stack", "functype_mismatch", "functype_arguments",
     "for_range", "for_body",
@@ -81,7 +84,8 @@ def test_first_error_before_unresolved_name(compiler, tmp_path):
     source = tmp_path / "errors.nara"
     source.write_text("1 2.0 + missing\n")
     for flags, error in [
-        ([], b"1:7: type error: arithmetic operator + type mismatch"),
+        (["-p"], b"1:7: type error: arithmetic operator + type mismatch"),
+        ([], b"1:9: type error: undefined symbol or function: missing"),
         (["--unsafe"], b"1:9: type error: undefined symbol or function: missing"),
     ]:
         result = subprocess.run([compiler, "-s", *flags, source.name], cwd=tmp_path,

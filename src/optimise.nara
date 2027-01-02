@@ -381,9 +381,6 @@ func fold_cast ins ptr@Instruction : bool in
     if op CAST_FIXED = then value ins integer_kind extend_integer
     elif op bit_count? then value ins bit_count
     elif op '~' = then value ~ ins integer_kind extend_integer
-    elif op CAST_FLOAT = then
-        bits value float64 !!
-        bits ptr@int64 ??
     else
         bits ptr@int64 value !!
         bits ?? int64

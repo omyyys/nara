@@ -52,6 +52,9 @@ func parse_options : string int64 in
 
             output_file path !!
 
+        elif arg pedantic_option? then
+            pedantic true !!
+
         elif arg "--unsafe" streq? then
             unsafe_mode true !!
 
