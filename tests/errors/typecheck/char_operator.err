@@ -1,1 +1,1 @@
-1:7: type error: arithmetic operator * type mismatch, got TChar and TInt64
+1:7: type error: arithmetic operator * type mismatch, got char and int64

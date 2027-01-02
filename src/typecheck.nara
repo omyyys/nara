@@ -83,40 +83,6 @@ func check_initialized bindings ptr@Binding entry ptr@Binding ins ptr@Instructio
     abandon
 end
 
-func print_constructor kind int64 : in
-    0 let brackets
-
-    while kind pointer_type? do
-        "TPtr " eprint
-        kind pointee let kind
-
-        if kind pointer_type? kind struct_type? || then
-            "(" eprint
-            brackets 1 + let brackets
-        end
-    end
-
-    if kind struct_type? then
-        if kind function_type? then "TFunc \"" else "TStruct \"" end eprint
-        kind print_type "\""
-    elif kind TYPE_INT8 = then "TInt8"
-    elif kind TYPE_INT16 = then "TInt16"
-    elif kind TYPE_INT32 = then "TInt32"
-    elif kind TYPE_UINT8 = then "TUInt8"
-    elif kind TYPE_UINT16 = then "TUInt16"
-    elif kind TYPE_UINT32 = then "TUInt32"
-    elif kind TYPE_UINT64 = then "TUInt64"
-    elif kind TYPE_FLOAT64 = then "TFloat64"
-    elif kind TYPE_CHAR = then "TChar"
-    elif kind TYPE_ANY = then "TAny"
-    else "TInt64" end eprint
-
-    while brackets do
-        ")" eprint
-        brackets 1 - let brackets
-    end
-end
-
 func print_types int64 : in STDERR swap fprint_types end
 
 func fprint_types fd int64 stack int64 : in
@@ -353,7 +319,7 @@ func check_binary ins ptr@Instruction op char stack int64 result int64 : in
 
     if op comparison? then "comparison" else "arithmetic" end eprint
     " operator " eprint ins write_name
-    " type mismatch, got " eprint a print_constructor " and " eprint b print_constructor '\n' eprint
+    " type mismatch, got " eprint a print_type " and " eprint b print_type '\n' eprint
     add_error
 end
 

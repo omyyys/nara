@@ -2,7 +2,7 @@ Nara interactive REPL. :help or :h for help.
 
 narai> narai> [int64]
 narai> []
-narai> <narai>:1:5: type error: arithmetic operator + type mismatch, got TInt64 and TFloat64
+narai> <narai>:1:5: type error: arithmetic operator + type mismatch, got int64 and float64
 narai> [int64]
 narai> narai: unknown name: temporary
 narai>   0  int64  10  <- top

@@ -1,1 +1,1 @@
-1:7: type error: arithmetic operator + type mismatch, got TInt64 and TFloat64
+1:7: type error: arithmetic operator + type mismatch, got int64 and float64

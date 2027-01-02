@@ -1,4 +1,4 @@
-3:24: type error: arithmetic operator + type mismatch, got TInt64 and TFloat64
+3:24: type error: arithmetic operator + type mismatch, got int64 and float64
 const_values.nara:4:7: type error: constant must have one value but the expression leaves 2
 const_values.nara:5:12: type error: a string constant must be a single literal
 const_values.nara:7:21: type error: declare object_count requires an int64 constant: RATIO

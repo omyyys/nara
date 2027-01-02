@@ -1,1 +1,1 @@
-1:7: type error: comparison operator <= type mismatch, got TFloat64 and TInt64
+1:7: type error: comparison operator <= type mismatch, got float64 and int64

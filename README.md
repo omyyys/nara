@@ -411,10 +411,11 @@ include "stdio.nara"
 
 for 0 3 i do i println end                ; 0, 1 and 2
 
-[ 10 20 30 ] let xs n
-for xs n x do x println end               ; 10, 20 and 30
+for [ 10 20 30 ] x do x println end       ; 10, 20 and 30
 
-for xs xs n + p do p p ?? 1 + !! end
+[ 10 20 30 ] let xs n
+
+for xs xs n + p do p p ?? 1 + !! end      ; xs = [ 11 21 31 ]
 0 for xs n x do x + end println           ; 63
 ```
 
